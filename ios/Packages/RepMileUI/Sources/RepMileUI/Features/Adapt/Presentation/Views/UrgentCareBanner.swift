@@ -16,6 +16,9 @@ import SwiftUI
 struct UrgentCareBanner: View {
     let reportKept: Bool
     var underHeadline = false
+    /// The #73 card's own action (Hoje's readiness declaration while the #99 copy is pending translation, QRE P1); none elsewhere.
+    var actionTitle: String?
+    var action: (() -> Void)?
     var announceKey: String?
 
     /// The urgent levels already announced in this process.
@@ -41,15 +44,19 @@ struct UrgentCareBanner: View {
         if underHeadline { return L.t("hold.urgent.body.interim") }
         return L.t(reportKept ? "state.blocked.urgent.body.interim" : "state.blocked.urgent.body.interim.reportNotKept")
     }
-    /// The #73 card, where no headline carries the instruction (unchanged by #99).
+    /// The #73 card, where no headline carries the instruction (unchanged by #99), with its own action when one is given.
     private var standalone: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                RMIconView(.pausa, size: 18).foregroundStyle(RM.Palette.negativo)
-                Text(L.t("state.blocked.title")).rmText(.micro, RM.Palette.negativo)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    RMIconView(.pausa, size: 18).foregroundStyle(RM.Palette.negativo)
+                    Text(L.t("state.blocked.title")).rmText(.micro, RM.Palette.negativo)
+                }
+                Text(title).rmText(.titulo).fixedSize(horizontal: false, vertical: true)
+                Text(message).rmText(.corpo).fixedSize(horizontal: false, vertical: true)
             }
-            Text(title).rmText(.titulo).fixedSize(horizontal: false, vertical: true)
-            Text(message).rmText(.corpo).fixedSize(horizontal: false, vertical: true)
+            .modifier(UrgentElement())
+            if let actionTitle, let action { RMButton(actionTitle, kind: .now, action: action).accessibilityIdentifier("hold-declare") }
         }
         .padding(RM.Space.card)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,12 +71,11 @@ struct UrgentCareBanner: View {
         // A container around the one combined element, so an identifier a caller puts on the banner (e.g. "session-urgent") never replaces
         // "guidance-urgent".
         VStack(spacing: 0) {
-            Group {
-                if underHeadline { SafetyCard(label: L.t("hold.urgent.label.interim"), title: title, message: message) } else { standalone }
+            if underHeadline {
+                SafetyCard(label: L.t("hold.urgent.label.interim"), title: title, message: message).modifier(UrgentElement())
+            } else {
+                standalone
             }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("guidance-urgent")
         }
         .accessibilityElement(children: .contain)
         .accessibilitySortPriority(1)
@@ -102,5 +108,12 @@ struct SafetyCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(RM.Palette.agora, lineWidth: 1.5))
+    }
+}
+
+/// The urgent text as one VoiceOver element, read first, under the identifier the tests and the announcement use.
+private struct UrgentElement: ViewModifier {
+    func body(content: Content) -> some View {
+        content.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).accessibilityIdentifier("guidance-urgent")
     }
 }

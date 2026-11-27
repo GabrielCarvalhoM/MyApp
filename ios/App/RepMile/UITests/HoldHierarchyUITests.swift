@@ -8,9 +8,9 @@ final class HoldHierarchyUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     @MainActor
-    private func launch(_ scenario: String, extra: [String] = []) -> XCUIApplication {
+    private func launch(_ scenario: String, extra: [String] = [], language: String = "pt-BR", locale: String = "pt_BR") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"] + extra
+        app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + extra
         app.launch()
         return app
     }
@@ -87,6 +87,34 @@ final class HoldHierarchyUITests: XCTestCase {
         XCTAssertTrue(el(app, "today-signal").exists)
         assertHierarchy(app)
         attach(app, "99 — Hoje bloqueado: diretiva, Entendi + Declarar")
+    }
+
+    // MARK: EN / ES (QRE P1): the #99 copy is pending translation there, so Hoje shows the #73 card in the athlete's language
+
+    @MainActor
+    private func assertUrgentInLanguage(_ language: String, locale: String, instruction: String, emergency: String, declare: String) {
+        let app = launch("blocked-urgent", language: language, locale: locale)
+        let urgent = el(app, "guidance-urgent")
+        XCTAssertTrue(urgent.waitForExistence(timeout: 10))
+        XCTAssertTrue(urgent.label.contains(instruction), urgent.label)
+        XCTAssertTrue(urgent.label.contains(emergency), urgent.label)
+        XCTAssertFalse(urgent.label.contains("Pare agora") || urgent.label.contains("atendimento"), "no Portuguese in the urgent instruction")
+        XCTAssertEqual(app.buttons["hold-declare"].label, declare)
+        XCTAssertFalse(app.buttons["hold-understood"].exists, "the #99 actions need their translation first")
+        XCTAssertFalse(app.buttons["today-start"].exists)
+        attach(app, "99 — Hoje urgente, \(language) (#73 card, translated)")
+    }
+
+    @MainActor
+    func testUrgentHoldOnTodayIsInEnglish() {
+        assertUrgentInLanguage("en", locale: "en_US", instruction: "Seek urgent medical care", emergency: "local emergency number",
+                               declare: "I'm ready to train again")
+    }
+
+    @MainActor
+    func testUrgentHoldOnTodayIsInSpanish() {
+        assertUrgentInLanguage("es", locale: "es_ES", instruction: "Busca atención médica urgente", emergency: "número de emergencias local",
+                               declare: "Estoy listo para volver")
     }
 
     // MARK: accessibility-large

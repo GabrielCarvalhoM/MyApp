@@ -60,7 +60,8 @@ struct TodayContent: Equatable {
     /// `paused`: a clinical hold, or a persistent host gate that starts nothing (outside V1 scope, clinical human required). Then no session
     /// is "next", the hero never invites training and no start is offered.
     static func build(plan: PlanView, logged: LoggedEntries?, presentation: PresentationSnapshot?, weekPlan: WeekPlanProjection?,
-                      paused hostPaused: Bool = false, startability: (PlannedSession) -> Startability) -> TodayContent {
+                      paused hostPaused: Bool = false, holdLayout: Bool = HoldPanel.layoutAvailable(),
+                      startability: (PlannedSession) -> Startability) -> TodayContent {
         let today = plan.today
         let paused = hostPaused || plan.hold != nil || plan.state == .blocked
         let sessions = plan.week?.sessions ?? []
@@ -119,7 +120,8 @@ struct TodayContent: Equatable {
 
         // Hero (the coach's voice: what passed in grey, what matters now in white). Descriptive only, from the plan's own codes.
         let lead: String, rest: String
-        let clinicalHold = plan.hold != nil || plan.state == .blocked
+        // `holdLayout`: the #99 copy is translated in this locale (else the #73 headline, translated, QRE P1).
+        let clinicalHold = holdLayout && (plan.hold != nil || plan.state == .blocked)
         if clinicalHold {
             // #99 (Figma 72 `805:492` / `805:410`): the headline is the instruction at the engine's level, one tone.
             lead = ""; rest = L.t(plan.clinicalGuidance == .urgentCare ? "today.hero.urgent.interim" : "today.hero.held")
@@ -157,7 +159,7 @@ struct TodayContent: Equatable {
             ?? L.f("today.week.summary", "\(doneCount)", "\(planned.count)"))
 
         let next = todayMarks.first { $0.status == .next }
-        return TodayContent(header: header, paused: paused, signalAt: plan.hold?.since.flatMap { Fmt.instant($0) }, heroLead: lead, heroRest: rest, body: body, weekLabel: weekLabel, days: days, summary: summary, next: next,
+        return TodayContent(header: header, paused: paused, signalAt: holdLayout ? plan.hold?.since.flatMap { Fmt.instant($0) } : nil, heroLead: lead, heroRest: rest, body: body, weekLabel: weekLabel, days: days, summary: summary, next: next,
                             startability: next.map { startability($0.session) }, race: race(plan: plan, presentation: presentation, today: today),
                             phaseName: phaseName(plan: plan, weekPlan: weekPlan), phaseWeek: L.f("today.race.week", weekNo, weeksTotal),
                             phases: (weekPlan?.weeks ?? []).map { Phase(id: $0.index, name: L.code("phase", $0.phase), timing: $0.index < plan.weekIndex ? -1 : $0.index == plan.weekIndex ? 0 : 1) })

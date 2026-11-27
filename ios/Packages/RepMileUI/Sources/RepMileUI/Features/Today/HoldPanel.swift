@@ -15,7 +15,12 @@ struct HoldPanel: View {
     let plan: PlanView
     let guidance: ClinicalGuidance
     var declareReady: () -> Void
-    @State private var acknowledged = false
+    @State private var acknowledgement: HoldAcknowledgementState
+
+    init(plan: PlanView, guidance: ClinicalGuidance, declareReady: @escaping () -> Void) {
+        self.plan = plan; self.guidance = guidance; self.declareReady = declareReady
+        _acknowledgement = State(initialValue: HoldAcknowledgementState(key: UrgentCareBanner.key(for: plan)))
+    }
 
     private var key: String { UrgentCareBanner.key(for: plan) }
 
@@ -44,11 +49,8 @@ struct HoldPanel: View {
             }
             Text(L.t("hold.note")).rmText(.detalhe, RM.Palette.textoTerciario).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             VStack(spacing: 10) {
-                if !acknowledged {
-                    RMButton(L.t("hold.understood"), kind: .now) {
-                        HoldAcknowledgement.acknowledge(key)
-                        acknowledged = true
-                    }
+                if !acknowledgement.acknowledged {
+                    RMButton(L.t("hold.understood"), kind: .now) { acknowledgement.acknowledge() }
                     .accessibilityIdentifier("hold-understood")
                 }
                 RMButton(L.t("hold.declare"), kind: .neutral, action: declareReady)
@@ -58,9 +60,8 @@ struct HoldPanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("banner-blocked")
-        .onAppear { acknowledged = HoldAcknowledgement.isAcknowledged(key) }
         // A new hold (another key) while the panel stays on screen asks again (QRE P3).
-        .onChange(of: key) { _, newKey in acknowledged = HoldAcknowledgement.isAcknowledged(newKey) }
+        .onChange(of: key) { _, newKey in acknowledgement.show(newKey) }
     }
 
     private func heldRow(_ sport: Sport) -> some View {
@@ -78,20 +79,16 @@ struct HoldPanel: View {
         .accessibilityIdentifier("held-sport-" + sport.rawValue)
     }
 
+    /// The copy of the #99 layout (headline, signal, cards, sports, note, actions). Where any of it is pending translation in the running
+    /// locale, Hoje keeps the #73 rendering, whose keys are translated (QRE P1: an urgent instruction is never shown in another language).
+    static let copyKeys = ["today.hero.urgent.interim", "today.hero.held", "today.signal", "hold.urgent.label.interim", "hold.urgent.title.interim",
+                           "hold.urgent.body.interim", "hold.professional.title.interim", "hold.professional.body.interim", "hold.meanwhile",
+                           "hold.sport.RUN", "hold.sport.STRENGTH", "hold.sport.detail", "hold.note", "hold.understood", "hold.declare"]
+    static func layoutAvailable(in localization: String = L.localization) -> Bool { L.translated(copyKeys, in: localization) }
+
     /// The sports the engine holds (`view.sports[*].state` BLOCKED or HELD), run first. Only what the view says: a sport it does not name
     /// is not listed, and none is listed when the view names none (the card and the headline still say that nothing is prescribed).
     static func heldSports(_ plan: PlanView) -> [Sport] {
         [Sport.run, .strength].filter { ["BLOCKED", "HELD"].contains(plan.sports[$0.rawValue]?.state.raw ?? "") }
     }
-}
-
-/// The holds whose instruction the athlete acknowledged with "Entendi" in this process. Nothing is persisted or sent: a new hold (another
-/// key) asks again, and so does the next launch.
-@MainActor
-enum HoldAcknowledgement {
-    private static var keys: Set<String> = []
-    static func acknowledge(_ key: String) { keys.insert(key) }
-    static func isAcknowledged(_ key: String) -> Bool { keys.contains(key) }
-    /// Tests only: a clean slate per test.
-    static func reset() { keys = [] }
 }

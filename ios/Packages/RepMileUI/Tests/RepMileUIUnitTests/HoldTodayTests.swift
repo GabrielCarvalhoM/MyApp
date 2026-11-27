@@ -86,6 +86,36 @@ final class HoldTodayTests: XCTestCase {
         XCTAssertEqual(HoldPanel.heldSports(none), [], "a sport the view does not name is not listed")
     }
 
+    /// QRE P3: "Entendi" is re-read when the hold on screen changes (a new hold asks again; the earlier one stays acknowledged).
+    func testEntendiIsReReadWhenTheHoldChanges() throws {
+        let a = UrgentCareBanner.key(for: try plan("plan-blocked-urgent")), b = UrgentCareBanner.key(for: try plan("17-plan-blocked"))
+        let state = HoldAcknowledgementState(key: a)
+        XCTAssertFalse(state.acknowledged)
+        state.acknowledge()
+        XCTAssertTrue(state.acknowledged)
+        state.show(b)
+        XCTAssertFalse(state.acknowledged, "another hold asks again")
+        state.show(a)
+        XCTAssertTrue(state.acknowledged)
+        XCTAssertTrue(HoldAcknowledgementState(key: a).acknowledged, "a new panel for the same hold reads it")
+    }
+
+    /// QRE P1: the #99 layout only where its copy is translated. EN/ES are pending, so Hoje keeps the #73 rendering there: the paused
+    /// headline (translated), no signal micro.
+    func testHojeKeepsTheTranslatedRenderingWhereTheHoldCopyIsPending() throws {
+        XCTAssertTrue(HoldPanel.layoutAvailable(in: "pt-BR"))
+        XCTAssertFalse(HoldPanel.layoutAvailable(in: "en"))
+        XCTAssertFalse(HoldPanel.layoutAvailable(in: "es"))
+        XCTAssertTrue(L.translated(["state.blocked.urgent.title.interim", "state.blocked.urgent.body.interim", "state.blocked.action"], in: "en"))
+        XCTAssertTrue(L.translated(["state.blocked.urgent.title.interim", "state.blocked.urgent.body.interim", "state.blocked.action"], in: "es"))
+        for name in ["plan-blocked-urgent", "17-plan-blocked"] {
+            let c = TodayContent.build(plan: try plan(name), logged: nil, presentation: nil, weekPlan: nil, holdLayout: false) { _ in .notStartable(reason: .blocked) }
+            XCTAssertEqual(c.heroLead, L.t("today.hero.paused"), name)
+            XCTAssertNil(c.signalAt, name)
+            XCTAssertNil(c.next, name)
+        }
+    }
+
     func testEntendiIsRememberedPerHoldOnly() throws {
         let a = UrgentCareBanner.key(for: try plan("plan-blocked-urgent")), b = UrgentCareBanner.key(for: try plan("17-plan-blocked"))
         XCTAssertNotEqual(a, b)

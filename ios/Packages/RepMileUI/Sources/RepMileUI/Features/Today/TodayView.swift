@@ -102,12 +102,20 @@ struct TodayView: View {
 
     @ViewBuilder private func bannerView(_ banner: TodayBanner, _ plan: PlanView) -> some View {
         switch banner {
-        case .urgentHold:
+        case .urgentHold where HoldPanel.layoutAvailable():
             HoldPanel(plan: plan, guidance: .urgentCare, declareReady: openReadiness)
+        case .urgentHold:
+            // #73 rendering, translated (QRE P1, #99): while the #99 copy is pending translation in this locale.
+            UrgentCareBanner(reportKept: true, actionTitle: L.t("state.blocked.action"), action: openReadiness, announceKey: UrgentCareBanner.key(for: plan))
+                .accessibilityIdentifier("banner-blocked")
         case .gate(let gate):
             gateBanner(gate)
-        case .state(.blocked):
+        case .state(.blocked) where HoldPanel.layoutAvailable():
             HoldPanel(plan: plan, guidance: plan.clinicalGuidance ?? .professionalAssessment, declareReady: openReadiness)
+        case .state(.blocked):
+            StateBanner(tone: .safety, icon: .pausa, title: L.t("state.blocked.title"), message: L.t("state.blocked.body.interim"),
+                        actionTitle: L.t("state.blocked.action"), action: openReadiness)
+                .accessibilityIdentifier("banner-blocked")
         case .state(.pendingConfirmation):
             StateBanner(tone: .milestone, icon: .marco, title: L.t("state.pending.title"), message: L.t("state.pending.body"),
                         actionTitle: L.t("state.pending.action"), action: openChanges)

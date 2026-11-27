@@ -12,6 +12,13 @@ enum L {
         let s = t(key)
         return s == key ? nil : s
     }
+    /// The localization the copy is read in (the bundle's choice for this device).
+    static var localization: String { Bundle.module.preferredLocalizations.first ?? "pt-BR" }
+    /// Whether every key has a real translation in `localization` (none is PENDING_TRANSLATION there, `PendingTranslation`).
+    static func translated(_ keys: [String], in localization: String = L.localization) -> Bool {
+        let pending = PendingTranslation.keys[localization] ?? []
+        return keys.allSatisfy { !pending.contains($0) }
+    }
 }
 
 /// Display formatting. Plan dates are plan-local days (`YYYY-MM-DD`), parsed and formatted in UTC so no device time zone shifts them.
