@@ -3,18 +3,25 @@
 # and exports the named screenshots to captures/<config>/. The app is reached by accessibility identifiers only (the Debug `-route`
 # launch argument, #98, had not landed); every screenshot is a real simulator capture, none is drawn.
 #   audits/v1-ios-swiftui-2026-11-26/results/i102-plan/captures.sh <simulator name> [config ...]
-#   config: claro-pt-BR escuro-pt-BR claro-en escuro-en claro-es escuro-es escuro-pt-BR-a11y   (default: all)
+#   config: claro-pt-BR escuro-pt-BR claro-en escuro-en claro-es escuro-es escuro-pt-BR-a11y escuro-pt-BR-xxxl   (default: all)
+#   -a11y = accessibility-large (UICTContentSizeCategoryAccessibilityL) · -xxxl = extra-extra-extra-large (UICTContentSizeCategoryXXXL)
 set -uo pipefail
 SIM="${1:?simulator name}"; shift
 ROOT="$(git rev-parse --show-toplevel)"; OUTDIR="$ROOT/audits/v1-ios-swiftui-2026-11-26/results/i102-plan/captures"
 UDID="$(xcrun simctl list devices | sed -n "s/.*$SIM (\([0-9A-F-]*\)).*/\1/p" | head -1)"; [ -n "$UDID" ] || { echo "no simulator $SIM" >&2; exit 2; }
-CONFIGS=("$@"); [ ${#CONFIGS[@]} -gt 0 ] || CONFIGS=(claro-pt-BR escuro-pt-BR claro-en escuro-en claro-es escuro-es escuro-pt-BR-a11y)
+CONFIGS=("$@"); [ ${#CONFIGS[@]} -gt 0 ] || CONFIGS=(claro-pt-BR escuro-pt-BR claro-en escuro-en claro-es escuro-es escuro-pt-BR-a11y escuro-pt-BR-xxxl)
 TMP="$(mktemp -d)"; status=0
 for c in "${CONFIGS[@]}"; do
-  mode="${c%%-*}"; rest="${c#*-}"; lang="${rest%-a11y}"; size=""
-  [ "$rest" != "$lang" ] && size="UICTContentSizeCategoryAccessibilityL"
+  mode="${c%%-*}"; rest="${c#*-}"; size=""
+  case "$rest" in
+    *-a11y) lang="${rest%-a11y}"; size="UICTContentSizeCategoryAccessibilityL";;
+    *-xxxl) lang="${rest%-xxxl}"; size="UICTContentSizeCategoryXXXL";;
+    *) lang="$rest";;
+  esac
   xcrun simctl ui "$UDID" appearance "$([ "$mode" = escuro ] && echo dark || echo light)"
   rb="$TMP/$c.xcresult"
+  # At most two UI suites on this Mac at once (AGENTS.md rule 5).
+  while [ "$(pgrep -f 'xcodebuild.*test' | wc -l | tr -d ' ')" -ge 2 ]; do sleep 20; done
   ( cd "$ROOT/ios/App" && TEST_RUNNER_REPMILE_LANG="$lang" TEST_RUNNER_REPMILE_TEXT_SIZE="$size" xcodebuild test -project RepMile.xcodeproj -scheme RepMile \
       -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$ROOT/ios/.build/DD-i102-ui" \
       -only-testing:RepMileUITests/PlanCapturesUITests -resultBundlePath "$rb" >"$TMP/$c.log" 2>&1 )

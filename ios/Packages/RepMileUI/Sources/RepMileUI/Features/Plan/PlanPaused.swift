@@ -22,6 +22,7 @@ struct PlanPausedView: View {
                     Text(L.t("plan.paused.ring")).rmText(.rotulo)
                     if held.count == 2 { Text(L.t("plan.paused.ring.both")).rmText(.detalhe, RM.Palette.textoSecundario) }
                 }
+                .lineLimit(1).minimumScaleFactor(0.3).frame(width: 120, height: 58)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 56)

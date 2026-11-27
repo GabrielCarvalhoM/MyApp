@@ -12,13 +12,18 @@ struct DayRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            // `509:189`: 36 pt wide at the default size; it widens with large text instead of clipping the weekday or the number.
             VStack(spacing: 3) {
                 Text(Fmt.weekdayShort(day.date)).rmText(.micro, day.date == today ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
+                    .lineLimit(1).fixedSize()
                 Text(Fmt.dayNumber(day.date)).rmText(.numeroS, day.date == today ? RM.Palette.agoraSobre : RM.Palette.textoPrimario)
-                    .frame(width: 30, height: day.date == today ? 30 : 20)
-                    .background(day.date == today ? RM.Palette.agora : .clear, in: Circle())
+                    .lineLimit(1).fixedSize()
+                    .padding(.horizontal, day.date == today ? 6 : 0)
+                    .frame(minWidth: 30, minHeight: day.date == today ? 30 : 20)
+                    .background(day.date == today ? RM.Palette.agora : .clear, in: Capsule())
             }
-            .frame(width: 36)
+            .frame(minWidth: 36)
+            .fixedSize()
             DayMark(day: day).frame(width: 10, height: 46)
             if day.isRest {
                 VStack(alignment: .leading, spacing: 1) {

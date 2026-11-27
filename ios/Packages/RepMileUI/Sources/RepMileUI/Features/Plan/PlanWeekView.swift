@@ -69,10 +69,9 @@ struct PlanWeekView: View {
     private func summary(_ s: WeekSummary) -> some View {
         let ahead = s.timing == .ahead
         return VStack(spacing: 20) {
-            HStack(spacing: 20) {
-                DoubleLaneRing(runProgress: s.runProgress, strengthProgress: s.strengthProgress, done: s.doneSessions, total: s.totalSessions, ahead: ahead)
-                    .frame(width: 190, height: 150)
-                VStack(alignment: .leading, spacing: 14) {
+            let ring = DoubleLaneRing(runProgress: s.runProgress, strengthProgress: s.strengthProgress, done: s.doneSessions, total: s.totalSessions, ahead: ahead)
+                .frame(width: 190, height: 150)
+            let readings = VStack(alignment: .leading, spacing: 14) {
                     reading(label: L.t("family.RUN"), mark: AnyView(Capsule().fill(RM.Palette.corrida).frame(width: 22, height: 8)),
                             value: Fmt.minutes(ahead ? s.runPlannedMinutes : s.runDoneMinutes),
                             unit: ahead ? L.t("plan.minutesPlanned") : L.f("plan.run.ofMinutes", Fmt.minutes(s.runPlannedMinutes)),
@@ -85,15 +84,16 @@ struct PlanWeekView: View {
                             unit: ahead ? L.t("plan.minutesPlanned") : L.f("plan.strength.ofSessions", "\(s.strengthTotal)"),
                             note: ahead ? L.f("plan.strength.sessions", "\(s.strengthTotal)")
                                 : L.f("plan.strength.minutes", Fmt.minutes(s.strengthDoneMinutes), Fmt.minutes(s.strengthPlannedMinutes)))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // `509:149`: the ring beside its reading; at large text sizes (no Figma frame for Plano) the reading goes under the ring.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) { ring; readings.fixedSize() ; Spacer(minLength: 0) }
+                VStack(alignment: .leading, spacing: 16) { ring.frame(maxWidth: .infinity); readings }
             }
             VStack(spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(L.t(ahead ? "plan.time.planned" : "plan.time.title")).rmText(.detalhe, RM.Palette.textoSecundario)
-                    Spacer()
-                    Text(Fmt.hoursMinutes(ahead ? s.plannedMinutes : s.doneMinutes)).rmText(.numeroS)
-                    if !ahead { Text(L.f("plan.time.of", Fmt.hoursMinutes(s.plannedMinutes))).rmText(.detalhe, RM.Palette.textoSecundario) }
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline) { timeLabel(ahead); Spacer(); timeValue(s, ahead: ahead) }
+                    VStack(alignment: .leading, spacing: 2) { timeLabel(ahead); timeValue(s, ahead: ahead) }
                 }
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
@@ -106,6 +106,16 @@ struct PlanWeekView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("plan-summary")
+    }
+
+    private func timeLabel(_ ahead: Bool) -> some View {
+        Text(L.t(ahead ? "plan.time.planned" : "plan.time.title")).rmText(.detalhe, RM.Palette.textoSecundario)
+    }
+    private func timeValue(_ s: WeekSummary, ahead: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(Fmt.hoursMinutes(ahead ? s.plannedMinutes : s.doneMinutes)).rmText(.numeroS)
+            if !ahead { Text(L.f("plan.time.of", Fmt.hoursMinutes(s.plannedMinutes))).rmText(.detalhe, RM.Palette.textoSecundario) }
+        }
     }
 
     private func reading(label: String, mark: AnyView, value: String, unit: String, note: String?) -> some View {

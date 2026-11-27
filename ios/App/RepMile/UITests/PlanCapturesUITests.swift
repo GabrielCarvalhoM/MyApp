@@ -11,7 +11,7 @@ final class PlanCapturesUITests: XCTestCase {
     private var textSize: String? { ProcessInfo.processInfo.environment["REPMILE_TEXT_SIZE"] }
     private var tag: String {
         let mode = XCUIDevice.shared.appearance == .dark ? "escuro" : "claro"
-        return [lang, mode, textSize == nil ? nil : "a11y-grande"].compactMap { $0 }.joined(separator: "-")
+        return [lang, mode, textSize.map { $0.replacingOccurrences(of: "UICTContentSizeCategory", with: "") }].compactMap { $0 }.joined(separator: "-")
     }
 
     @MainActor

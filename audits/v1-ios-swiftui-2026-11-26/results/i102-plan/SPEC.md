@@ -130,3 +130,22 @@ Conflitos já na fila da matriz e confirmados aqui: K1, K14, K16, K25, K26, K27,
 - N-3 · Avulsa de força usa o rótulo do Histórico ("Força avulsa"): o frame só mostra a corrida ("Corrida livre").
 - N-4 · Rótulos de acessibilidade das setas do mês ("Mês anterior", "Próximo mês") não têm texto no Figma (só ícones).
 - N-5 · EN e ES das chaves novas e das 8 chaves cujo PT mudou estão marcados PENDING_TRANSLATION em `Copy/copy.psv` (bloco "#102").
+
+## 6. Revisão visual do Plano (`-route plan`, NOT_READY em texto grande) e correções
+
+A revisão capturou a frente C sem este incremento. Itens e o que mudou (referência `509:115`; o Figma não tem frame de texto grande para o
+Plano: a página 83 só tem `889:489` Hoje e `889:1157` Onboarding, "corpo +30%", e está "A aprovar"):
+
+| Item | Correção |
+|---|---|
+| P1 · segmentos truncados ("Se…", "Fa…") em accessibility-large e XXXL | Rótulos nunca truncam (`lineLimit(1)`, tamanho próprio). Quando título e segmentos não cabem numa linha, os segmentos descem para baixo do título (`ViewThatFits`); mesmos componentes, sem layout novo. Acima de XXXL (tamanhos de acessibilidade) três segmentos não cabem em 353 pt em nenhum arranjo: o controle cresce até XXXL e, daí em diante, mostra o visualizador de conteúdo grande ao tocar e segurar, como a tab bar já faz (`TabBar.swift`). |
+| P1 · centro do anel ("1 de 6 sessões") sobre os blocos da força | O texto do centro fica preso à raia interna (100 × 58 pt) e reduz a escala ali dentro; o anel é um gráfico de tamanho fixo. Quando a leitura não cabe ao lado do anel, ela desce para baixo dele. O mesmo vale para o anel vazio da pausa (`598:2705`). |
+| P1 · dia da semana cortado ("SE", "QU / A") e número cortado | A coluna da data tem 36 pt no tamanho padrão e cresce com o texto; o número de hoje fica numa pílula de 30 pt de altura mínima. No mês, o número reduz a escala dentro do círculo (7 colunas fixas). |
+| P2 · marca do dia (10 × 46) ausente | Já entrava neste incremento (`DayMark`, `509:192`). |
+| P3 · faixa "9 a 15 de novembro" | Já entrava (`Fmt.weekRange`; mês diferente: "26 out a 1 nov"). |
+| P3 · sem "Luz · neutra" no Plano | `NeutralGlow` (`509:116`, 620 × 460 a partir de (-113, -270), `luz/neutra`), como Hoje desenha a sua. |
+| P3 · data curta "QUI, 12 NOV" | `Fmt.weekdayAndDate` agora é "Qui, 12 nov" (sem "de" nem ponto); em micro fica "QUI, 12 NOV". Usado também em Hoje (prova), Histórico e Progresso. |
+
+FD-15 · **Texto grande no Plano sem frame.** O refluxo acima (segmentos sob o título, leitura sob o anel, coluna da data mais larga,
+números que reduzem a escala dentro dos gráficos fixos) evita cortes sem desenhar tela nova. Se o fundador preferir outro comportamento
+(por exemplo, um frame "Texto grande / Plano" na página 83), ele precisa ser desenhado e aprovado.

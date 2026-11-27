@@ -62,7 +62,8 @@ enum Fmt {
     }
     static func dayNumber(_ s: String) -> String { day(s).map { formatted($0, "d") } ?? "" }
     static func shortDate(_ s: String) -> String { day(s).map { formatted($0, "d MMM") } ?? "" }
-    static func weekdayAndDate(_ s: String) -> String { day(s).map { formatted($0, "EEE, d MMM") } ?? "" }
+    /// "Qui, 12 nov" (Figma short form: no "de", no dots).
+    static func weekdayAndDate(_ s: String) -> String { day(s) == nil ? "" : weekdayShort(s) + ", " + dayMonthShort(s) }
 
     static func number(_ v: Double, fraction: Int = 0) -> String {
         v.formatted(.number.precision(.fractionLength(0...fraction)).locale(locale))

@@ -16,10 +16,18 @@ struct PlanScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text(L.t("plan.title")).rmText(.numeroL).accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    SegmentPicker(selection: $segment)
+                // `509:130`: title and segments on one line; at large text sizes (no Figma frame for Plano) the segments go under the
+                // title instead of truncating.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(L.t("plan.title")).rmText(.numeroL).accessibilityAddTraits(.isHeader).fixedSize()
+                        Spacer(minLength: 12)
+                        SegmentPicker(selection: $segment)
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L.t("plan.title")).rmText(.numeroL).accessibilityAddTraits(.isHeader)
+                        SegmentPicker(selection: $segment)
+                    }
                 }
                 .padding(.top, 8)
                 switch segment {
@@ -38,6 +46,7 @@ struct PlanScreen: View {
             .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
+        .background(alignment: .top) { NeutralGlow() }
         .background(RM.Palette.fundoApp.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("screen-plan")
@@ -62,16 +71,21 @@ struct SegmentPicker: View {
             ForEach(PlanScreen.Segment.allCases, id: \.self) { s in
                 Button { selection = s } label: {
                     Text(L.t("plan.segment." + s.rawValue)).rmText(.rotulo, selection == s ? RM.Palette.agoraSobre : RM.Palette.textoSecundario)
-                        .padding(.horizontal, 14).frame(height: 31)
+                        .lineLimit(1).fixedSize()
+                        .padding(.horizontal, 14).frame(minHeight: 31)
                         .background(selection == s ? RM.Palette.agora : .clear, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selection == s ? [.isSelected, .isButton] : .isButton)
                 .accessibilityIdentifier("plan-segment-" + s.rawValue)
+                .accessibilityShowsLargeContentViewer { Text(L.t("plan.segment." + s.rawValue)) }
             }
         }
         .padding(4)
         .background(RM.Palette.fundoElevado, in: Capsule())
+        // A compact control, as the system's segmented control and the tab bar: it grows up to the largest standard size and, past it,
+        // shows the large content viewer on touch and hold, so three segments always fit a 353 pt row.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
@@ -87,5 +101,13 @@ struct RoundNavButton: View {
                 .frame(width: 36, height: 36).background(RM.Palette.fundoElevado, in: Circle())
         }
         .buttonStyle(PressableStyle()).disabled(!enabled).accessibilityLabel(label)
+    }
+}
+
+/// "Luz · neutra" (`509:116`): the neutral glow behind the top of the screen, 620 × 460 from (-113, -270), as Hoje draws its own.
+struct NeutralGlow: View {
+    var body: some View {
+        RadialGradient(colors: [RM.Palette.luzNeutra, RM.Palette.luzNeutra.opacity(0)], center: .center, startRadius: 0, endRadius: 310)
+            .frame(width: 620, height: 460).offset(y: -270).allowsHitTesting(false).accessibilityHidden(true)
     }
 }

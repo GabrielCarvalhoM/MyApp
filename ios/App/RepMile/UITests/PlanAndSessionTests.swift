@@ -5,9 +5,9 @@ final class PlanAndSessionTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     @MainActor
-    private func launch(_ scenario: String) -> XCUIApplication {
+    private func launch(_ scenario: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"] + extra
         app.launch()
         return app
     }
@@ -188,5 +188,30 @@ final class PlanAndSessionTests: XCTestCase {
         attach(app, "Plano — mês, dezembro (596:1812)")
         app.buttons["plan-month-back"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["plan-month-title"].label.hasPrefix("Novembro"))
+    }
+
+    /// #102 visual review (P1, accessibility-large and XXXL): the segments stay whole and on screen, side by side without overlapping; the
+    /// week's rows and the ring stay inside the screen. Plano has no large-text frame: the layout reflows (segments under the title, the
+    /// reading under the ring) instead of clipping.
+    @MainActor
+    func testPlanAtTheLargestTextSizeDoesNotClip() {
+        let app = launch("today", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        app.buttons["tab-plan"].tap()
+        let screen = app.windows.firstMatch.frame
+        let segments = ["week", "month", "phases"].map { app.buttons["plan-segment-\($0)"] }
+        XCTAssertTrue(segments[0].waitForExistence(timeout: 10))
+        for (i, seg) in segments.enumerated() {
+            XCTAssertTrue(screen.contains(seg.frame), "segment \(i) is fully on screen: \(seg.frame)")
+            if i > 0 { XCTAssertLessThanOrEqual(segments[i - 1].frame.maxX, seg.frame.minX + 1, "segments do not overlap") }
+        }
+        let summary = app.descendants(matching: .any)["plan-summary"]
+        XCTAssertTrue(summary.exists)
+        XCTAssertLessThanOrEqual(summary.frame.maxX, screen.maxX + 1)
+        attach(app, "Plano — texto acessível XXXL (topo)")
+        let row = app.buttons["plan-session-w0-run-d1"]
+        scrollToReach(app, row)
+        XCTAssertTrue(row.exists)
+        XCTAssertLessThanOrEqual(row.frame.maxX, screen.maxX + 1, "the row's text stays on screen")
+        attach(app, "Plano — texto acessível XXXL (dia a dia)")
     }
 }

@@ -59,6 +59,7 @@ struct PlanMonthView: View {
         let race = run.contains { $0.role.raw == "RACE" }
         return VStack(spacing: 6) {
             Text(Fmt.dayNumber(d)).rmText(.rotulo, d == today ? RM.Palette.agoraSobre : inMonth ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
+                .lineLimit(1).minimumScaleFactor(0.4)
                 .frame(width: 28, height: 28).background(d == today ? RM.Palette.agora : .clear, in: Circle())
             VStack(spacing: 2) {
                 markRow(run, color: race ? RM.Palette.marco : RM.Palette.corrida, width: 6, height: race ? 24 : 12, done: done).frame(height: race ? 24 : 12, alignment: .bottom)

@@ -31,6 +31,9 @@ struct DoubleLaneRing: View {
                 }
                 Text(L.t(ahead ? "plan.ring.planned" : "plan.ring.sessions")).rmText(.detalhe, RM.Palette.textoSecundario)
             }
+            // Inside the inner lane at every text size (the ring is a fixed graphic): the reading scales down instead of covering it.
+            .lineLimit(1).minimumScaleFactor(0.3)
+            .frame(width: 100, height: 58)
         }
         .padding(8)
         .accessibilityElement(children: .ignore)
