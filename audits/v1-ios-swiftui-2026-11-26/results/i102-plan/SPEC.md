@@ -1,0 +1,132 @@
+# #102 · Plano, treino planejado e adaptações fiéis ao Figma — SPEC (fase A)
+
+**Fonte:** arquivo `90oyvXHxxBQAvr1netov7S`, versão aprovada "V1 alinhamento funcional · 26 nov", páginas 30 (`551:7`), 31 (`551:8`) e
+72 (`551:15`). Leitura só pelo MCP (`create_session`, `get_metadata`, `get_design_context` em `805:2`, `843:1631`, `843:1696`, `843:1751`,
+`509:115`; `get_screenshot` dos demais). Nada escrito no Figma. **Autoridades:** `specs/v1/PRODUCT_SCOPE.md` "Três autoridades",
+`docs/engineering/QUALITY_GATES.md` §2b, matriz `specs/v1/FIGMA_MATRIX.md` (linhas das páginas 30, 31, 72) e
+`audits/v1-engineering-orchestration-2026-11-26/results/figma-matrix/fixes.md` (ordem #102).
+**Base:** frente C @ `7932c133` (light mode do #94 incluído). **Fora daqui:** `805:410`, `805:492` e os banners de Hoje são do #99.
+
+Caminhos SwiftUI relativos a `ios/Packages/RepMileUI/Sources/RepMileUI/`. "Fidelidade" aqui é estrutura, copy, componentes, estados e
+navegação; a conferência visual é do `visual-ux-reviewer` (nenhuma linha vira `MATCH` por este documento).
+
+**Status da correção:** `FEITO` (implementado neste incremento, com frame aprovado e dado de contrato) · `FD` (Founder Decision necessária:
+frame pede dado que o contrato não dá, ou falta frame para um estado necessário; nada desenhado no lugar) · `PRÓXIMO` (frame e contrato
+existem, a correção fica para um incremento seguinte do #102 por tamanho) · `OCULTO` (`[FUTURO]`: componente completo e oculto, ainda não
+existe) · `#99` (fora deste escopo).
+
+## 1. Página 30 · Plano
+
+| Nó (motion) | Estado / variante | SwiftUI | Contratos | Divergências (estrutura · copy · componentes · estados · navegação) | Correção | Status |
+|---|---|---|---|---|---|---|
+| `509:115` (`633:4034`) | Semana 3, hoje | `Features/Plan/PlanScreen.swift`, `PlanWeekView.swift`, `PlanDayRow.swift`, `PlanWeekSummary.swift` | `plan(week:)` (`today`, `weekIndex`, `week.sessions`), `allWeeks()`, `weekPlan()`, `loggedEntries()`, `presentation().runSession(for:)` | Faltavam: "hoje soma N min" sob a corrida; "N de M min" da força; marca do dia (corrida acima, força abaixo, `509:192`); "Próxima" (etiqueta `509:293`) na próxima sessão; turno à direita ("manhã"); linha da força com o 1º exercício ("agachamento 4 × 5 a 92,5 kg"); faixa "9 a 15 de novembro" (app: "9 nov a 15 nov"); segmentos 31 pt com 4 pt de respiro; setas 16 pt. Selo "Chave" sem campo no contrato. "feita às 7h00" pede hora local do plano. Frase das fases "O volume sobe até a semana 6…" é narrativa. | Leitura da corrida/força, marca do dia, "Próxima", turno, linha da força pelo exercício e carga KNOWN (nunca número sugerido, GAP-10), faixa da semana, segmentos e setas como o frame. | `FEITO`; "Chave" e "feita às" → FD-1, FD-2; frase das fases → FD-7 |
+| `592:109` (`633:4763`) | Semana com imprevistos | idem | `loggedEntries()` (`completed`, `unplanned`, `minutes`, `measuredKm`/`declaredKm`, `rpe`) | Só feito/não feito/previsto. Faltavam: "Não feita · conta zero e não é reposta"; "Sem registro · você fez este treino?"; corrida feita "45:10 · 7,02 km · esforço 3"; avulsa "Corrida livre · 25:12 · 3,9 km · avulsa, fora do plano". Sem frame/campo: "Parcial" (3 de 5 exercícios), "Movido para domingo", "veio de sábado", cartão "O longão ficou para hoje", botão "Registrar", "2 de 6 feitas · 1 parcial". | Estados feito / não feita (linha do atleta, `completed == false`) / sem registro (dia passado sem linha, nunca lido como "não feito") / avulsa; detalhe da corrida feita. | `FEITO` (4 estados); parcial, movido, "Registrar" → FD-3, FD-4, FD-5 |
+| `592:480` (`633:5520`) | Próxima semana, provisória | idem + `DesignSystem/NoticeCard.swift` | `plan.weekIndex`, `allWeeks()`, `weekPlan()` | Faltavam: "Voltar para esta semana"; aviso "Semana provisória · Ela se confirma na virada, seg 16 · Até lá pode mudar pelo que você registrar nesta semana."; anel "7 sessões previstas"; "206 min previstos · 4 sessões"; "109 min previstos · 3 treinos"; "Tempo de treino previsto 5h15". Segunda frase do aviso ("Na fase específica… limiar 4 × 5") é narrativa; "limiar 4 × 5" idem. | Aviso, pílula de volta, leitura "previstos" e anel previsto para semanas depois da atual (`index > plan.weekIndex`). | `FEITO`; narrativa → FD-7 |
+| `592:820` (`633:6204`) | Semana passada, fechada e completa | idem | `history()` (decisões), `loggedEntries()` | Faltavam: "Voltar para esta semana"; "4 de 4 sessões" sob a corrida; rodapé "Semana fechada: os registros ficam no Histórico e não mudam mais por aqui." Cartão "Revisão da semana 2 · Plano mantido · As sete sessões…" pede a revisão semanal por código de motivo. | Pílula, "N de M sessões", rodapé da semana fechada. | `FEITO`; cartão da revisão → FD-7 |
+| `592:1176` (`633:6956`) | Semana passada com treino não feito | idem | idem | Mesmas linhas da 592:820 com "Não feita". | Coberto pelos estados acima. | `FEITO` |
+| `592:1534` (`633:7698`) | Primeira semana (vista na segunda) | idem | idem | Estrutura igual à semana atual; "Próxima" na primeira sessão. | Coberto. | `FEITO` |
+| `592:1873` (`633:8368`) | Semana da prova | idem | `presentation().readings.runCalibration` (confiança), sessões RACE | Cartão "Faixas de ritmo · Confiança baixa…", linha "Prova de 10 km · Largada às 7h · meta 44:30 · janela de 75 min", rodapé "A prova não entra na soma…". Meta (K2) e largada não estão no contrato. | — | `PRÓXIMO` (cartão de confiança e rodapé); meta/largada → FD-6 |
+| `596:1403` (`639:4707`) | Mês, novembro em curso | `Features/Plan/PlanMonth.swift`, `PlanMonthModel.swift` | `allWeeks()`, `weekPlan()`, `loggedEntries()` | App: todas as semanas numa grade, sem mês, sem cabeçalho de dias, sem legenda. Frame: "Novembro", "Semanas 1 a 6 · Construção e Específico", setas, "S T Q Q S S D", mês segunda a domingo com dias vizinhos, marcas (corrida acima, força abaixo; cheio feito, contorno previsto), legenda Corrida/Força/Feito/Previsto/Prova. Nota "Semanas 4 a 6 são provisórias…" (narrativa). | Mês de calendário navegável, título, linha de semanas e fases, dias da semana, marcas, legenda. | `FEITO`; nota → FD-7 |
+| `596:1812` (`639:5371`) | Mês, dezembro navegado | idem | idem | Faltavam navegação entre meses e "Voltar para novembro"; marca da prova (cor de marco). Cartão "Rumo à prova · Faltam 38 dias · As três últimas semanas…" (corpo narrativo); nota "Domingo 20: prova de 10 km, largada às 7h…" (largada fora do contrato). | Navegação limitada aos meses do plano, pílula de volta, marca da prova. | `FEITO`; cartão e nota → FD-6, FD-7 |
+| `596:2125` (`631:3675`) | Fases, plano inteiro | `Features/Plan/PlanPhases.swift` | `weekPlan()` | Cabeçalho "Prova de 10 km · dom 20 dez", "8 semanas, 4 fases. Você está na terceira semana", lista por fase com semanas, descrições de fase e "provisória". Datas do gráfico "26 de out" (app) × "26 out". | Datas do gráfico como o frame. | Datas `FEITO`; lista por fase e cabeçalho `PRÓXIMO`; descrições de fase → FD-7 |
+| `593:689` (`632:5400`) | Mover · arrastando | `PlanDayRow.swift` (toque longo) → `Plan/UnavailableDaySheet.swift` | `submit(ReviewRequest.unavailableDays)`, `accept`, `decline` | Arraste com destino escolhido × GAP-09 (o motor propõe). | — | FD (K25, já na fila da matriz) |
+| `597:1909` (`632:6174`) | Mover · o que muda | `UnavailableDaySheet.swift` | `presentation().pending` | Diff de força não exposto (GAP-08). | — | FD (K26) |
+| `597:2228` (`632:6559`) | Mudar a agenda · o que mudou | — | — | Tela ausente; sem revisão de agenda no contrato. | — | FD (K28) |
+| `597:2556` (`632:6938`) | Dia indisponível, escolher | `UnavailableDaySheet.swift` | `ReviewRequest.unavailableDays` | O app parte de um treino; o frame parte de escolher o dia. | — | `PRÓXIMO` (contrato aceita datas) |
+| `597:1542` (`632:7293`) | Proposta aguardando | `UnavailableDaySheet.swift` | `presentation().pending`, `EligibilityScreen` | Triagem dentro da folha sem frame (K27); "O que muda" com força (GAP-08); "Corrida na semana 199 → 154 min". | — | FD (K27, K26) |
+| `593:1025` (`632:7478`) | Semana com proposta pendente | `PlanWeekView.swift` | `PlanView.pending`, `decision(id:)` | Cartão "Proposta do treinador · aguardando você · Trazer o longão para hoje à noite? · Ver proposta · Agora não" e "proposta: …" nas linhas. Título e linhas são narrativa do diff. | — | FD-8 |
+| `593:1385` (`632:8267`) | Proposta aceita | `UnavailableDaySheet.swift` | `accept(decisionId:)` | Cartão "Sua mudança · aceita às 9h43 · Longão hoje à noite…" na semana (narrativa + hora). | — | FD-8 |
+| `593:1729` (`632:9040`) | Proposta recusada | — | `decline(decisionId:)` (existe, não usado) | Recusar não existe ("Decidir depois" só fecha). Cartão "Proposta recusada às 9h43 · O plano em vigor continua · …". | — | `PRÓXIMO` (contrato existe; a folha 597:1542 precisa de K27 antes) |
+| `597:1642` (`632:9817`) | Oferta do treinador | — | `ReviewRequest.missedSession` | Tela ausente; texto narrativo do motor. | — | FD-8 |
+| `597:2854`, `597:1722` (`632:9973`, `632:10356`) | Trocar dias | — | — | Sem revisão de agenda (K28). | — | FD (K28) |
+| `597:1836` (`632:10570`) | Proposta substituída | — | — | Ausente. | — | `PRÓXIMO` |
+| `598:2040` (`632:12032`) | Mudanças no plano · registro | — | `history()`, `decision(id:)` | Ausente; motivos por código (K14). | — | FD (K14) |
+| `598:2161` (`632:12208`) | Ajustes do plano | — | `ReviewRequest.preferences` | Ausente. | — | `PRÓXIMO` (#105 tem treinador/preferências) |
+| `593:2077` (`632:12367`) | Versão salva, sem conexão | — | — | Ausente; sem estado de conexão no contrato local. | — | FD-9 |
+| `598:2290` (`632:13150`) | Carregando | `States/StateScreen.swift` (`LoadingSkeleton`) | `RootRoute` | Esqueleto da raiz × estado dentro da aba. | — | `PRÓXIMO` (mudar a raiz afeta Hoje/#99) |
+| `598:2384` (`632:13385`) | Plano sendo gerado | — | — | Ausente na aba. | — | `PRÓXIMO` |
+| `598:2467` (`632:13573`) | Sem plano | `StateScreen.swift` `.onboarding` | `RootRoute` | Tela cheia × estado na aba. | — | `PRÓXIMO` (raiz compartilhada com #99/#101) |
+| `598:2533` (`632:13666`) | Plano indisponível (integridade) | `StateScreen.swift` | `RootRoute` | Tela cheia × estado na aba. | — | `PRÓXIMO` |
+| `598:2601` (`632:13764`) | O treinador precisa de uma resposta | — | `PlanView.question` (`missingInputs`) | A pergunta e as opções do ASK não estão no contrato (K16). | — | FD (K16) |
+| `598:2705` (`632:13899`) | Treino pausado por segurança | `Features/Plan/PlanPaused.swift` | `PlanView.hold` (`guidance.level`), `sports` | App: semana normal só sem contagens. Frame: pista vazia "Sem prescrição · corrida e força retidas", "Treino pausado por segurança", mensagem, "Como voltar · Uma modalidade de cada vez", cartão por modalidade com "Declarar prontidão para correr/força", rodapé. "hoje, às 8h10" pede hora local do plano. | Estado inteiro como o frame; nível URGENT_CARE_ADVISED mostrado como tal (#73); botões abrem a declaração de prontidão (nada pré-respondido). | `FEITO`; hora → FD-2; prontidão por modalidade → nota N-1 |
+| `593:2431`, `593:2702` (`631:4274`, `631:4743`) | Outros perfis | `PlanWeekView.swift` | idem | Mesmo componente. | Coberto pelos estados da semana. | `FEITO` (estrutura) |
+| `593:2974` (`631:5213`) | Plano só de força | idem | — | Depende de K1 (modalidades). | — | FD (K1) |
+
+## 2. Página 31 · Treino planejado
+
+| Nó (motion) | Estado / variante | SwiftUI | Contratos | Divergências | Correção | Status |
+|---|---|---|---|---|---|---|
+| `510:202`, `643:45`, `643:317`, `643:588`, `643:888`, `643:1155`, `643:1391` | Corrida (limiar, leve 2º do dia, longão, toque, soltura, caminhada e trote, só esforço) | `Features/Session/SessionDetailView.swift`, `SessionRunDetail.swift` | `presentation().runSession(for:)`, `prescription`, `startability` | Grade, gráfico, etapas e ritmo ✓. Ausentes: selo "Treino-chave", "Dia duplo · 2º", título "3 × 5 min", "Por que este treino" / "Como fazer" (K14), "Coordenação com a força" (sem campo), "Ver o dia / Mover de dia" como seção, navegação "< Plano/Hoje" com compartilhar e mais. | — | "Dia duplo · nº" e título `PRÓXIMO`; o resto FD (K14, FD-1) |
+| `644:247`, `644:545`, `644:843`, `644:1095`, `644:1351` | Força | `SessionStrengthDetail.swift` | `prescription.exercises`, `loggedEntries()` | Ausentes: gráfico de séries (principal/acessório), "Séries por grupo · estimativa", "Carga e progressão", "Sessão e equipamentos", convenções por exercício. | — | `PRÓXIMO` (`exercises.role`, `equipment`, `strengthExposure` existem) |
+| `645:1683`, `645:667` | Trocar exercício e proposta | — | `ReviewRequest.exerciseSubstitution` | Ausente; alternativas não expostas. | — | FD-10 |
+| `645:475` | Dia duplo · ordem do dia | — | — | "Por que nessa ordem?" pede motivo (K14). | — | FD (K14) |
+| `644:1531` | Já feito → resumo | `SessionDetailView.swift` | `loggedEntries()` | Leva ao resumo do treino (página 50, #103). | — | `#103` |
+| `644:1798` | Parcial (3 de 5) | — | — | Sem campo de parcial. | — | FD-3 |
+| `645:807` (`652:5503`) | Não feito | `SessionDetailView.swift`, `DesignSystem/NoticeCard.swift` | `loggedEntries()` (`completed == false`) | Não mostrava o estado. Frame: etiqueta "Não feito"; aviso "NÃO FEITO · Conta zero e não é reposto · Nada mais muda nesta semana. Se você fez e o registro não chegou, corrija por aqui."; sem "Começar". | Etiqueta, aviso sob a grade, sem início nem "Não posso neste dia". | `FEITO` |
+| `645:1123` (`652:6191`) | Movido | — | — | Sem campo de origem do treino movido. | — | FD-4 |
+| `645:749` (`647:11885`) | Sem prescrição por segurança | `SessionDetailView.swift`, `Session/SessionStates.swift` | `PlanView.hold`, `startability` | App: banner genérico. Frame: etiquetas "<treino>" + "Sem prescrição", título "Retido", cadeado em círculo, "Sem prescrição por segurança", mensagem, "Declarar prontidão para correr", rodapé "Uma modalidade pode voltar…". | Estado como o frame; URGENT_CARE_ADVISED continua com o banner urgente (#73, layout do #99). | `FEITO` |
+| `645:1407` (`652:6750`) | Provisória, precisa de resposta | `SessionDetailView.swift` | `PlannedSession.projected`, `startability` (.projected) | App: só a razão sob o botão. Frame: etiqueta "Provisória" e aviso "PROVISÓRIA · O treinador precisa de uma resposta · Até você responder, esta sessão fica provisória e não pode ser iniciada." A pergunta em si é K16. | Etiqueta e aviso. | `FEITO`; pergunta → FD (K16) |
+
+## 3. Página 72 · Adaptações e recuperação
+
+| Nó (motion) | Estado / variante | SwiftUI | Contratos | Divergências | Correção | Status |
+|---|---|---|---|---|---|---|
+| `805:2` (`844:6634`) | Algo mudou? · entrada | `Features/Adapt/ActionSheets.swift` (`ChangesSheet`) | — (abre fluxos) | App: folha média "Algo mudou na sua semana?", "Não estou 100%" e linha morta "Não posso em um dia". Frame: tela cheia com fechar e data ("Qui, 12 nov"), arte "a semana até agora", "Algo mudou?" + "Conte o que houve…", cartão com 5 entradas (Não estou 100% · Dor ou lesão · Não posso treinar num dia · Mudar meus dias de treino · Vou parar por um tempo) e "O app não avalia sintomas e não faz diagnóstico." | Tela cheia, navegação com data, título, corpo, cartão de entradas com ícone/título/detalhe/chevron, rodapé. Só entram as entradas que têm fluxo ("Não estou 100%"; sob bloqueio, a prontidão). A linha morta saiu. | `FEITO` (estrutura e copy); 4 entradas → FD-11; arte → FD-12 |
+| `843:1631` (`844:6880`) | O que está acontecendo? | `Adapt/Presentation/Views/NotFeeling100Flow.swift`, `NotFeeling100ViewModel.swift` | `warningSignSet(condition:)` | App: lista de toques imediatos com copy antiga. Frame: cartões de escolha com título e descrição, marcação, "Continuar"; ordem Cansaço/Indisposição/Doença/Desconforto/Descansar; rodapé; atalho "Dor que muda seu jeito de se mexer? · Ir para Dor ou lesão"; subtítulo "…perguntas de segurança, uma por uma." | Cartões com descrição, nada marcado no início, "Continuar" lê o conjunto da condição marcada, ordem e copy do frame, rodapé. | `FEITO`; atalho → FD (K33); subtítulo → FD-13 |
+| `843:1696` (`851:19589`) | Sinais um por tela | `NotFeeling100Flow.swift`, `SafetyComponents.swift` | `warningSignSet`, `submit(.notFeeling100)` | Lista Sim/Não × um sinal por tela com "Voltar ao sinal anterior" e "Se for urgente, não espere". | Rótulos dos sinais com a copy do frame (abaixo). Estrutura um-por-tela não feita: muda quando um sinal urgente pode ser enviado (hoje: na hora) e onde fica a triagem (#72, K27). | FD-13 |
+| `843:1751` (`844:7091`) | Conferir as 13 respostas | idem | idem | "Confira as respostas" com micro "13 de 13 respondidos · data · hora", lista, "Ver o resultado", "Toque numa linha para mudar a resposta". Triagem e intenção (sem frame) continuam. | Copy dos 6 rótulos de sinais alterados. | Rótulos `FEITO`; tela → FD-13 |
+| `805:354` (`844:7230`) | Nenhum sinal, plano mantido | `NotFeeling100Flow.swift` | `BoundaryAnswer.status = KEEP` | App: banner curto. Frame: micro "13 de 13 respondidos · nenhum sinal", "Seu plano segue como está", corpo, cartão "Não é uma avaliação de saúde", "O que você pode fazer hoje" (Pular / Encurtar ou parar / Declarar uma pausa), "Seguir com o plano". | Tudo menos a lista "O que você pode fazer hoje" (os três fluxos não existem). Micro só quando todo sinal perguntado foi "não". | `FEITO`; lista → FD-14 |
+| `805:410`, `805:492` | Algum sinal / urgente | `TodayView`, `UrgentCareBanner.swift` | `hold.guidance` | — | — | `#99` |
+| `805:2090` (`844:7675`) | Dor ou lesão · informar | — | `WellbeingDeclaration.region`/`sports` | Ausente. | — | FD (K33) |
+| `843:1856`, `843:1923`, `843:1980` | Prontidão em 3 passos | `ReadinessFlow.swift`, `ReadinessViewModel.swift` | `warningSignSet(READINESS)`, `submit(.readiness)` | Folha única × passo 1 por modalidade, passo 2 sinais um por tela, passo 3 conferir com "Como recomeçar (Padrão / Com mais cautela)". | — | Passos 1 e 3 `PRÓXIMO`; passo 2 → FD-13 |
+| `843:2115` (`844:8154`) | Declaração enviada, corrida volta, força retida | `TodayView` `StateBanner` | `PlanView.sports` (estado por modalidade) | Genérico × resultado por modalidade com dias e "Volta em 2 passos" (motivos por código, K14). | — | `PRÓXIMO` (estado por modalidade existe); textos de retorno → FD (K14) |
+| `805:2526` (`844:8386`) | Força com restrição, falta resposta | `ReadinessFlow.swift` | `SportState.restricted`, ASK | Pergunta de restrição (K16). | — | FD (K16) |
+| `805:2595` (`844:8508`) | Cadastro refeito, plano novo pausado | — | `restart` | Sem refazer cadastro. | — | `PRÓXIMO` (#101) |
+| `805:2648` (`844:8589`) | Avulso salvo, plano segue pausado | `StrengthLogView`, `RunReportView` | `WriteOutcome.kept` | Sem a tela de resultado. | — | `PRÓXIMO` (#103) |
+| `805:2723` (`844:8707`) | Outro aparelho · [FUTURO] | — | — | Componente completo e oculto não existe. | Componente oculto (`Availability.unsupported`). | `OCULTO` (pendente) |
+| `806:708`, `806:869` | Viagem, prova antecipada | — | — | Sem contrato de edição (K28). | — | FD (K28) |
+| `806:981`, `844:1825`, `806:1245` | Pausa: declarar, 14 dias, 10 dias | — | `ReviewRequest.reportBreak` | Ausente; texto de retorno por código. | — | `PRÓXIMO` (contrato existe; precisa de SSCTR para a copy de retorno) |
+| `844:1913` | Revisão da semana 2 | — | `history()` | Ausente (K14). | — | FD (K14) |
+| `806:3059` | Progressão pela regra | — | `loggedEntries()` | "Por que subiu" (K14). | — | FD (K14) |
+| `806:3137` | Sessão parcial | `TodayView` | — | Sem campo de parcial. | — | FD-3 |
+| `806:3176` | Sem registro, o que aconteceu? | — | `ReviewRequest.missedSession` | Ausente. | — | `PRÓXIMO` |
+| `806:3345` | Sinais do relógio · sem relógio | — | — | Ausente (válido na V1, sem dados de relógio). | — | `PRÓXIMO` |
+| `806:3252`, `806:3406`, `806:3483`, `806:3567` | Sinais do relógio · [FUTURO] | — | — | Componentes completos e ocultos não existem. | Componentes ocultos. | `OCULTO` (pendente) |
+
+**Copy dos sinais (843:1751 / 843:1980).** `palpitationsAtRest` "Coração disparado em repouso"; `injuryFromFallOrImpact` "Lesão por queda ou
+pancada"; `gettingWorse` "Está piorando"; `bodyWideAches` "Dor no corpo todo"; `vomitingDiarrhoeaNauseaOrAbdominalPain` "Vômito, diarreia,
+enjoo ou dor na barriga"; `severeNoseOrThroat` "Nariz ou garganta muito atacados". Os 4 sinais de exercício do conjunto READINESS não
+aparecem no frame de 15 e ficam com a copy anterior.
+
+## 4. Founder Decision necessária
+
+| # | Nó | Lacuna (frame × contrato) | Opções |
+|---|---|---|---|
+| FD-1 | `509:115` "Chave", 31 "Treino-chave" | Nenhum campo marca sessão-chave; derivar de `role` (QUALITY/LONG) seria regra esportiva em Swift. | A: campo do motor (`key`) via CCP · B: ocultar o selo na V1 · C: mapear por `role` com aprovação SSCTR |
+| FD-2 | `509:115` "feita às 7h00", `598:2705` "hoje, às 8h10" | `observedAt` e `hold.since` são instantes; o deslocamento local do plano não vem no contrato, e a hora do aparelho pode divergir do dia do plano. | A: expor o deslocamento do plano · B: mostrar a hora do aparelho com essa ressalva · C: omitir a hora (feito agora) |
+| FD-3 | `592:109` "Parcial", `644:1798`, `806:3137` | `LoggedEntry` não tem parcial; deduzir de minutos/exercícios seria regra. | A: campo do motor · B: mostrar como feito com os minutos · C: ocultar |
+| FD-4 | `592:109` "Movido…/veio de sábado", `645:1123` | Sem origem da sessão movida no contrato. | A: campo `movedFrom` · B: omitir |
+| FD-5 | `592:109` "Registrar" (sem registro) | Não há fluxo de registrar corrida feita (só força, datada de hoje); registrar um dia passado pede data da ocorrência. | A: usar o fluxo do "+" de #99 quando existir · B: ocultar até lá (feito agora) |
+| FD-6 | `592:1873`, `596:1812` meta "44:30", largada "7h" | Meta de tempo (K2) e hora da largada não estão em `GoalEvent`. | A: campos no intake · B: omitir |
+| FD-7 | narrativas: fases (`509:115`, `596:2125`), aviso provisório (`592:480`), revisão semanal (`592:820`), notas do mês (`596:1403`, `596:1812`) | Frases que explicam o plano precisam de motivo por código e copy revisada (K14). | A: códigos de motivo + copy · B: omitir (feito agora) |
+| FD-8 | `593:1025`, `593:1385`, `597:1642` | O cartão da proposta e as linhas "proposta: …" descrevem o diff; o diff de força não é exposto (GAP-08) e o título é narrativa. | A: diff completo no contrato · B: cartão genérico "Uma mudança aguarda você" |
+| FD-9 | `593:2077` | Não há estado "sem conexão / versão salva" no contrato local. | A: definir com a frente A · B: não mostrar |
+| FD-10 | `645:1683`, `645:667` | Alternativas de troca de exercício não expostas. | A: catálogo do motor · B: ocultar |
+| FD-11 | `805:2` entradas Dor ou lesão, Não posso treinar num dia, Mudar meus dias, Vou parar por um tempo | Dor ou lesão: rota não definida (K33). Não posso treinar: o frame parte de escolher o dia (`597:2556`, não implementado). Mudar meus dias: sem contrato (K28). Pausa: `reportBreak` existe, fluxo `806:981` não implementado. Mostrar entradas que não levam a lugar nenhum esconderia a incapacidade. | A: mostrar só as entradas com fluxo (feito agora) · B: mostrar todas, as sem fluxo marcadas indisponíveis (copy a definir) · C: aguardar os fluxos |
+| FD-12 | `805:3`/`805:25` arte "a semana até agora" | A arte é a faixa da semana de Hoje (#99), ainda em revisão lá. | A: reutilizar o componente do #99 quando aprovado · B: sem arte |
+| FD-13 | `843:1631` subtítulo, `843:1696`, `843:1751`, `843:1923` | Um sinal por tela não tem frame para: (1) um "Sim" a sinal urgente (hoje o envio sai na hora; na sequência esperaria os demais sinais e a triagem); (2) a triagem de elegibilidade obrigatória (#72, K27); (3) a intenção. Decisão de segurança (QRE/SSCTR) e de produto. | A: sequência com envio imediato ao "Sim" urgente · B: sequência completa, depois a triagem · C: manter a lista (feito agora) |
+| FD-14 | `805:354` "O que você pode fazer hoje" | Pular, Encurtar/parar e Declarar pausa não têm fluxo aqui. | A: ligar quando os fluxos existirem · B: omitir (feito agora) |
+
+Conflitos já na fila da matriz e confirmados aqui: K1, K14, K16, K25, K26, K27, K28, K33.
+
+## 5. Notas
+
+- N-1 · `598:2705` e `645:749` pedem "Declarar prontidão para correr" e "para força" separados. O contrato tem uma só declaração com as duas
+  modalidades (`ReadinessDeclaration`); os dois botões abrem a mesma folha, sem nada respondido. O passo 1 de `843:1856` (por modalidade) é
+  `PRÓXIMO`.
+- N-2 · "Semana provisória" e "Semana fechada" vêm só da posição da semana contra `plan.weekIndex` (a semana seguinte é decidida na virada,
+  `lastDecision.action = GATED_NEXT_STEP`); nenhuma contagem é deduzida disso. `weekPlan.timing` não foi usado: na captura ele está
+  defasado (todas AHEAD).
+- N-3 · Avulsa de força usa o rótulo do Histórico ("Força avulsa"): o frame só mostra a corrida ("Corrida livre").
+- N-4 · Rótulos de acessibilidade das setas do mês ("Mês anterior", "Próximo mês") não têm texto no Figma (só ícones).
+- N-5 · EN e ES das chaves novas e das 8 chaves cujo PT mudou estão marcados PENDING_TRANSLATION em `Copy/copy.psv` (bloco "#102").

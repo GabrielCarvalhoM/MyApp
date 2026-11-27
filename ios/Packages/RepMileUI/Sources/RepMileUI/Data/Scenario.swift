@@ -86,6 +86,11 @@ public extension Scenario {
     static let pending = Scenario(id: "pending", title: "Mudança aguardando você", plan: .file("actions-A2b-plan-after-substitution"), allWeeks: base.allWeeks,
                                   presentation: .file("actions-B1b-presentation-pending"), history: base.history, logged: .file("P-logged-two-voices"),
                                   weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// #102 (Figma 31 `645:1407`): the engine asked a question (`14-setPreferences`: NEEDS_INPUT, eligibility missing); today's long run is
+    /// a projection, shown "provisória" and never startable.
+    static let needsInput = Scenario(id: "needs-input", title: "O treinador precisa de uma resposta", plan: .file("14-setPreferences"), allWeeks: base.allWeeks,
+                                     presentation: .file("12-presentation-after-w0"), history: base.history, logged: .file("P-logged-two-voices"),
+                                     weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
     /// A planned run stopped for a symptom: the plan is valid but A holds every start until the screen is answered.
     static let screenRequired = Scenario(id: "screen-required", title: "Triagem pendente depois de parar", plan: .file("actions-C2-plan-after-symptom-stop"),
                                          allWeeks: base.allWeeks, presentation: .file("04-presentation-after-onboard"), history: base.history,
@@ -122,7 +127,7 @@ public extension Scenario {
     }
     static let zoneVariants = ["age30", "declared", "custom", "strap-above", "strap-below", "lab", "conflict", "noage", "hold", "optical", "after-erase"]
 
-    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .screenRequired, .restartOutsideScope,
+    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
                                   .clockUntrusted, .notEnrolled, .accountErased, .staleVersion, .integrityFailure, .recordLost]
 
     static func named(_ id: String?) -> Scenario { all.first { $0.id == id } ?? .today }

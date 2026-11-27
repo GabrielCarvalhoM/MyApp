@@ -18,6 +18,11 @@ final class PlanAndSessionTests: XCTestCase {
     }
 
     @MainActor
+    private func anyLabel(_ app: XCUIApplication, containing text: String) -> Bool {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.exists
+    }
+
+    @MainActor
     func testPlanWeekNavigationAndSegments() {
         let app = launch("today")
         app.buttons["tab-plan"].tap()
@@ -102,16 +107,86 @@ final class PlanAndSessionTests: XCTestCase {
         attach(app, "Mover — proposta sem linhas para revisar")
     }
 
+    /// #102 (Figma 31 `645:749`): under a clinical hold the session is "Retido", no steps, no start; the way back is the declaration.
     @MainActor
     func testBlockedSessionDetailShowsNoStepsOrStart() {
         let app = launch("blocked")
-        app.buttons["tab-plan"].tap()
-        let row = app.buttons["plan-session-w1-run-d1"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.tap()
+        let card = app.buttons["today-card-w1-run-d1"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.tap()
         XCTAssertTrue(app.descendants(matching: .any)["screen-session"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["session-held-card"].exists)
+        XCTAssertTrue(app.staticTexts["Retido"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["session-steps"].exists)
         XCTAssertFalse(app.buttons["session-start"].exists)
-        attach(app, "Treino planejado — bloqueado")
+        attach(app, "Treino planejado — sem prescrição por segurança (645:749)")
+        app.buttons["session-held-declare"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["flow-readiness"].waitForExistence(timeout: 5), "the declaration opens, nothing pre-answered")
+    }
+
+    /// #102 (Figma 30 `598:2705`): the Plano under a hold shows no week, only "Treino pausado por segurança" and the way back per sport.
+    @MainActor
+    func testPlanUnderAHoldShowsThePausedStateAndTheWayBack() {
+        let app = launch("blocked")
+        app.buttons["tab-plan"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["plan-paused"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["plan-summary"].exists, "no week, no dose")
+        XCTAssertFalse(app.buttons["plan-session-w1-run-d1"].exists)
+        XCTAssertTrue(anyLabel(app, containing: "Treino pausado por segurança"))
+        attach(app, "Plano — treino pausado por segurança (598:2705)")
+        app.buttons["plan-paused-declare-RUN"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["flow-readiness"].waitForExistence(timeout: 5))
+    }
+
+    /// #102 (Figma 30 `592:109`, 31 `645:807`): the athlete's own "não feito" row reads "Não feita · conta zero…", and its detail says so.
+    @MainActor
+    func testANotDoneSessionReadsAsNotDoneInThePlanAndItsDetail() {
+        let app = launch("week-done")
+        app.buttons["tab-plan"].tap()
+        let row = app.buttons["plan-session-w0-run-d3"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.label.contains("Não feita · conta zero e não é reposta"), row.label)
+        attach(app, "Plano — semana com treino não feito (592:109)")
+        scrollToReach(app, row)
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["session-missed"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["session-start"].exists, "a session the athlete reported not done is not started from here")
+        attach(app, "Treino planejado — não feito (645:807)")
+    }
+
+    /// #102 (Figma 30 `592:480`, `592:820`): the next week is provisional and "Voltar para esta semana" returns; a past week is closed.
+    @MainActor
+    func testWeekNavigationShowsProvisionalAndReturns() {
+        let app = launch("returning")
+        app.buttons["tab-plan"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["plan-summary"].waitForExistence(timeout: 10))
+        app.buttons["Próxima semana"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["plan-week-ahead"].waitForExistence(timeout: 5))
+        XCTAssertTrue(anyLabel(app, containing: "Ela se confirma na virada"))
+        attach(app, "Plano — próxima semana, provisória (592:480)")
+        app.buttons["plan-week-back"].tap()
+        XCTAssertFalse(app.descendants(matching: .any)["plan-week-ahead"].waitForExistence(timeout: 2))
+        app.buttons["Semana anterior"].tap()
+        let past = app.descendants(matching: .any)["plan-week-past"]
+        scrollToReach(app, past)
+        XCTAssertTrue(past.exists)
+        attach(app, "Plano — semana passada, fechada (592:820)")
+    }
+
+    /// #102 (Figma 30 `596:1403`, `596:1812`): the month is navigated month by month and "Voltar para novembro" returns.
+    @MainActor
+    func testMonthNavigatesAndReturns() {
+        let app = launch("today")
+        app.buttons["tab-plan"].tap()
+        app.buttons["plan-segment-month"].tap()
+        let title = app.descendants(matching: .any)["plan-month-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.label.hasPrefix("Novembro"), title.label)
+        attach(app, "Plano — mês, novembro (596:1403)")
+        app.buttons["Próximo mês"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["plan-month-title"].label.hasPrefix("Dezembro"))
+        attach(app, "Plano — mês, dezembro (596:1812)")
+        app.buttons["plan-month-back"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["plan-month-title"].label.hasPrefix("Novembro"))
     }
 }

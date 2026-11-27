@@ -7,6 +7,8 @@ struct SessionStrengthDetail: View {
     @Environment(AppModel.self) private var model
     let session: PlannedSession
     let prescription: Prescription
+    /// The session's state card (Figma 31 `645:807` "Não feito", `645:1407` "Provisória"), under the metrics.
+    var notice: AnyView? = nil
 
     var body: some View {
         let p = prescription
@@ -17,6 +19,7 @@ struct SessionStrengthDetail: View {
             MetricGrid.Item(value: "\(exercises.reduce(0) { $0 + $1.sets })", label: L.t("session.label.sets")),
             L.code("turn.short", session.turn).map { MetricGrid.Item(value: $0, label: L.t("session.turn")) },
         ].compactMap { $0 }).padding(.top, 20)
+        if let notice { notice.padding(.top, 20) }
         Text(L.f("session.exercises", "\(exercises.count)")).rmText(.micro, RM.Palette.textoTerciario).padding(.top, 24)
         VStack(spacing: 0) {
             ForEach(exercises, id: \.id) { e in

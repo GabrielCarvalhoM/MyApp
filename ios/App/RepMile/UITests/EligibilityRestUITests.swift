@@ -25,6 +25,7 @@ final class EligibilityRestUITests: XCTestCase {
         app.buttons["changes-not-feeling"].tap()
         XCTAssertTrue(el(app, "flow-not-feeling-100").waitForExistence(timeout: 5))
         app.buttons["condition-\(condition)"].tap()
+        app.buttons["nf-continue"].tap()   // 843:1631: mark, then "Continuar"
     }
 
     @MainActor

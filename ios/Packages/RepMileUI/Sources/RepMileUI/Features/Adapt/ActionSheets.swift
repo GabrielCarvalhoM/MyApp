@@ -29,30 +29,70 @@ struct AddWorkoutSheet: View {
     }
 }
 
-/// "Algo mudou na sua semana?": the adaptation entries that exist in V1 (Figma 72). Each opens its own flow; nothing changes on its own.
+/// "Adaptações / Algo mudou? · entrada" (Figma 72 `805:2`): the date, "Algo mudou?", and the entries that have a flow in this version. Each
+/// opens its own flow; nothing changes on its own. Under a clinical hold the only way on is the readiness declaration. The entries "Dor ou
+/// lesão", "Não posso treinar num dia", "Mudar meus dias de treino" and "Vou parar por um tempo" wait for their flows (Founder Decision, #102
+/// SPEC): no row leads to a screen that does not exist.
 struct ChangesSheet: View {
     @Environment(\.dismiss) private var dismiss
     var notFeeling100: () -> Void
     var readiness: () -> Void
     let blocked: Bool
+    /// The plan-local today, for the header ("Qui, 12 nov"); nil while no plan gives the day.
+    var today: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L.t("changes.title")).rmText(.titulo).padding(.bottom, 8)
-            if blocked {
-                Button { dismiss(); readiness() } label: { ChevronRow(title: L.t("readiness.title"), detail: L.t("readiness.note.interim")).padding(.vertical, 10) }
-                    .buttonStyle(.plain).accessibilityIdentifier("changes-readiness")
-            } else {
-                Button { dismiss(); notFeeling100() } label: { ChevronRow(title: L.t("changes.notFeeling"), detail: L.t("changes.notFeeling.detail")).padding(.vertical, 10) }
-                    .buttonStyle(.plain).accessibilityIdentifier("changes-not-feeling")
-                RMDivider()
-                ChevronRow(title: L.t("changes.cantDay"), detail: L.t("changes.cantDay.detail")).padding(.vertical, 10).opacity(0.8)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Button { dismiss() } label: {
+                        RMIconView(.fechar, size: 16).foregroundStyle(RM.Palette.textoPrimario)
+                            .frame(width: 36, height: 36).background(RM.Palette.fundoElevado, in: Circle())
+                    }
+                    .buttonStyle(PressableStyle()).accessibilityLabel(L.t("common.close"))
+                    Spacer()
+                    if let today { Text(Fmt.weekdayShort(today) + ", " + Fmt.dayMonthShort(today)).rmText(.subtitulo) }
+                    Spacer()
+                    Color.clear.frame(width: 36, height: 36)
+                }
+                .padding(.top, 16)
+                Text(L.t("changes.title")).rmText(.manchete).padding(.top, 24).accessibilityAddTraits(.isHeader)
+                Text(L.t("changes.body")).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                VStack(spacing: 0) {
+                    if blocked {
+                        entry(.check, L.t("readiness.title"), L.t("readiness.note.interim"), id: "changes-readiness") { dismiss(); readiness() }
+                    } else {
+                        entry(.descanso, L.t("changes.notFeeling"), L.t("changes.notFeeling.detail"), id: "changes-not-feeling") { dismiss(); notFeeling100() }
+                    }
+                }
+                .padding(.horizontal, 16).padding(.vertical, 2)
+                .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .padding(.top, 18)
+                Text(L.t("changes.footnote")).rmText(.detalhe, RM.Palette.textoTerciario).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             }
-            Spacer()
+            .padding(.horizontal, RM.Space.gutter)
+            .padding(.bottom, 34)
         }
-        .padding(RM.Space.gutter)
-        .presentationDetents([.medium])
-        .presentationBackground(RM.Palette.fundoElevado)
+        .scrollIndicators(.hidden)
+        .presentationDetents([.large])
+        .presentationBackground(RM.Palette.fundoApp)
         .accessibilityElement(children: .contain).accessibilityIdentifier("sheet-changes")
+    }
+
+    private func entry(_ icon: RMIcon, _ title: String, _ detail: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                RMIconView(icon, size: 18).foregroundStyle(RM.Palette.textoPrimario)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).rmText(.subtitulo)
+                    Text(detail).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                RMIconView(.chevronDireita, size: 16).foregroundStyle(RM.Palette.textoSecundario)
+            }
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityIdentifier(id)
     }
 }

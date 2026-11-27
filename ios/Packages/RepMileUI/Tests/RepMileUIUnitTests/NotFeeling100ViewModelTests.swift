@@ -143,3 +143,32 @@ final class NotFeeling100ViewModelTests: XCTestCase {
         XCTAssertEqual(vm.phase, .outcome(.failed("FIXTURE_UNAVAILABLE")))
     }
 }
+
+/// #102 (Figma 72 `843:1631`, `805:354`): one condition marked by the athlete, nothing marked first; "Continuar" reads that condition's set;
+/// the kept screen counts the answers only when every asked sign was answered "não".
+@MainActor
+final class NotFeeling100SelectionTests: XCTestCase {
+    func testNothingIsMarkedAndContinueReadsOnlyTheMarkedCondition() async throws {
+        let vm = NotFeeling100ViewModel(reader: Safety.reader(), writer: FixtureCoachingWriter(store: Repo.store), planToday: { "2026-11-22" }, holdGuidance: { nil })
+        XCTAssertNil(vm.selection, "nil until the athlete taps one")
+        await vm.continueWithSelection()
+        XCTAssertEqual(vm.phase, .choosingCondition, "nothing marked, nothing read")
+        vm.selection = .minorDiscomfort
+        await vm.continueWithSelection()
+        XCTAssertEqual(vm.phase, .answering(.minorDiscomfort, try Safety.set("MINOR_DISCOMFORT")))
+        XCTAssertEqual(NotFeeling100ViewModel.conditionOrder.count, WellbeingCondition.allCases.count, "every engine condition is offered")
+    }
+
+    func testAllAnsweredNoOnlyWhenEverySignIsNo() async throws {
+        let vm = NotFeeling100ViewModel(reader: Safety.reader(), writer: FixtureCoachingWriter(store: Repo.store), planToday: { "2026-11-22" }, holdGuidance: { nil })
+        await vm.choose(.minorDiscomfort)
+        let signs = try Safety.set("MINOR_DISCOMFORT").warningSigns
+        XCTAssertFalse(vm.allAnsweredNo)
+        for s in signs.dropLast() { vm.answers[s] = false }
+        XCTAssertFalse(vm.allAnsweredNo, "one unanswered sign: no 'nenhum sinal' line")
+        vm.answers[signs.last!] = true
+        XCTAssertFalse(vm.allAnsweredNo)
+        vm.answers[signs.last!] = false
+        XCTAssertTrue(vm.allAnsweredNo)
+    }
+}

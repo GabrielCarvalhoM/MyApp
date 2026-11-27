@@ -1,0 +1,116 @@
+import CoachingPresentation
+import Foundation
+
+/// Counts and day rows for one week of the Plano (Figma 30 `509:115`, `592:109`, `592:480`, `592:820`), from the plan and the record. No
+/// sports rule: what the plan holds, what the record keeps, and where the week sits against the plan's own `weekIndex` and `today`.
+struct WeekSummary: Equatable {
+    /// Where the week sits against the plan view's current week (never the device's calendar).
+    enum Timing: Equatable { case past, current, ahead }
+    /// A planned session's row. `missed` is the athlete's own "not done" (a record row with `completed == false`, never inferred);
+    /// `noRecord` is a past day with no record row at all ("Sem registro"): a fact of the record, never read as "not done".
+    enum RowState: Equatable { case planned, next, done, missed, noRecord }
+    struct Row: Equatable { let session: PlannedSession; let entry: LoggedEntry?; let state: RowState }
+    struct Day: Equatable {
+        let date: String
+        let rows: [Row]
+        /// Unplanned sessions the record keeps on this day ("avulsa, fora do plano").
+        let unplanned: [LoggedEntry]
+        var isRest: Bool { rows.isEmpty && unplanned.isEmpty }
+    }
+
+    let timing: Timing
+    let days: [Day]
+    let totalSessions: Int, doneSessions: Int
+    let runPlannedMinutes: Double, runDoneMinutes: Double
+    let runSessions: Int, runDone: Int
+    let strengthTotal: Int, strengthDone: Int
+    let strengthPlannedMinutes: Double, strengthDoneMinutes: Double
+    let plannedMinutes: Double, doneMinutes: Double
+    /// "hoje soma N min": the run minutes the plan holds for today (current week only; nil when none).
+    let todayRunMinutes: Double?
+    var runProgress: Double { runPlannedMinutes > 0 ? min(1, runDoneMinutes / runPlannedMinutes) : 0 }
+    var strengthProgress: Double { strengthTotal > 0 ? Double(strengthDone) / Double(strengthTotal) : 0 }
+
+    init(week: Week, logged: LoggedEntries?, weekPlan: WeekPlanEntry?, today: String, currentIndex: Int?) {
+        let entries = (logged?.entries ?? []).filter { !$0.superseded }
+        func entry(_ s: PlannedSession) -> LoggedEntry? { entries.first { !$0.unplanned && $0.sessionId == s.id && $0.date == s.date } }
+        let timing: Timing = currentIndex.map { week.index < $0 ? .past : week.index == $0 ? .current : .ahead } ?? .ahead
+        self.timing = timing
+        let start = Fmt.day(week.startDate)
+        let dates = (0..<7).compactMap { i in start.flatMap { Fmt.calendar.date(byAdding: .day, value: i, to: $0) }.map(Fmt.dayString) }
+        let ordered = week.sessions.filter { $0.status.raw != "REST" }.sorted { ($0.date, $0.turn?.raw ?? "") < ($1.date, $1.turn?.raw ?? "") }
+        // "Próxima": the first session of the current week still ahead of the athlete (today or later, no record row, not a preview).
+        let next = timing == .current ? ordered.first { $0.date >= today && !$0.projected && entry($0) == nil } : nil
+        days = dates.map { d in
+            let rows = ordered.filter { $0.date == d }.map { s -> Row in
+                let e = entry(s)
+                let state: RowState
+                if let e { state = e.completed ? .done : .missed }
+                else if s.id == next?.id && s.date == next?.date { state = .next }
+                else if d < today && !s.projected { state = .noRecord }
+                else { state = .planned }
+                return Row(session: s, entry: e, state: state)
+            }
+            return Day(date: d, rows: rows, unplanned: entries.filter { $0.unplanned && $0.date == d }.sorted { ($0.observedAt ?? "") < ($1.observedAt ?? "") })
+        }
+        let all = days.flatMap(\.rows)
+        totalSessions = all.count
+        doneSessions = all.filter { $0.state == .done }.count
+        let runs = all.filter { $0.session.sport.raw == "RUN" }, strength = all.filter { $0.session.sport.raw == "STRENGTH" }
+        func planned(_ rows: [Row]) -> Double { rows.compactMap { $0.session.prescription?.durationMinutes }.reduce(0, +) }
+        func done(_ rows: [Row]) -> Double { rows.compactMap { $0.state == .done ? $0.entry?.minutes : nil }.reduce(0, +) }
+        runPlannedMinutes = weekPlan?.plannedRunMinutes ?? planned(runs)
+        runDoneMinutes = done(runs)
+        runSessions = runs.count
+        runDone = runs.filter { $0.state == .done }.count
+        strengthTotal = strength.count
+        strengthDone = strength.filter { $0.state == .done }.count
+        strengthPlannedMinutes = planned(strength)
+        strengthDoneMinutes = done(strength)
+        plannedMinutes = planned(all)
+        doneMinutes = done(all)
+        let todayRun = runs.filter { $0.session.date == today }.compactMap { $0.session.prescription?.durationMinutes }.reduce(0, +)
+        todayRunMinutes = timing == .current && todayRun > 0 ? todayRun : nil
+    }
+}
+
+/// The detail line of a Plano row (Figma `509:115`, `592:109`, `592:820`): planned dose, or what the record keeps. Display only.
+enum PlanRowDetail {
+    static func planned(_ s: PlannedSession, presentation: PresentationSnapshot?) -> String {
+        guard let p = s.prescription else { return "" }
+        var parts: [String] = []
+        if s.sport.raw == "STRENGTH" {
+            if let m = p.durationMinutes { parts.append(L.f("common.minutes", Fmt.minutes(m))) }
+            if let first = p.exercises?.first, let name = L.code("exercise", Code(raw: first.id)) {
+                let dose = first.reps.map { L.f("session.setsReps", "\(first.sets)", "\($0)") }
+                let load = first.load.flatMap { $0.mode.raw == "KNOWN" ? $0.value : nil }.map { L.f("plan.row.load", Fmt.number($0, fraction: 1)) }
+                parts.append([name.lowercased(with: Fmt.locale), dose, load].compactMap { $0 }.joined(separator: " "))
+            } else if let ex = p.exercises {
+                parts.append(L.f("plan.row.exercises", "\(ex.count)"))
+            }
+        } else if let m = p.durationMinutes {
+            let step = presentation?.runSession(for: s).flatMap(TodayContent.mainStep)
+            parts.append(Fmt.rpe(step?.intensity?.rpe).map { L.f("today.card.run.detail", Fmt.minutes(m), $0) } ?? L.f("common.minutes", Fmt.minutes(m)))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// What the record keeps for a done session: run "40:22 · 6,3 km · esforço 3"; strength "41 min · 5 exercícios · 14 séries".
+    static func done(_ s: PlannedSession, _ e: LoggedEntry) -> String {
+        if s.sport.raw == "RUN" { return run(e) }
+        let ex = e.exercises.map { ($0.count, $0.reduce(0) { $0 + $1.sets.count }) } ?? s.prescription?.exercises.map { ($0.count, $0.reduce(0) { $0 + $1.sets }) }
+        return [e.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }, ex.map { L.f("plan.row.exercisesSets", "\($0.0)", "\($0.1)") }]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    static func unplanned(_ e: LoggedEntry) -> String {
+        let head = e.sport?.raw == "RUN" ? [e.minutes.map { Fmt.clock($0 * 60) }, (e.measuredKm ?? e.declaredKm).map { Fmt.distance(km: $0) }]
+            : [e.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }]
+        return (head.compactMap { $0 } + [L.t("plan.row.unplanned")]).joined(separator: " · ")
+    }
+
+    private static func run(_ e: LoggedEntry) -> String {
+        [e.minutes.map { Fmt.clock($0 * 60) }, (e.measuredKm ?? e.declaredKm).map { Fmt.distance(km: $0) }, e.rpe.map { L.f("plan.row.rpe", Fmt.number($0)) }]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+}

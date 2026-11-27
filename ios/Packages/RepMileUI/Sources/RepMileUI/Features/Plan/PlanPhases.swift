@@ -31,7 +31,7 @@ struct PhasesChart: View {
                                 .fill(e.index <= current ? RM.Palette.forca : RM.Palette.forcaPrevisto)
                                 .frame(width: 26, height: 6 + 40 * CGFloat((e.plannedStrengthSets ?? 0) / maxSets))
                             Spacer(minLength: 0)
-                            Text(e.startDate.map(Fmt.shortDate) ?? "").rmText(.tab, e.index == current ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
+                            Text(e.startDate.map(Fmt.dayMonthShort) ?? "").rmText(.tab, e.index == current ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
                                 .fixedSize()
                         }
                         .frame(width: 34, height: 210)

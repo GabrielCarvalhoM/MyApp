@@ -1,0 +1,63 @@
+import CoachingPresentation
+import SwiftUI
+
+/// "Plano / Sistema · treino pausado por segurança" (Figma 30 `598:2705`). A clinical hold: no week, no dose; the empty double-lane track
+/// with "Sem prescrição", the hold's message at the engine's own guidance level (#73: URGENT_CARE_ADVISED is shown as such, never lowered),
+/// and "Como voltar": one card per programmed sport, each opening the readiness declaration (nothing pre-answered there).
+struct PlanPausedView: View {
+    let hold: Hold
+    let sports: [String: SportState]
+    let guidance: ClinicalGuidance?
+    let announceKey: String?
+    let openReadiness: () -> Void
+
+    private var held: [Sport] { [Sport.run, .strength].filter { sports[$0.rawValue]?.programmed ?? true } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack {
+                Capsule().stroke(RM.Palette.fundoTrilho, lineWidth: 16).frame(width: 190, height: 130)
+                Capsule().stroke(RM.Palette.fundoElevado2, lineWidth: 14).frame(width: 150, height: 90)
+                VStack(spacing: 2) {
+                    Text(L.t("plan.paused.ring")).rmText(.rotulo)
+                    if held.count == 2 { Text(L.t("plan.paused.ring.both")).rmText(.detalhe, RM.Palette.textoSecundario) }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 56)
+            .accessibilityElement(children: .combine)
+            if guidance == .urgentCare {
+                UrgentCareBanner(reportKept: true, announceKey: announceKey).padding(.top, 28).accessibilityIdentifier("plan-paused-urgent")
+            } else {
+                VStack(spacing: 8) {
+                    Text(L.t("state.blocked.title")).rmText(.titulo).accessibilityAddTraits(.isHeader)
+                    Text(L.t("plan.paused.body.interim")).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 28)
+                .accessibilityElement(children: .combine)
+            }
+            Text(L.t("plan.paused.how")).rmText(.micro, RM.Palette.textoTerciario).padding(.top, 28)
+            Text(L.t("plan.paused.oneAtATime")).rmText(.subtitulo).padding(.top, 8)
+            VStack(spacing: 12) {
+                ForEach(held, id: \.self) { sport in
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(spacing: 8) {
+                            RMIconView(sport.icon, size: 16).foregroundStyle(RM.Palette.textoSecundario)
+                            Text(L.t("plan.paused.held." + sport.rawValue)).rmText(.subtitulo, RM.Palette.textoSecundario)
+                        }
+                        SecondaryPillButton(L.t("plan.paused.declare." + sport.rawValue), action: openReadiness)
+                            .accessibilityIdentifier("plan-paused-declare-\(sport.rawValue)")
+                    }
+                    .padding(16)
+                    .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+            }
+            .padding(.top, 12)
+            Text(L.t("plan.paused.footnote")).rmText(.detalhe, RM.Palette.textoTerciario).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("plan-paused")
+    }
+}

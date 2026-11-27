@@ -10,27 +10,35 @@ struct SessionDetailView: View {
     let session: PlannedSession
     var onStart: (PlannedSession) -> Void = { _ in }
     var onCantThisDay: (PlannedSession) -> Void = { _ in }
+    var onReadiness: () -> Void = {}
 
     private var sport: Sport { Sport(code: session.sport.raw) ?? .run }
     private var startability: Startability { model.startability(of: session) }
     private var paused: Bool { model.plan?.hold != nil || [.outsideV1Scope, .clinicalHumanRequired].contains(model.globalGate) }
-    private var done: LoggedEntry? { model.logged?.entries.first { $0.sessionId == session.id && $0.date == session.date && $0.completed && !$0.superseded } }
+    private var entry: LoggedEntry? { model.logged?.entries.first { !$0.unplanned && $0.sessionId == session.id && $0.date == session.date && !$0.superseded } }
+    private var done: LoggedEntry? { entry?.completed == true ? entry : nil }
+    /// The athlete's own "not done" (`645:807`): a record row with `completed == false`, never inferred from absence.
+    private var missed: Bool { entry?.completed == false }
+    /// A clinical hold (`645:749`): the exit is the readiness declaration. Other persistent gates keep their own banner.
+    private var held: Bool { model.plan?.hold != nil }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 if !paused, let p = session.prescription {
-                    if sport == .run { SessionRunDetail(session: session, prescription: p) } else { SessionStrengthDetail(session: session, prescription: p) }
+                    if sport == .run { SessionRunDetail(session: session, prescription: p, notice: notice) } else { SessionStrengthDetail(session: session, prescription: p, notice: notice) }
                 } else if model.plan?.clinicalGuidance == .urgentCare {
                     // #73: a hold at URGENT_CARE_ADVISED shows its level here too, never only "nothing to start".
                     UrgentCareBanner(reportKept: true, announceKey: model.plan.map(UrgentCareBanner.key(for:))).padding(.top, 20)
                         .accessibilityIdentifier("session-urgent")
+                } else if held {
+                    SessionHeldView(sport: sport, onReadiness: onReadiness)
                 } else {
                     StateBanner(tone: .safety, icon: .pausa, title: L.t("state.blocked.title"), message: L.t("today.hero.paused.rest"))
                         .padding(.top, 20)
                 }
-                if !paused, session.executable, done == nil {
+                if !paused, session.executable, entry == nil {
                     SecondaryPillButton(L.t("session.cantThisDay"), icon: .relogio) { onCantThisDay(session) }
                         .padding(.top, 24).accessibilityIdentifier("session-cant-this-day")
                 }
@@ -58,7 +66,10 @@ struct SessionDetailView: View {
             .foregroundStyle(sport.color)
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(sport.soft, in: Capsule())
-            if let m = done?.minutes ?? (paused ? nil : session.prescription?.durationMinutes) {
+            .modifier(StateChips(chips: chips))
+            if held {
+                Text(L.t("session.held.title")).rmText(.numeroXL, RM.Palette.textoSecundario).accessibilityIdentifier("session-held")
+            } else if let m = done?.minutes ?? (paused ? nil : session.prescription?.durationMinutes) {
                 Text(L.f("common.minutes", Fmt.minutes(m))).rmText(.numeroXL).accessibilityIdentifier("session-duration")
             }
             Text(subtitle).rmText(.detalhe, RM.Palette.textoSecundario)
@@ -80,11 +91,31 @@ struct SessionDetailView: View {
         return parts.joined(separator: " · ")
     }
 
+    /// The state labels next to the sport label (`645:807` "Não feito", `645:1407` "Provisória", `645:749` "Sem prescrição").
+    private var chips: [String] {
+        if held { return [L.t("session.chip.noPrescription")] }
+        if missed { return [L.t("today.card.missed")] }
+        if session.projected { return [L.t("session.chip.provisional")] }
+        return []
+    }
+
+    private var notice: AnyView? {
+        if missed {
+            return AnyView(NoticeCard(icon: .fechar, iconColor: RM.Palette.negativo, label: L.t("today.card.missed"), title: L.t("session.missed.title"),
+                                      detail: L.t("session.missed.body")).accessibilityIdentifier("session-missed"))
+        }
+        if session.projected {
+            return AnyView(NoticeCard(icon: .relogio, label: L.t("session.chip.provisional"), title: L.t("session.provisional.title"),
+                                      detail: L.t("session.provisional.body")).accessibilityIdentifier("session-provisional"))
+        }
+        return nil
+    }
+
     // MARK: start
 
     private var startBar: some View {
         VStack(spacing: 6) {
-            if done == nil, !paused {
+            if entry == nil, !paused {
                 PrimaryActionButton(L.f("today.start", TodayContent.title(session).lowercased(with: Fmt.locale)), fill: sport.action, textColor: sport.actionText,
                                     enabled: model.canStart(session)) { onStart(session) }
                     .accessibilityIdentifier("session-start")
@@ -95,7 +126,7 @@ struct SessionDetailView: View {
             }
         }
         .padding(.horizontal, RM.Space.gutter).padding(.top, 8).padding(.bottom, 8)
-        .background(RM.Palette.fundoApp.opacity(done == nil && !paused ? 0.96 : 0))
+        .background(RM.Palette.fundoApp.opacity(entry == nil && !paused ? 0.96 : 0))
     }
 }
 

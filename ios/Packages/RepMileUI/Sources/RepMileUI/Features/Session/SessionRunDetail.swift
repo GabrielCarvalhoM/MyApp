@@ -7,6 +7,8 @@ struct SessionRunDetail: View {
     @Environment(AppModel.self) private var model
     let session: PlannedSession
     let prescription: Prescription
+    /// The session's state card (Figma 31 `645:807` "Não feito", `645:1407` "Provisória"), under the metrics.
+    var notice: AnyView? = nil
 
     private var run: RunSessionPresentation? { model.presentation?.runSession(for: session) }
 
@@ -15,6 +17,7 @@ struct SessionRunDetail: View {
         let steps = flatSteps
         let main = run.flatMap(TodayContent.mainStep)
         MetricGrid(items: runMetrics(p, main: main, steps: steps)).padding(.top, 20)
+        if let notice { notice.padding(.top, 20) }
         if !steps.isEmpty {
             StructureChart(steps: steps).padding(.top, 24)
             Text(L.f("session.steps", Fmt.minutes(steps.reduce(0) { $0 + ($1.step.target.seconds ?? 0) } / 60))).rmText(.micro, RM.Palette.textoTerciario).padding(.top, 24)

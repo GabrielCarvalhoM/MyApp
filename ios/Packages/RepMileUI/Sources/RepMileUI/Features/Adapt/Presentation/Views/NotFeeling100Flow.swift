@@ -28,16 +28,38 @@ struct NotFeeling100Flow: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("flow-not-feeling-100")
     }
 
+    /// "Não estou 100% · o que está acontecendo?" (Figma `843:1631`): one option marked (nothing marked at first), then "Continuar".
     private var conditions: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L.t("nf.condition")).rmText(.manchete)
-            ForEach(WellbeingCondition.allCases, id: \.self) { c in
-                Button { Task { await viewModel.choose(c) } } label: {
-                    ChevronRow(title: L.t("condition." + c.rawValue), detail: nil).padding(.vertical, 12)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L.t("nf.condition")).rmText(.manchete).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
+            ForEach(NotFeeling100ViewModel.conditionOrder, id: \.self) { c in
+                let on = viewModel.selection == c
+                Button { viewModel.selection = c } label: {
+                    HStack(spacing: 14) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L.t("condition." + c.rawValue)).rmText(.subtitulo)
+                            Text(L.t("condition." + c.rawValue + ".detail")).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        ZStack {
+                            Circle().strokeBorder(on ? .clear : RM.Palette.linhaBase, lineWidth: 1.5)
+                            if on { Circle().fill(RM.Palette.agora); RMIconView(.check, size: 14).foregroundStyle(RM.Palette.agoraSobre) }
+                        }
+                        .frame(width: 24, height: 24)
+                    }
+                    .padding(.leading, 14).padding(.trailing, 16).padding(.vertical, 14)
+                    .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(on ? RM.Palette.agora : .clear, lineWidth: 1.5))
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityIdentifier("condition-\(c.rawValue)")
-                RMDivider()
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("condition-\(c.rawValue)")
             }
+            Text(L.t("nf.condition.footnote")).rmText(.detalhe, RM.Palette.textoTerciario).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+            PlainPrimaryButton(title: L.t("common.continue"), enabled: viewModel.selection != nil) { Task { await viewModel.continueWithSelection() } }
+                .padding(.top, 16)
+                .accessibilityIdentifier("nf-continue")
         }
     }
 
@@ -76,13 +98,35 @@ struct NotFeeling100Flow: View {
 
     @ViewBuilder private func outcomeView(_ o: NotFeeling100ViewModel.Outcome) -> some View {
         switch o {
-        case .kept: StateBanner(tone: .neutral, icon: .check, title: L.t("nf.title"), message: L.t("nf.kept")).accessibilityIdentifier("nf-kept")
+        case .kept: kept
         case .modified: StateBanner(tone: .neutral, icon: .repetir, title: L.t("nf.title"), message: L.t("nf.modified")).accessibilityIdentifier("nf-modified")
         // The engine records nothing with this route (#72 replay: recorded=0): never "o seu registro continua guardado" (#68's banner).
         case .blocked(let guidance): ClinicalRouteBanner(reportKept: false, guidance: guidance).accessibilityIdentifier("nf-blocked")
         case .needsAnswers: needsAnswersBanner
         case .failed(let c): StateBanner(tone: .neutral, icon: .repetir, title: L.t("state.opError.title"), message: c == "CONFLICT_STALE_VERSION" ? L.t("state.stale.body") : L.t("state.opError.body"))
         }
-        SecondaryPillButton(L.t("common.close")) { dismiss() }
+        if o != .kept { SecondaryPillButton(L.t("common.close")) { dismiss() } }
+    }
+
+    /// "Não estou 100% · nenhum sinal, plano mantido" (Figma `805:354`). The "o que você pode fazer hoje" rows wait for their flows (#102 SPEC).
+    @ViewBuilder private var kept: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if viewModel.allAnsweredNo, let n = viewModel.lastSet?.warningSigns.count {
+                Text(L.f("nf.kept.count", "\(n)", "\(n)")).rmText(.micro, RM.Palette.textoTerciario)
+            }
+            Text(L.t("nf.kept.title")).rmText(.manchete).accessibilityAddTraits(.isHeader)
+            Text(L.t("nf.kept.body")).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L.t("nf.kept.notAssessment.title")).rmText(.subtitulo)
+                Text(L.t("nf.kept.notAssessment.body.interim")).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .padding(.top, 10)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("nf-kept")
+        PlainPrimaryButton(title: L.t("nf.kept.action")) { dismiss() }.padding(.top, 12).accessibilityIdentifier("nf-kept-close")
     }
 }

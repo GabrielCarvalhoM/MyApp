@@ -1,0 +1,109 @@
+import XCTest
+
+/// #102: every Plano / Treino planejado / Adaptações state this increment fixed is reached by identifiers only and renders, with a named
+/// screenshot of each (the evidence the `visual-ux-reviewer` compares with the Figma node in the name). By default it runs in PT-BR at the
+/// default text size in the simulator's appearance; `TEST_RUNNER_REPMILE_LANG` (pt-BR, en, es) and `TEST_RUNNER_REPMILE_TEXT_SIZE`
+/// (a UIContentSizeCategory raw value, e.g. UICTContentSizeCategoryAccessibilityL) re-run it for the other captures. Nothing here reads copy.
+final class PlanCapturesUITests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    private var lang: String { ProcessInfo.processInfo.environment["REPMILE_LANG"] ?? "pt-BR" }
+    private var textSize: String? { ProcessInfo.processInfo.environment["REPMILE_TEXT_SIZE"] }
+    private var tag: String {
+        let mode = XCUIDevice.shared.appearance == .dark ? "escuro" : "claro"
+        return [lang, mode, textSize == nil ? nil : "a11y-grande"].compactMap { $0 }.joined(separator: "-")
+    }
+
+    @MainActor
+    private func launch(_ scenario: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        let locale = ["pt-BR": "pt_BR", "en": "en_US", "es": "es_ES"][lang] ?? "pt_BR"
+        app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(\(lang))", "-AppleLocale", locale]
+        if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize] }
+        app.launch()
+        return app
+    }
+    @MainActor private func el(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    @MainActor
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot()); a.name = "i102 \(name) · \(tag)"; a.lifetime = .keepAlways; add(a)
+    }
+    @MainActor
+    private func reach(_ app: XCUIApplication, _ id: String, timeout: TimeInterval = 10) -> XCUIElement {
+        let e = el(app, id)
+        XCTAssertTrue(e.waitForExistence(timeout: timeout), id)
+        scrollToReach(app, e)
+        return e
+    }
+
+    @MainActor
+    func testPlanWeekStates() {
+        var app = launch("today")
+        app.buttons["tab-plan"].tap()
+        _ = reach(app, "plan-summary"); shot(app, "30 509-115 semana")
+        app.buttons["plan-week-next"].tap()
+        _ = reach(app, "plan-week-ahead", timeout: 5); shot(app, "30 592-480 semana provisoria")
+        app.terminate()
+
+        app = launch("returning")
+        app.buttons["tab-plan"].tap()
+        _ = reach(app, "plan-summary")
+        app.buttons["plan-week-prev"].tap()
+        _ = reach(app, "plan-week-back", timeout: 5); shot(app, "30 592-820 semana fechada (topo)")
+        _ = reach(app, "plan-week-past", timeout: 5); shot(app, "30 592-820 semana fechada (rodape)")
+        app.terminate()
+
+        app = launch("week-done")
+        app.buttons["tab-plan"].tap()
+        let row = reach(app, "plan-session-w0-run-d3"); shot(app, "30 592-109 nao feita")
+        row.tap()
+        _ = reach(app, "session-missed", timeout: 5); shot(app, "31 645-807 nao feito")
+    }
+
+    @MainActor
+    func testPlanMonthAndHoldAndProvisional() {
+        var app = launch("today")
+        app.buttons["tab-plan"].tap()
+        app.buttons["plan-segment-month"].tap()
+        _ = reach(app, "plan-month", timeout: 5); shot(app, "30 596-1403 mes")
+        app.buttons["plan-month-next"].tap()
+        _ = reach(app, "plan-month-back", timeout: 5); shot(app, "30 596-1812 mes navegado")
+        app.terminate()
+
+        app = launch("blocked")
+        app.buttons["tab-plan"].tap()
+        _ = reach(app, "plan-paused"); shot(app, "30 598-2705 pausado")
+        app.buttons["tab-today"].tap()
+        reach(app, "today-card-w1-run-d1").tap()
+        _ = reach(app, "session-held-card", timeout: 5); shot(app, "31 645-749 retido")
+        app.terminate()
+
+        app = launch("needs-input")
+        app.buttons["tab-plan"].tap()
+        reach(app, "plan-session-w0-run-d6").tap()
+        _ = reach(app, "session-provisional", timeout: 5); shot(app, "31 645-1407 provisoria")
+    }
+
+    @MainActor
+    func testAdaptationEntryConditionsAndKept() {
+        let app = launch("today")
+        reach(app, "today-changed").tap()
+        _ = reach(app, "sheet-changes", timeout: 5); shot(app, "72 805-2 algo mudou")
+        app.buttons["changes-not-feeling"].tap()
+        _ = reach(app, "flow-not-feeling-100", timeout: 5)
+        app.buttons["condition-UNUSUAL_FATIGUE"].tap(); shot(app, "72 843-1631 o que esta acontecendo")
+        app.buttons["condition-MINOR_DISCOMFORT"].tap()
+        app.buttons["nf-continue"].tap()
+        _ = reach(app, "signs-9", timeout: 5)
+        for sign in ["feverOrChills", "chestPainPressureOrTightness", "breathlessAtRest", "palpitationsAtRest", "faintingOrDizziness",
+                     "painThatChangesMovement", "swelling", "injuryFromFallOrImpact", "gettingWorse"] {
+            let b = app.buttons["sign-\(sign)-no"]
+            scrollToReach(app, b); b.tap()
+        }
+        shot(app, "72 843-1751 sinais (lista)")
+        answerReportScreen(app)
+        let send = app.buttons["nf-send"]
+        scrollToReach(app, send); send.tap()
+        _ = reach(app, "nf-kept", timeout: 5); shot(app, "72 805-354 plano mantido")
+    }
+}
