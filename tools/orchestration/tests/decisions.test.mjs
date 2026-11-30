@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  AGENT_MARKER, OPEN_MARKER, agentIdentity, applyRecord, classify, editedOnlyByFounder, explorationLinks, isAgent, isFounder, pending, processed,
+  AGENT_MARKER, OPEN_MARKER, agentIdentity, applyRecord, channel, classify, editedOnlyByFounder, explorationLinks, isAgent, isFounder, pending, processed,
   recordBody, recordable,
 } from '../decisions.mjs';
 
@@ -155,9 +155,20 @@ test('via app (Founder, 30/11): chatgpt-codex-connector counts; any other app is
   const p = pending(cs, O);
   assert.deepEqual(p.fresh.map((f) => [f.id, f.via]), [[2, 'chatgpt-codex-connector']]);
   assert.deepEqual(p.viaApp.map((v) => [v.id, v.via, v.recordable]), [[3, 'some-other-app', true], [4, ID.appSlug, false]]);
-  // The trusted list comes from app.json only; the agents' own slug can never be trusted.
-  const trustsSelf = { id: { ...ID, trustedApps: [] } };
-  assert.deepEqual(pending(cs, trustsSelf).fresh, []);
+  // Without the trusted list, the connector is pending too.
+  assert.deepEqual(pending(cs, { id: { ...ID, trustedApps: [] } }).fresh, []);
+  // Even if the list names the agents' own slug, a comment through the agents' app stays 'agents-app': never counted or recordable.
+  const trustsSelf = { id: { ...ID, trustedApps: [ID.appSlug, 'chatgpt-codex-connector'] } };
+  assert.equal(channel(cs[3], trustsSelf), 'agents-app');
+  assert.deepEqual(pending(cs, trustsSelf).fresh.map((f) => f.id), [2]);
+  assert.deepEqual(pending(cs, trustsSelf).viaApp.find((v) => v.id === 4).recordable, false);
+  // And app.json cannot put it on the list: agentIdentity drops the agents' slug from founderTrustedApps.
+  const f = join(mkdtempSync(join(tmpdir(), 'repmile-trust-')), 'app.json');
+  writeFileSync(f, JSON.stringify({ slug: ID.appSlug, botUserId: ID.botUserId, founderTrustedApps: [ID.appSlug, 'chatgpt-codex-connector'] }));
+  const fromFile = { id: agentIdentity(f) };
+  assert.deepEqual(fromFile.id.trustedApps, ['chatgpt-codex-connector']);
+  assert.equal(channel(cs[3], fromFile), 'agents-app');
+  assert.deepEqual(pending(cs, fromFile).fresh.map((x) => x.id), [2]);
 });
 
 test('record: a via-app comment needs --confirmed-by a later, unedited, direct-or-trusted Founder comment', () => {
@@ -210,13 +221,17 @@ test('record --status is all or nothing: label → status → record; a failure 
   const ok = mk(null); applyRecord(ok.args);
   assert.deepEqual(ok.log, ['remove', 'status:Ready', 'post']);
   const s = mk('status:Ready'); assert.throws(() => applyRecord(s.args), /status falhou/);
-  assert.deepEqual(s.log, ['remove', 'status:Ready', 'add']);
+  assert.deepEqual(s.log, ['remove', 'status:Ready', 'status:Founder Decision', 'add']);
   const p = mk('post'); assert.throws(() => applyRecord(p.args), /post falhou/);
   assert.deepEqual(p.log, ['remove', 'status:Ready', 'post', 'status:Founder Decision', 'add']);
   const r = mk('remove'); assert.throws(() => applyRecord(r.args), /remove falhou/);
   assert.deepEqual(r.log, ['remove']);
   const u = mk('add'); u.args.post = () => { u.log.push('post'); throw new Error('post falhou'); };
   assert.throws(() => applyRecord(u.args), /não consegui desfazer: rótulo/);
+  // board.mjs set can change the status and then fail (labels): the status is still restored.
+  const half = mk(null); half.args.setStatus = (st) => { half.log.push(`status:${st}`); if (st === 'Ready') throw new Error('rótulos falharam depois do status'); };
+  assert.throws(() => applyRecord(half.args), /rótulos falharam/);
+  assert.deepEqual(half.log, ['remove', 'status:Ready', 'status:Founder Decision', 'add']);
   const plain = mk(null); applyRecord({ ...plain.args, nextStatus: null });
   assert.deepEqual(plain.log, ['post']);
 });

@@ -26,7 +26,7 @@ import { createPrivateKey, sign } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { accessSync, chmodSync, constants, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { boardOperationError } from './board-docs.mjs';
 
@@ -191,10 +191,11 @@ export const SHIM_DIR = fileURLToPath(new URL('../github-app/bin', import.meta.u
 // The real `gh` on PATH, skipping the app shim (github-app/bin): a board call must not pass through the shim, which would replace
 // the board credential with the app token.
 export function findRealGh(env = process.env) {
-  let shim; try { shim = realpathSync(SHIM_DIR); } catch { shim = SHIM_DIR; }
-  for (const d of (env.PATH ?? '').split(':').filter(Boolean)) {
+  // Compare the resolved executables, so a symlink to the shim (anywhere) is skipped too; relative PATH entries are ignored.
+  let shim; try { shim = realpathSync(join(SHIM_DIR, 'gh')); } catch { shim = join(SHIM_DIR, 'gh'); }
+  for (const d of (env.PATH ?? '').split(':').filter((x) => isAbsolute(x))) {
     const p = join(d, 'gh');
-    try { accessSync(p, constants.X_OK); if (realpathSync(dirname(p)) !== shim) return p; } catch { /* not here */ }
+    try { accessSync(p, constants.X_OK); if (realpathSync(p) !== shim) return p; } catch { /* not here */ }
   }
   throw new Error('o gh real não está no PATH');
 }

@@ -181,8 +181,9 @@ export function applyRecord({ hadLabel, prevStatus, nextStatus, removeLabel, add
   };
   if (nextStatus) {
     if (hadLabel) { removeLabel(); undo.push({ what: 'rótulo', fn: addLabel }); }
-    try { setStatus(nextStatus); } catch (e) { rollback(e); }
+    // Registered first: `board.mjs set` writes the field and then the labels, so it can fail after changing the status.
     undo.push({ what: `status ${prevStatus}`, fn: () => setStatus(prevStatus) });
+    try { setStatus(nextStatus); } catch (e) { rollback(e); }
   }
   try { post(); } catch (e) { rollback(e); }
 }

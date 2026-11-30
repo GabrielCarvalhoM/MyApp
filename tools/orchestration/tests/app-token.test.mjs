@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -271,6 +271,12 @@ test('P2-A: a board call never passes through the app shim on PATH; it reaches t
   assert.match(spawnSync('gh', ['api', 'graphql', '--input', '-'], { env: childEnv, input, encoding: 'utf8' }).stdout, new RegExp(`token=${FAKE}`));
   assert.equal(resolveBin('gh', {}, env), 'gh');
   assert.throws(() => findRealGh({ PATH: join(SHIM, '..') }), /gh real/);
+  // A symlink to the shim elsewhere on PATH is skipped (it would loop); relative PATH entries are ignored.
+  const link = join(dir, 'linkbin');
+  mkdirSync(link);
+  symlinkSync(SHIM, join(link, 'gh'));
+  assert.equal(findRealGh({ PATH: `${link}:${join(dir, 'realbin')}` }), join(dir, 'realbin', 'gh'));
+  assert.throws(() => findRealGh({ PATH: 'realbin:.' }), /gh real/);
 });
 
 test('readIssue after the split: issue and labels through the default identity; project items through the allow-listed board document', () => {
