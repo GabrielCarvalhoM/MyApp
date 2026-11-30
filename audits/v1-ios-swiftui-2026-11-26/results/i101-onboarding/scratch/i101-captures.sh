@@ -17,6 +17,8 @@ STATES=(
  "05-meta-de-tempo-835-2301|lucas|goalTime|form"
  "06-objetivo-forca-835-2349|lucas|strengthAim|form"
  "06-hipertrofia-1491-8511|hypertrophy|strengthAim|form"
+ "06-geral-126|general-aim|strengthAim|form"
+ "06-manutencao-126|maintain-aim|strengthAim|form"
  "08-respiro-objetivo-835-2475|lucas|goalDone|form"
  "08-sem-prova-corrida-e-forca-1491-8326|rafa-hypertrophy|goalDone|form"
  "08-sem-prova-so-forca-1491-8385|strength-only|goalDone|form"

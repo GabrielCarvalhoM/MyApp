@@ -84,8 +84,8 @@ extension OnboardingFormView {
             .padding(16)
             .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .padding(.horizontal, RM.Space.gutter).padding(.top, 20)
-            // #120 item 10 B (`1652:2809`): with "Teste" the run starts guided by effort (replay §8: not calibrated).
-            OBFootnote(text: L.t(vm.draft.resultMeasure == .test ? "ob.resultDetail.note.test" : "ob.resultDetail.note"))
+            // #126 (`836:3049`, `1652:2809`): one note for every measure (replay §8: a race or the track calibrates, a Teste does not).
+            OBFootnote(text: L.t("ob.resultDetail.note"))
         }
     }
 

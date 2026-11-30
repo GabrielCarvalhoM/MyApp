@@ -64,6 +64,10 @@ enum OnboardingDebugSeed {
             d.choose(resultDistance: .half); d.resultHours = 1; d.resultMinutes = 52; d.resultSeconds = 30
         case "hypertrophy":   // `1491:8511`
             d.strengthAim = .hypertrophy
+        case "general-aim":   // 06 Geral (#126)
+            d.strengthAim = .general
+        case "maintain-aim":   // 06 Manutenção (#126)
+            d.strengthAim = .maintenance
         case "clinical-injury":   // `1491:8556`
             d.careNone = false; d.care = [.injury]
         case "pregnancy":   // 29 held `1652:2723`

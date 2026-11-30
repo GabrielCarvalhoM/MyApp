@@ -65,28 +65,53 @@
              week 2 = STRENGTH_FULL_A:box-squat-bodyweight@BODYWEIGHT/incline-push-up@BODYWEIGHT/prone-ytw-raise@BODYWEIGHT/standing-calf-raise@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/incline-push-up@BODYWEIGHT/prone-ytw-raise@BODYWEIGHT/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_CORE:dead-bug@BODYWEIGHT/standing-calf-raise@BODYWEIGHT/bird-dog@BODYWEIGHT
   PASS 3 day(s) × bodyweight: the 25 note is shown (false) exactly when it is true (false)
   PASS C1 matrix: 1/2/3 strength days × full gym, dumbbells, bodyweight
-=== 6 D22: the 06 line of each strength aim against the engine (Lucas, weeks 2, 4, 7)
-  PASS STRENGTH: accepted · PROPOSED
-  STRENGTH week 2: 37 sets · rir 3 · LOAD · {"SQUAT":3,"HINGE":6,"LUNGE":4,"CALF":2,"TRUNK":6,"PUSH":8,"PULL":8}
-  STRENGTH week 4: 37 sets · rir 3 · LOAD · {"SQUAT":3,"HINGE":6,"LUNGE":4,"CALF":2,"TRUNK":6,"PUSH":8,"PULL":8}
-  STRENGTH week 7: 22 sets · rir 3 · LOAD · {"SQUAT":2,"HINGE":4,"LUNGE":2,"CALF":1,"TRUNK":3,"PUSH":5,"PULL":5}
-  PASS HYPERTROPHY: accepted · PROPOSED
-  HYPERTROPHY week 2: 37 sets · rir 3 · REPS_THEN_LOAD · {"SQUAT":3,"HINGE":6,"KNEE_EXTENSION":2,"CALF":2,"TRUNK":4,"PUSH":6,"PULL":6,"SHOULDER_ABDUCTION":2,"ELBOW_FLEXION":2,"KNEE_FLEXION":2,"ELBOW_EXTENSION":2}
-  HYPERTROPHY week 4: 37 sets · rir 3 · REPS_THEN_LOAD · {"SQUAT":3,"HINGE":6,"KNEE_EXTENSION":2,"CALF":2,"TRUNK":4,"PUSH":6,"PULL":6,"SHOULDER_ABDUCTION":2,"ELBOW_FLEXION":2,"KNEE_FLEXION":2,"ELBOW_EXTENSION":2}
-  HYPERTROPHY week 7: 22 sets · rir 3 · REPS_THEN_LOAD · {"SQUAT":2,"HINGE":4,"KNEE_EXTENSION":1,"CALF":1,"TRUNK":2,"PUSH":4,"PULL":4,"SHOULDER_ABDUCTION":1,"ELBOW_FLEXION":1,"KNEE_FLEXION":1,"ELBOW_EXTENSION":1}
-  PASS GENERAL: accepted · PROPOSED
-  GENERAL week 2: 22 sets · rir 3 · REPS_THEN_LOAD · {"SQUAT":2,"HINGE":4,"LUNGE":2,"CALF":1,"TRUNK":3,"PUSH":5,"PULL":5}
-  GENERAL week 4: 22 sets · rir 3 · REPS_THEN_LOAD · {"SQUAT":2,"HINGE":4,"LUNGE":2,"CALF":1,"TRUNK":3,"PUSH":5,"PULL":5}
-  GENERAL week 7: 15 sets · rir 3 · REPS_THEN_LOAD · {"SQUAT":1,"HINGE":2,"LUNGE":2,"CALF":1,"TRUNK":3,"PUSH":3,"PULL":3}
-  PASS MAINTAIN: accepted · PROPOSED
-  MAINTAIN week 2: 22 sets · rir 3 · HOLD · {"SQUAT":2,"HINGE":4,"LUNGE":2,"CALF":1,"TRUNK":3,"PUSH":5,"PULL":5}
-  MAINTAIN week 4: 15 sets · rir 3 · HOLD · {"SQUAT":1,"HINGE":2,"LUNGE":2,"CALF":1,"TRUNK":3,"PUSH":3,"PULL":3}
-  MAINTAIN week 7: 15 sets · rir 3 · HOLD · {"SQUAT":1,"HINGE":2,"LUNGE":2,"CALF":1,"TRUNK":3,"PUSH":3,"PULL":3}
-  PASS Hipertrofia "mais séries por músculo": more weekly sets than Geral and Manutenção every week
-  PASS Hipertrofia "sempre sobrando algumas repetições": every set keeps reps in reserve (rir >= 2)
-  note for SSCTR: against Força the weekly total is equal and the extra sets go to smaller muscles (PUSH/PULL 6 vs 8)
-  PASS Geral "o corpo todo": lower body, core and upper body every week
-  PASS Manutenção "o suficiente para manter": HOLD mode and never more sets than Geral
+=== 6 #126: the four 06 strength-aim lines, every prescribed week of 8 cases
+  PASS full gym 3 days · STRENGTH: accepted · PROPOSED
+  PASS full gym 3 days · HYPERTROPHY: accepted · PROPOSED
+  PASS full gym 3 days · GENERAL: accepted · PROPOSED
+  PASS full gym 3 days · MAINTAIN: accepted · PROPOSED
+  full gym 3 days: sets/week H 30,37,37,37,37,37,22 · G 22,22,22,22,22,22,15 · M 22,22,22,15,15,15,15 · S 30,37,37,37,37,37,22
+  PASS full gym 2 days · STRENGTH: accepted · PROPOSED
+  PASS full gym 2 days · HYPERTROPHY: accepted · PROPOSED
+  PASS full gym 2 days · GENERAL: accepted · PROPOSED
+  PASS full gym 2 days · MAINTAIN: accepted · PROPOSED
+  full gym 2 days: sets/week H 20,26,26,26,26,26,16 · G 16,16,16,16,16,16,10 · M 16,16,16,10,10,10,10 · S 20,26,26,26,26,26,16
+  PASS full gym 1 day · STRENGTH: accepted · PROPOSED
+  PASS full gym 1 day · HYPERTROPHY: accepted · PROPOSED
+  PASS full gym 1 day · GENERAL: accepted · PROPOSED
+  PASS full gym 1 day · MAINTAIN: accepted · PROPOSED
+  full gym 1 day: sets/week H 10,13,13,13,13,13,8 · G 8,8,8,8,8,8,5 · M 8,8,8,5,5,5,5 · S 10,13,13,13,13,13,8
+  PASS dumbbells · STRENGTH: accepted · PROPOSED
+  PASS dumbbells · HYPERTROPHY: accepted · PROPOSED
+  PASS dumbbells · GENERAL: accepted · PROPOSED
+  PASS dumbbells · MAINTAIN: accepted · PROPOSED
+  dumbbells: sets/week H 30,37,37,37,37,37,22 · G 22,22,22,22,22,22,15 · M 22,22,22,15,15,15,15 · S 30,37,37,37,37,37,22
+  PASS bodyweight only · STRENGTH: accepted · PROPOSED
+  PASS bodyweight only · HYPERTROPHY: accepted · PROPOSED
+  PASS bodyweight only · GENERAL: accepted · PROPOSED
+  PASS bodyweight only · MAINTAIN: accepted · PROPOSED
+  bodyweight only: sets/week H 28,33,33,33,33,33,19 · G 19,19,19,19,19,19,14 · M 19,19,19,14,14,14,14 · S 28,33,33,33,33,33,19
+  PASS beginner (gym) · STRENGTH: accepted · PROPOSED
+  PASS beginner (gym) · HYPERTROPHY: accepted · PROPOSED
+  PASS beginner (gym) · GENERAL: accepted · PROPOSED
+  PASS beginner (gym) · MAINTAIN: accepted · PROPOSED
+  beginner (gym): sets/week H 17,26,26,34,34,34,22 · G 15,19,19,22,22,22,15 · M 15,19,19,15,15,15,15 · S 17,26,26,35,35,35,22
+  PASS beginner (bodyweight) · STRENGTH: accepted · PROPOSED
+  PASS beginner (bodyweight) · HYPERTROPHY: accepted · PROPOSED
+  PASS beginner (bodyweight) · GENERAL: accepted · PROPOSED
+  PASS beginner (bodyweight) · MAINTAIN: accepted · PROPOSED
+  beginner (bodyweight): sets/week H 17,26,26,31,31,31,18 · G 14,17,17,18,18,18,13 · M 14,17,17,13,13,13,13 · S 17,26,26,31,31,31,18
+  PASS strength only · STRENGTH: accepted · PROPOSED
+  PASS strength only · HYPERTROPHY: accepted · PROPOSED
+  PASS strength only · GENERAL: accepted · PROPOSED
+  PASS strength only · MAINTAIN: accepted · PROPOSED
+  strength only: sets/week H 30,37,37,37,37,37,22 · G 22,22,22,22,22,22,15 · M 22,22,22,15,15,15,15 · S 30,37,37,37,37,37,22
+  PASS Hipertrofia "mais séries que no objetivo Geral, sempre sobrando algumas repetições": every training week (race week apart) of every case · 8/8
+  PASS Geral "Treina o corpo todo, com progressão gradual.": lower, upper and core, progressing (never HOLD, programmed reps rise with no log), every training week (race week apart) of every case · 8/8
+  PASS the race week is the same short lower-body session for Hipertrofia and Geral in every case (no aim line describes it)
+  PASS Manutenção "Prioriza manter seu nível atual, sem buscar aumentar as cargas.": HOLD with no load increase, every week of every case · 8/8
+  PASS Força "Foco em desenvolver força": the LOAD development mode every week of every case · 8/8
+  PASS Força "com repetições ajustadas ao seu equipamento": bodyweight-only repetitions differ from the full gym (trained and beginner)
 === 7 #120 item 10 B: Lucas with a "Teste" result
   PASS no anchor is sent, and no MANUAL measurement
   PASS accepted by the engine (the onboarding is not held) · PROPOSED

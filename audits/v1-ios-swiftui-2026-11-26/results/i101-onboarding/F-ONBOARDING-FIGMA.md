@@ -293,3 +293,14 @@ de §8 e nenhuma frase nova é escrita no app.
 | 06 (#113 D22) | — | linhas de Hipertrofia, Geral e Manutenção escondidas até a Founder Decision #126 (`showStrengthAimLinesPending126`); a de Força fica |
 
 Grafia: o Figma escreve "Repmile" nestas frases; o resto do app usa "RepMile". Mantido o do Figma; conferir na página da marca.
+
+## 11. Founder Decision #126 (comentário 7280256543, 30/11)
+
+| Tela | Nó | Em C |
+|---|---|---|
+| 06 | `835:2349` (tabela de Dev Mode), `1491:8511` | as quatro linhas no molde «Rótulo: texto», sem a chave de desvio. Replay §6 (8 casos: academia 1/2/3 dias, halteres, só peso do corpo, iniciante na academia e no peso do corpo, só força; toda semana prescrita): Hipertrofia tem mais séries que Geral e RIR ≥ 2; Geral cobre inferiores, superiores e tronco, nunca HOLD, e as repetições programadas sobem sem depender de registro (então "progressão gradual" fica, não "rotina gradual"); Manutenção é HOLD sem aumento de carga; Força é LOAD, e as repetições com só peso do corpo diferem das da academia |
+| 06, exceção | — | a semana da prova é uma sessão curta de inferiores igual para todos os objetivos (verificado no replay): nenhuma linha de objetivo a descreve, e por isso a comparação de Hipertrofia e o "corpo todo" de Geral são conferidos nas semanas de treino. Regra permanente do fundador: se uma linha for falsa em algum caso, usar a menor redação condicional verdadeira (não foi preciso) |
+| 24 | `836:3049`, `1652:2809` | uma só nota para toda medida: "Resultados de prova ou pista podem ajudar a definir ritmos. O teste fica registrado, mas não calibra o plano nesta versão." (o Teste fica no perfil local) |
+| 24 condições | `1654:2678`, `1654:2735` | chips de seleção múltipla (Normais exclusivo; Calor e Subida juntos): esperam os códigos da #121; comportamento atual mantido |
+| 23 sem resultado | `838:1143` | removida só a frase "Se fizer uma prova ou um teste depois, é só registrar." |
+| 28 | — | Teste sem a linha "Resultado recente" (já feito) |

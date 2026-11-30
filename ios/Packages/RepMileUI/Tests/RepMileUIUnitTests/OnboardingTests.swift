@@ -157,10 +157,13 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(TrainingBand.allCases.map(\.months), [0, 1, 6, 24])
     }
 
-    /// #126 pending (SSCTR on D22): only the Força line of 06 shows; #120 copy is the approved text (replay §8 proves 23, 24, 25).
-    func testTheStrengthAimLinesAwaitTheirDecision() {
-        XCTAssertTrue(OBCopyDeviation.showsStrengthAimLine(.strength))
-        for a in [StrengthAim.hypertrophy, .general, .maintenance] { XCTAssertFalse(OBCopyDeviation.showsStrengthAimLine(a), a.rawValue) }
+    /// #126 (Founder, 30/11): the four 06 lines in the Figma's "Rótulo: texto" form (replay §6 checks each against the engine); #120 copy.
+    func testTheStrengthAimLinesAndApprovedCopy() {
+        XCTAssertEqual(L.t("ob.strengthAim.HYPERTROPHY.note"), "Hipertrofia: mais séries que no objetivo Geral, sempre sobrando algumas repetições.")
+        XCTAssertEqual(L.t("ob.strengthAim.GENERAL.note"), "Geral: treina o corpo todo, com progressão gradual.")
+        XCTAssertEqual(L.t("ob.strengthAim.MAINTAIN.note"), "Manutenção: prioriza manter seu nível atual, sem buscar aumentar as cargas.")
+        XCTAssertEqual(L.t("ob.strengthAim.STRENGTH.note"), "Força: foco em desenvolver força, com repetições ajustadas ao seu equipamento.")
+        XCTAssertFalse(L.t("ob.result.none.note").contains("é só registrar"), "#126: the 23 no-result sentence is removed")
         XCTAssertEqual(L.t("ob.care.note.account"), "Fica neste iPhone.")
         XCTAssertEqual(L.t("ob.place.items.note"), "Não sabe tudo? Marque só o que você tem com certeza.")
     }
