@@ -40,3 +40,13 @@ Mode. **Fora deste escopo:** o padrão A6 no relato avulso, na força (41) e na 
   - 838:1700 "com repetições sobrando": o piso de repetições em reserva é ≥ 2 em toda prescrição (`r6-program.mjs:986`). É verdadeira.
 - **P3 para o SwiftUI:** área de toque de 44 pt em "Revisar resposta" e nas duas ações da maratona; a grafia "Repmile" × "RepMile" deve ser
   conferida na página da marca; a repetição da frase em 1499:2937 e 1499:3095 é opcional.
+
+## Promoção #126 (copy) + Calor/Subida com seleção múltipla, 30/11
+Aprovação: #126, comentário 7280256543. Backup na página **1653:3140** (10 clones).
+- **06:** Força em 835:2349 [851:2413] e Motion 851:10805; Hipertrofia em 1491:8511 [1491:8537]. Geral e Manutenção estão só na tabela de
+  Dev Mode de 835:2349, porque não há frame com eles selecionados.
+- **Nota da 24 (texto exato do fundador):** 836:3049 [836:3127], 851:13590 [851:13652] e 1652:2809 [1652:2874].
+- **23, sem resultado:** a frase sobre registrar depois foi removida em 838:1143 [838:1186] e 851:16062.
+- **28:** só uma nota de Dev Mode (o "Teste" não aparece como fonte de ritmo), em 836:3372 e 851:14087.
+- **Condições da 24 com seleção múltipla** ("Normais" exclusivo): linhas 1654:2678 / 1654:2697 / 1654:2716; estado novo com Calor e
+  Subida marcados: **1654:2735**.
