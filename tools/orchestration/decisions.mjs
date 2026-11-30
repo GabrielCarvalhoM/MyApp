@@ -10,11 +10,12 @@
 //   decisions.mjs comment <issue> --body-file <file>   an agent comment (always carries the agent marker)
 //
 // Rules enforced here:
-// - Only comments by an authorised Founder login count, and only after the latest "decision opened" marker (older comments,
-//   including agents' ones posted before the marker existed, are history, not answers).
-// - Agents share the Founder's GitHub identity (#29), so every agent comment carries AGENT_MARKER and is never a decision.
-//   Until #29 gives agents their own identity, an agent comment WITHOUT the marker would be indistinguishable: agents post only
-//   through this tool or board.mjs, which add it.
+// - A decision is identified by its authenticated author (#29): login in FOUNDERS, the same numeric account id, account type
+//   `User` (never `Bot`), not posted through the agents' GitHub App, and without AGENT_MARKER. Comment text never makes an author.
+// - Only comments after the latest "decision opened" marker count (older comments are history, not answers).
+// - Agent comments: authored by the app's bot (`<slug>[bot]`, type Bot, github-app/app.json), or, for the history and the
+//   transition while agents still use the Founder's account, by the Founder's account WITH AGENT_MARKER. The marker on any other
+//   account means nothing (it can neither open a decision nor record one). Every agent comment still carries the marker.
 // - The verdict hint comes only from an explicit leading keyword (APROVADO / AJUSTAR / REJEITADO / DÚVIDA). Anything else is
 //   UNCLEAR; recording APPROVED for an UNCLEAR comment needs --natural and a --note quoting why the wording is unambiguous.
 // - Each comment is processed once: the record comment carries PROCESSED_MARKER with the comment id; a second record is refused.
@@ -25,8 +26,11 @@ import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { run, repoRoot } from './lib/sh.mjs';
 import { APPROVAL_LABEL, FOUNDER_DECISION, loadConfig, findProject, listItems } from './lib/board.mjs';
+import { loadAppConfig } from './lib/app-token.mjs';
 
-export const FOUNDERS = ['GabrielCarvalhoM'];
+// Login → GitHub account id. The id pins the account: a renamed or recreated login with the same name is not the Founder.
+export const FOUNDER_ACCOUNTS = { GabrielCarvalhoM: 101423069 };
+export const FOUNDERS = Object.keys(FOUNDER_ACCOUNTS);
 export const AGENT_MARKER = '<!-- repmile:agent -->';
 export const OPEN_MARKER = '<!-- repmile:decision-open -->';
 export const PROCESSED_RE = /<!-- repmile:decision-processed comment=(\d+) verdict=([A-Z_]+) -->/g;
@@ -44,25 +48,41 @@ export function classify(body = '') {
   return 'UNCLEAR';
 }
 
-export const isAgent = (c) => (c.body ?? '').includes(AGENT_MARKER);
-export const isFounder = (c, founders = FOUNDERS) => founders.includes(c.user?.login) && !isAgent(c);
+// Identity of the agents' app (non-secret): bot login and slug, from github-app/app.json (env overrides for tests/setup).
+export function agentIdentity(env = process.env) {
+  try { const a = loadAppConfig(env); return { botLogin: a.botLogin, appSlug: a.slug }; } catch { return { botLogin: null, appSlug: null }; }
+}
 
-export function processed(comments) {
+const hasMarker = (c) => (c.body ?? '').includes(AGENT_MARKER);
+const viaAgentApp = (c, id) => Boolean(c.performed_via_github_app) && c.performed_via_github_app.slug === id.appSlug;
+
+// The Founder's authenticated account: login, account id and type `User`, and not acting through the agents' app.
+export function isFounderAccount(c, founders = FOUNDER_ACCOUNTS, id = agentIdentity()) {
+  const u = c.user ?? {};
+  const accounts = Array.isArray(founders) ? Object.fromEntries(founders.map((l) => [l, FOUNDER_ACCOUNTS[l]])) : founders;
+  return Object.hasOwn(accounts, u.login) && u.type === 'User' && u.id === accounts[u.login] && !viaAgentApp(c, id);
+}
+
+export const isAgentBot = (c, id = agentIdentity()) => Boolean(id.botLogin) && c.user?.login === id.botLogin && c.user?.type === 'Bot';
+export const isAgent = (c, founders = FOUNDER_ACCOUNTS, id = agentIdentity()) => isAgentBot(c, id) || (hasMarker(c) && isFounderAccount(c, founders, id));
+export const isFounder = (c, founders = FOUNDER_ACCOUNTS, id = agentIdentity()) => isFounderAccount(c, founders, id) && !hasMarker(c);
+
+export function processed(comments, founders = FOUNDER_ACCOUNTS, id = agentIdentity()) {
   const done = new Map();
-  for (const c of comments) if (isAgent(c)) for (const m of (c.body ?? '').matchAll(PROCESSED_RE)) done.set(Number(m[1]), { verdict: m[2], at: c.created_at });
+  for (const c of comments) if (isAgent(c, founders, id)) for (const m of (c.body ?? '').matchAll(PROCESSED_RE)) done.set(Number(m[1]), { verdict: m[2], at: c.created_at });
   return done;
 }
 
 // Founder comments after the latest open marker that were not processed yet, plus processed ones edited afterwards.
-export function pending(comments, founders = FOUNDERS) {
+export function pending(comments, founders = FOUNDER_ACCOUNTS, id = agentIdentity()) {
   let start = -1;
-  comments.forEach((c, k) => { if (isAgent(c) && (c.body ?? '').includes(OPEN_MARKER)) start = k; });
-  const done = processed(comments);
+  comments.forEach((c, k) => { if (isAgent(c, founders, id) && (c.body ?? '').includes(OPEN_MARKER)) start = k; });
+  const done = processed(comments, founders, id);
   const fresh = [], edited = [];
   comments.forEach((c, k) => {
-    if (k <= start || !isFounder(c, founders)) return;
+    if (k <= start || !isFounder(c, founders, id)) return;
     const d = done.get(c.id);
-    if (!d) fresh.push({ id: c.id, author: c.user.login, createdAt: c.created_at, updatedAt: c.updated_at, hint: classify(c.body), excerpt: (c.body ?? '').slice(0, 280) });
+    if (!d) fresh.push({ id: c.id, author: c.user.login, via: c.performed_via_github_app?.slug ?? null, createdAt: c.created_at, updatedAt: c.updated_at, hint: classify(c.body), excerpt: (c.body ?? '').slice(0, 280) });
     else if (c.updated_at && d.at && c.updated_at > d.at) edited.push({ id: c.id, processedVerdict: d.verdict, updatedAt: c.updated_at });
   });
   return { open: start >= 0, fresh, edited };
@@ -122,7 +142,7 @@ function main() {
     const waiting = out.filter((o) => o.fresh.length || o.edited.length);
     console.log(`decisions: ${out.length} em Founder Decision · ${waiting.length} com resposta nova`);
     for (const o of waiting) {
-      for (const f of o.fresh) console.log(`  #${o.issue} comentário ${f.id} (${f.createdAt}) → ${f.hint}`);
+      for (const f of o.fresh) console.log(`  #${o.issue} comentário ${f.id} (${f.createdAt}) → ${f.hint}${f.via ? ` · publicado via app ${f.via}: confirme com o fundador` : ''}`);
       for (const e of o.edited) console.log(`  #${o.issue} comentário ${e.id} editado depois de processado (${e.processedVerdict})`);
     }
     for (const o of out.filter((x) => !x.open)) console.log(`  aviso: #${o.issue} sem marcador de abertura; rode \`decisions.mjs open ${o.issue}\``);

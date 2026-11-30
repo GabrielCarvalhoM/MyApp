@@ -1,10 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AGENT_MARKER, OPEN_MARKER, classify, explorationLinks, isFounder, pending, processed, recordBody } from '../decisions.mjs';
+import { AGENT_MARKER, OPEN_MARKER, agentIdentity, classify, explorationLinks, isAgent, isFounder, pending, processed, recordBody } from '../decisions.mjs';
 
-const founder = (id, body, t = '2026-11-28T10:00:00Z', u = t) => ({ id, body, user: { login: 'GabrielCarvalhoM' }, created_at: t, updated_at: u });
-const agent = (id, body, t = '2026-11-28T09:00:00Z') => ({ id, body: `${AGENT_MARKER}\n${body}`, user: { login: 'GabrielCarvalhoM' }, created_at: t, updated_at: t });
-const other = (id, body) => ({ id, body, user: { login: 'someone-else' }, created_at: '2026-11-28T10:00:00Z', updated_at: '2026-11-28T10:00:00Z' });
+// Shapes as the REST issue-comments API returns them (user.login, user.id, user.type, performed_via_github_app).
+const GABRIEL = { login: 'GabrielCarvalhoM', id: 101423069, type: 'User' };
+const BOT = { login: 'repmile-agents[bot]', id: 900001, type: 'Bot' };
+const VIA_AGENTS = { slug: 'repmile-agents', id: 1 };
+const founder = (id, body, t = '2026-11-28T10:00:00Z', u = t) => ({ id, body, user: GABRIEL, created_at: t, updated_at: u });
+// Legacy/transition agent comment: the Founder's account plus the marker (all the history before #29).
+const agent = (id, body, t = '2026-11-28T09:00:00Z') => ({ id, body: `${AGENT_MARKER}\n${body}`, user: GABRIEL, created_at: t, updated_at: t });
+// Agent comment under the app identity.
+const bot = (id, body, t = '2026-11-28T09:00:00Z', marker = true) => ({ id, body: marker ? `${AGENT_MARKER}\n${body}` : body, user: BOT, created_at: t, updated_at: t, performed_via_github_app: VIA_AGENTS });
+const other = (id, body) => ({ id, body, user: { login: 'someone-else', id: 5, type: 'User' }, created_at: '2026-11-28T10:00:00Z', updated_at: '2026-11-28T10:00:00Z' });
 
 test('only an explicit leading keyword gives a verdict; everything else is UNCLEAR', () => {
   assert.equal(classify('APROVADO — Opção A.'), 'APPROVED');
@@ -58,4 +65,58 @@ test('comment text is inert data: shell metacharacters stay text and never chang
 
 test('exploration links are extracted from the card body', () => {
   assert.deepEqual(explorationLinks('Exploração: https://www.figma.com/design/90oyvXHxxBQAvr1netov7S/x?node-id=1-2 e mais'), ['https://www.figma.com/design/90oyvXHxxBQAvr1netov7S/x?node-id=1-2']);
+});
+
+test('the app identity comes from github-app/app.json: bot login is <slug>[bot]', () => {
+  assert.deepEqual(agentIdentity({}), { botLogin: 'repmile-agents[bot]', appSlug: 'repmile-agents' });
+});
+
+test('#29: a bot comment that says APROVADO never counts, with or without the marker', () => {
+  const cs = [bot(1, OPEN_MARKER), bot(2, 'APROVADO — Opção A.', '2026-11-28T10:00:00Z', false), bot(3, 'APROVADO — Opção B.', '2026-11-28T10:01:00Z')];
+  assert.equal(isFounder(cs[1]), false);
+  assert.equal(isFounder(cs[2]), false);
+  assert.deepEqual(pending(cs).fresh, []);
+});
+
+test('#29: a Founder comment without the marker counts, after an open marker posted by the bot', () => {
+  const p = pending([bot(1, OPEN_MARKER), founder(2, 'APROVADO — Opção B.')]);
+  assert.equal(p.open, true);
+  assert.deepEqual(p.fresh.map((f) => [f.id, f.hint, f.author]), [[2, 'APPROVED', 'GabrielCarvalhoM']]);
+});
+
+test('#29: impersonation by fields is refused — Bot type, wrong account id, missing type, or posted through the agents app', () => {
+  const withUser = (user, extra = {}) => ({ ...founder(9, 'APROVADO'), user, ...extra });
+  assert.equal(isFounder(withUser({ ...GABRIEL, type: 'Bot' })), false);
+  assert.equal(isFounder(withUser({ ...GABRIEL, id: 4242 })), false); // a recreated account with the same login
+  assert.equal(isFounder(withUser({ login: 'GabrielCarvalhoM' })), false); // no id/type: not authenticated data
+  assert.equal(isFounder(withUser({ ...GABRIEL, login: 'gabrielcarvalhom' })), false);
+  assert.equal(isFounder(withUser(GABRIEL, { performed_via_github_app: VIA_AGENTS })), false); // user-to-server token of the agents app
+  assert.equal(isAgent(withUser(GABRIEL, { performed_via_github_app: VIA_AGENTS })), false); // and it is not a valid agent record either
+  assert.equal(isFounder(withUser({ ...BOT, login: 'GabrielCarvalhoM' })), false);
+});
+
+test('#29: the marker only identifies agents on the Founder account (history) or the app bot; elsewhere it means nothing', () => {
+  const forgedOpen = { ...other(5, `${AGENT_MARKER}\n${OPEN_MARKER}`) };
+  const forgedRecord = { ...other(6, recordBody({ comment: 2, verdict: 'REJECTED', author: 'x', createdAt: 'x' })) };
+  assert.equal(isAgent(forgedOpen), false);
+  const cs = [bot(1, OPEN_MARKER), founder(2, 'APROVADO — Opção A.'), forgedRecord, forgedOpen];
+  assert.equal(processed(cs).has(2), false); // a third party cannot mark the Founder's answer as processed
+  assert.deepEqual(pending(cs).fresh.map((f) => f.id), [2]); // nor move the decision start past it
+});
+
+test('#29: backward compatibility — legacy marker history on the Founder account still opens, records and is never a decision', () => {
+  const rec = agent(20, recordBody({ comment: 14, verdict: 'APPROVED', author: 'GabrielCarvalhoM', createdAt: 'x' }), '2026-11-28T11:00:00Z');
+  const cs = [agent(11, OPEN_MARKER), founder(14, 'APROVADO — Opção A.'), rec, bot(21, 'Evidência: CI verde', '2026-11-28T12:00:00Z')];
+  assert.equal(pending(cs).open, true);
+  assert.deepEqual(pending(cs).fresh, []);
+  assert.equal(processed(cs).get(14).verdict, 'APPROVED');
+  // Mixed: the legacy open marker, then a bot record of a new Founder answer.
+  const mixed = [agent(11, OPEN_MARKER), founder(15, 'REJEITADO — não.'), bot(22, recordBody({ comment: 15, verdict: 'REJECTED', author: 'GabrielCarvalhoM', createdAt: 'x' }), '2026-11-28T13:00:00Z')];
+  assert.equal(processed(mixed).get(15).verdict, 'REJECTED');
+  assert.deepEqual(pending(mixed).fresh, []);
+});
+
+test('#29: a Founder comment posted through another app is still his, but is flagged for confirmation', () => {
+  const p = pending([bot(1, OPEN_MARKER), { ...founder(2, 'APROVADO'), performed_via_github_app: { slug: 'github-mobile-like', id: 7 } }]);
+  assert.deepEqual(p.fresh.map((f) => [f.id, f.via]), [[2, 'github-mobile-like']]);
 });

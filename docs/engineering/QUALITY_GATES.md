@@ -76,7 +76,7 @@ Ativas (reversíveis, sem checks exigidos): rulesets que **bloqueiam force-push 
 
 | Branch | Recomendação | Quando |
 |---|---|---|
-| `claude/v1-ios-integration` | **ativo desde 26/11** (ruleset 28186277): PR + check `CI` exigidos, sem force-push/exclusão. Revisão de code owner **não** exigida enquanto #29 (mesma identidade) estiver aberto | — |
+| `claude/v1-ios-integration` | **ativo desde 26/11** (ruleset 28186277): PR + check `CI` exigidos, sem force-push/exclusão. Revisão de code owner **não** exigida enquanto os agentes usarem a conta do fundador; ligar depois da troca para o GitHub App (#29, `GITHUB_APP_SETUP.md` §7, sem bypass para o app) | depois da validação do app |
 | release (`release/v1*`) | exigir `CI`, PR e revisão; bloquear push direto | ao criar a primeira release |
 | branch padrão | decidir com o fundador (hoje é `r7/decision-authority-closure-base`; não existe `main`) | issue O1 |
 

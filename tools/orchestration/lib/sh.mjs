@@ -1,8 +1,12 @@
 // Small, explicit process helpers. Commands are run with an argument vector (never through a shell).
+// With REPMILE_AGENT_IDENTITY=app, `gh` and `git` children run as the agents' GitHub App (lib/app-token.mjs, #29): the token goes
+// in the child's environment, never in argv, so error messages below can quote the command safely. Without the flag: unchanged.
 import { spawnSync } from 'node:child_process';
+import { agentEnv } from './app-token.mjs';
 
 export function run(cmd, args, { cwd, allowFail = false, input } = {}) {
-  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024 });
+  const env = agentEnv(cmd, args);
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024, ...(env ? { env } : {}) });
   if (r.error) {
     if (r.error.code === 'ENOENT') throw new MissingDependency(cmd);
     throw r.error;
