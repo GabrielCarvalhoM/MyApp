@@ -40,4 +40,7 @@ for c in "${CONFIGS[@]}"; do
 done
 xcrun simctl ui "$UDID" appearance light
 rm -rf "$TMP"
+# Half resolution for the repository (603 × 1311), then one checksum list for every capture.
+find "$OUTDIR" -name '*.png' -exec sips -Z 1311 {} \; >/dev/null
+( cd "$OUTDIR" && find . -name '*.png' | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done > SHA256SUMS )
 exit $status
