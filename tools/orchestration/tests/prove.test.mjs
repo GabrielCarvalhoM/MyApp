@@ -41,6 +41,18 @@ test('the proof script activates nothing: no app.json write, no gh auth, no Keyc
   assert.doesNotMatch(SRC, /writeFileSync|auth (logout|login|refresh)|add-generic-password|delete-generic-password|rulesets['"`]?\s*,\s*['"`]-X|MODE_ENV\]\s*=\s*['"]app['"];\s*process\.env/);
   assert.doesNotMatch(SRC, /process\.env\[MODE_ENV\]\s*=|process\.env\.GH_TOKEN\s*=/);
   assert.match(SRC, /never writes app\.json/);
-  // Writes to the protected branch are attempted only after the protection was verified.
-  assert.match(SRC, /if \(prot\[PROTECTED\[1\]\]\)/);
+  // Writes to the protected branch are attempted only after protection AND public visibility were verified.
+  assert.match(SRC, /if \(protOk\) \{\n\s+const direct/);
+});
+
+test('the PAT scopes are checked before anything else; no PAT write (direct or through board.mjs) without a project-only PAT', () => {
+  const scopeAt = SRC.indexOf('const patOk = patScopesOk(scopes)');
+  assert.ok(scopeAt > 0 && scopeAt < SRC.indexOf('// 1. protections'));
+  for (const m of SRC.matchAll(/api\('pat'/g)) assert.ok(SRC.lastIndexOf('if (patOk) {', m.index) > scopeAt, 'api(pat) outside an if (patOk) block');
+  for (const m of SRC.matchAll(/board\.mjs', '(add|set|archive)'/g)) {
+    const before = SRC.slice(Math.max(0, m.index - 300), m.index);
+    assert.match(before, /patOk/, `board.mjs ${m[1]} not gated on patOk`);
+  }
+  assert.match(SRC, /\$\{branch\}-pat`\]\) api\('app', \['-X', 'DELETE'/);
+  assert.match(SRC, /GIT_TERMINAL_PROMPT: '0'/);
 });

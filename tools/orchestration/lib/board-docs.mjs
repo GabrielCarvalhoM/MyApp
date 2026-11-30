@@ -2,7 +2,7 @@
 // the allow-list without importing the board library. A GraphQL document runs with the board credential only when it is one of
 // these exact strings (variables carry every value); a `gh project` call only with one of these subcommands. Nothing else, ever.
 
-export const BOARD_SUBCOMMANDS = ['list', 'field-list', 'field-create', 'item-add', 'item-edit', 'create', 'link'];
+export const BOARD_SUBCOMMANDS = ['list', 'field-list', 'field-create', 'item-add', 'item-edit', 'item-archive', 'create', 'link'];
 
 const FIELD_VALUES = `fieldValues(first:30){nodes{__typename
     ... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}}

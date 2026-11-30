@@ -170,8 +170,8 @@ Decision recusa comentários feitos pelo app em seu nome.
 
 ## 5. O PAT do quadro (opção B)
 
-Você cria o token no GitHub e o digita uma vez, num prompt do próprio Keychain. Ninguém pede que você o cole em lugar nenhum: nem no
-chat, nem num arquivo, nem num comando.
+Você cria o token no GitHub e o digita ou cola **num único lugar: o prompt oculto do comando `security`** (passo 3). Em nenhum outro:
+nem no chat, nem num arquivo, nem num comando, nem num PR ou issue.
 
 1. Abra `https://github.com/settings/tokens/new` (Settings → Developer settings → Personal access tokens → **Tokens (classic)** →
    **Generate new token (classic)**).
@@ -183,10 +183,12 @@ chat, nem num arquivo, nem num comando.
    security add-generic-password -U -s repmile-board-token -a project-pat -T /usr/bin/security -w
    ```
 
-   O Keychain pede `password data for new item:`: cole o token e tecle Enter; ele pede de novo para confirmar. Nada aparece na tela, nem
-   fica no histórico do shell.
+   O `security` mostra o prompt oculto `password data for new item:`. Digite ou cole ali o token e tecle Enter; ele pede de novo para
+   confirmar. Nada aparece na tela nem fica no histórico do shell.
 4. Feche a aba do GitHub. Se o token ficou na área de transferência, copie qualquer outro texto por cima.
-5. Confirme sem expor o token: a prova `quadro-pat` do §7 confere que o escopo é exatamente `project`.
+5. Confirme sem expor o token: as provas do §7 conferem, antes de qualquer outra coisa, que o escopo é exatamente `project`. A
+   ferramenta também confere os escopos (uma chamada de leitura, uma vez por processo) antes de usar o PAT, e recusa um token com
+   `repo`, `workflow` ou qualquer escopo além de `project`.
 
 **Rotação (a cada 90 dias):** repita os passos 1 a 3 com um token novo (o `-U` substitui o antigo no Keychain), rode a prova
 `quadro-pat` e, em `https://github.com/settings/tokens`, **Delete** no token antigo.
@@ -335,9 +337,14 @@ Se qualquer item falhar: pare, comente no #29 e não troque nada (desfaça o §6
 
 Enquanto o §9 não for feito, as credenciais de hoje continuam intactas, e voltar é imediato:
 
-1. **Na sessão:** `eval "$(node tools/orchestration/lib/app-token.mjs rollback-env)"` desfaz o `shell-env` e tira o `bin/` do PATH. Um
-   terminal novo, sem as duas linhas do item 3, dá o mesmo resultado. Daí em diante, `gh`, `git push` e o quadro voltam ao seu login.
-   Esse passo é testado (`app-token.test.mjs`, "rollback") e provado no repositório real (prova `rollback`).
+1. **Na sessão:** `eval "$(node tools/orchestration/lib/app-token.mjs rollback-env)"` desfaz o `shell-env`, tira o `bin/` do PATH e
+   apaga o token do app em cache. Um terminal novo, sem as duas linhas do item 3, dá o mesmo resultado. Daí em diante, `gh`, `git push`
+   e o quadro voltam ao seu login. O que cada verificação cobre:
+   - o teste `app-token.test.mjs` ("rollback") aplica `shell-env` e depois `rollback-env` num mesmo shell, e confere que o `gh`, o
+     helper do git e o modo voltam ao de antes;
+   - a prova `rollback` do §7 roda num ambiente limpo (sem o modo app, sem as variáveis do `shell-env`, sem token) e confere que **nada
+     persistente mudou**: `gh` responde como a sua conta, a configuração do git não tem o helper do app e `board.mjs show` funciona
+     com o seu login. Ela não executa o `rollback-env` em si.
 2. **Se o corte já estiver gravado:** volte `"agentMarkerCutover"` para `null` em `app.json` (PR seu). Sem isso, os comentários de agente
    com marcador feitos pela sua conta depois do corte não seriam reconhecidos.
 3. **Para parar o app de vez:** Settings → Applications → Installed GitHub Apps → app → **Suspend** ou **Uninstall**. Revogue também o

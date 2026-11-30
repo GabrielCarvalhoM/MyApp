@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BOARD_KEYCHAIN, MANIFEST_PATH, agentEnv, allowedPermissions, appJwt, boardToken, cacheFile, clearCache, decodeKey, findRealGh, gitIdentityEnv,
-  loadAppConfig, mintToken, permissionViolations, readCache, readPrivateKey, resolveBin, writeCache,
+  loadAppConfig, mintToken, parseScopes, permissionViolations, readCache, readPrivateKey, resetPatCheck, resolveBin, writeCache,
 } from '../lib/app-token.mjs';
 import { BOARD_DOCUMENTS, ISSUE_ITEMS_QUERY, ITEMS_QUERY, UPDATE_FIELD_OPTIONS, boardOperationError } from '../lib/board-docs.mjs';
 import { ISSUE_Q, readIssue } from '../lib/board.mjs';
@@ -178,9 +178,11 @@ test('P1-1: the board credential only with explicit intent AND an allow-listed o
 test('P1-1: board credential — unset means refused (no fallback to the gh login); "pat" reads only the Keychain item', () => {
   assert.throws(() => boardToken({ cfg: { ...cfg, boardCredential: null } }), /nunca o login do gh/);
   let asked;
-  assert.equal(boardToken({ cfg: { ...cfg, boardCredential: 'pat' }, platform: 'darwin', security: (a) => { asked = a; return { status: 0, stdout: 'ghp_x\n' }; } }), 'ghp_x');
+  const project = () => ['project'];
+  resetPatCheck();
+  assert.equal(boardToken({ cfg: { ...cfg, boardCredential: 'pat' }, platform: 'darwin', scopes: project, security: (a) => { asked = a; return { status: 0, stdout: 'ghp_x\n' }; } }), 'ghp_x');
   assert.deepEqual(asked, ['find-generic-password', '-s', BOARD_KEYCHAIN.service, '-a', BOARD_KEYCHAIN.account, '-w']);
-  assert.throws(() => boardToken({ cfg: { ...cfg, boardCredential: 'pat' }, platform: 'darwin', security: () => ({ status: 44, stdout: '' }) }), /Keychain/);
+  assert.throws(() => boardToken({ cfg: { ...cfg, boardCredential: 'pat' }, platform: 'darwin', scopes: project, security: () => ({ status: 44, stdout: '' }) }), /Keychain/);
   assert.equal(boardToken({ cfg: { ...cfg, boardCredential: 'app' }, appToken: () => FAKE }), FAKE);
   const env = { REPMILE_AGENT_IDENTITY: 'app', PATH: '/bin' };
   assert.throws(() => agentEnv('gh', ['project', 'list'], env, { identity: 'board', cfg: { ...cfg, boardCredential: null } }), /nunca o login do gh/);
@@ -342,4 +344,38 @@ test('rollback: shell-env then rollback-env in the same shell gives back today\'
   assert.match(lines[1], /app-token\.mjs" git-credential$/);
   assert.equal(lines[2], `off mode=none gh=${join(real, 'gh')} author=none count=none`);
   assert.equal(lines[3], '0');
+});
+
+test('boardToken: the PAT scopes are checked once per process; anything beyond `project` is refused, never used', () => {
+  const pat = (stdout) => ({ cfg: { ...cfg, boardCredential: 'pat' }, platform: 'darwin', security: () => ({ status: 0, stdout }) });
+  let calls = 0;
+  const project = () => { calls += 1; return ['project']; };
+  resetPatCheck();
+  assert.equal(boardToken({ ...pat('ghp_A'), scopes: project }), 'ghp_A');
+  assert.equal(boardToken({ ...pat('ghp_A'), scopes: project }), 'ghp_A');
+  assert.equal(calls, 1); // one live check per process for the same token
+  for (const bad of [['project', 'repo'], ['project', 'workflow'], ['read:project'], [], null]) {
+    resetPatCheck();
+    assert.throws(() => boardToken({ ...pat('ghp_B'), scopes: () => bad }), /escopo além de `project`/, JSON.stringify(bad));
+  }
+  resetPatCheck();
+  assert.throws(() => boardToken({ ...pat('ghp_C'), scopes: () => { throw new Error('não consegui conferir os escopos'); } }), /conferir os escopos/);
+  // A new token in the Keychain is checked again.
+  resetPatCheck(); calls = 0;
+  boardToken({ ...pat('ghp_A'), scopes: project }); boardToken({ ...pat('ghp_D'), scopes: project });
+  assert.equal(calls, 2);
+  assert.deepEqual(parseScopes('HTTP/2.0 200 OK\r\nX-Oauth-Scopes: project, read:project\r\n'), ['project', 'read:project']);
+  assert.equal(boardOperationError(['project', 'item-archive', '1']), null);
+  assert.ok(boardOperationError(['project', 'item-delete', '1']));
+});
+
+test('rollback-env also drops the cached app token', () => {
+  const dir = tmp();
+  const env = { TMPDIR: dir, REPMILE_GH_APP_INSTALLATION_ID: '456' };
+  writeCache({ token: FAKE, expiresAt: Date.now() + 3600e3, installationId: '456' }, cacheFile(env));
+  clearCache('/nonexistent');
+  const r = cli(['rollback-env'], { env });
+  assert.equal(r.status, 0);
+  assert.doesNotMatch(r.stdout, /ghs_/);
+  assert.equal(readCache({ file: cacheFile(env), installationId: '456' }), null);
 });

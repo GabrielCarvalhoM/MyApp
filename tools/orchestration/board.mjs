@@ -7,6 +7,7 @@
 //   board.mjs set <issue> [--status ..] [--validation ..] [--figma NOT_VERIFIED|MATCH|MISMATCH|APPROVED_DEVIATION] [--product ..] [--priority ..] [--release ..] [--deps ..] [--start AAAA-MM-DD] [--target ..]
 //   board.mjs evidence <issue> "<link or short text>" [--validation Simulador|iPhone|Dados reais]
 //   board.mjs show <issue>
+//   board.mjs archive <issue>                      archive the issue's card (reversible)
 //   board.mjs list [--json]
 //   board.mjs views [--apply]                       create the saved views (name, layout, filter, visible fields)
 //
@@ -191,6 +192,15 @@ function main() {
     const b = board();
     const i = issue(rest[0], b);
     return console.log(JSON.stringify({ number: i.number, title: i.title, url: i.url, state: i.state, labels: i.labels, onBoard: Boolean(i.itemId), fields: i.values }, null, 2));
+  }
+  if (cmd === 'archive') {
+    // Archive (reversible, not delete) the issue's card: used to clean up throwaway cards (github-app/prove.mjs).
+    if (!rest[0]) throw new Error('uso: board.mjs archive <issue>');
+    const b = board();
+    const i = issue(rest[0], b);
+    if (!i.itemId) throw new Error(`#${i.number} não está no quadro`);
+    projectCli(['item-archive', String(b.number), '--owner', cfg.owner, '--id', i.itemId], { cwd });
+    return console.log(`#${i.number}: card arquivado`);
   }
   if (cmd === 'add' || cmd === 'set') {
     const { values, positionals } = parseArgs({ args: rest, options: COMMON, allowPositionals: true });

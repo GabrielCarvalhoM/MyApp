@@ -23,7 +23,7 @@
 //   GitHub gives installation tokens no access to user-owned projects, so the board credential is chosen by the Founder
 //   (app.json `boardCredential`: "pat" = a classic PAT with only the `project` scope, in the Keychain; "app" = the board moved to an
 //   organization). Unset: board calls are refused in app mode. There is no fallback to the Founder's `gh` login.
-import { createPrivateKey, sign } from 'node:crypto';
+import { createHash, createPrivateKey, sign } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { accessSync, chmodSync, constants, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -180,14 +180,38 @@ export function getTokenSync(env = process.env) {
 // ---- board credential ------------------------------------------------------------------------------------------------
 export const BOARD_KEYCHAIN = { service: 'repmile-board-token', account: 'project-pat' };
 
+// Scopes of a classic token, from the X-OAuth-Scopes response header (absent for app and fine-grained tokens).
+export function parseScopes(headers = '') {
+  const m = /^x-oauth-scopes:[ \t]*(.*)$/im.exec(headers);
+  return m ? m[1].split(',').map((s) => s.trim()).filter(Boolean) : null;
+}
+export const patScopesOk = (scopes) => Array.isArray(scopes) && scopes.includes('project') && scopes.every((s) => s === 'project' || s === 'read:project');
+
+// One read-only call (GET /rate_limit) with the token in the child's environment; returns the token's scopes.
+export function liveScopes(token, env = process.env) {
+  const r = spawnSync(findRealGh(env), ['api', '-i', 'rate_limit'], { encoding: 'utf8', env: { ...withoutTokens(env), GH_TOKEN: token } });
+  if (r.error || r.status !== 0) throw new Error('não consegui conferir os escopos do PAT do quadro (GitHub indisponível?)');
+  return parseScopes(r.stdout);
+}
+
+let patChecked = null; // sha256 of the PAT whose scopes this process already checked
+export const resetPatCheck = () => { patChecked = null; };
+
 export function boardToken({ cfg = loadAppConfig(), env = process.env, platform = process.platform, appToken = () => getTokenSync(env),
-  security = (args) => spawnSync('/usr/bin/security', args, { encoding: 'utf8' }) } = {}) {
+  security = (args) => spawnSync('/usr/bin/security', args, { encoding: 'utf8' }), scopes = (t) => liveScopes(t, env) } = {}) {
   if (cfg.boardCredential === 'app') return appToken();
   if (cfg.boardCredential !== 'pat') throw new Error('quadro sem credencial no modo app: o fundador escolhe a opção (GITHUB_APP_SETUP.md §0) e `boardCredential` em app.json; nunca o login do gh');
   if (platform !== 'darwin') throw new Error('o PAT do quadro fica no Keychain do macOS');
   const r = security(['find-generic-password', '-s', BOARD_KEYCHAIN.service, '-a', BOARD_KEYCHAIN.account, '-w']);
   if (r.error || r.status !== 0 || !r.stdout.trim()) throw new Error(`PAT do quadro não encontrado no Keychain (serviço ${BOARD_KEYCHAIN.service})`);
-  return r.stdout.trim();
+  const token = r.stdout.trim();
+  // Once per process: the PAT must carry exactly `project` (a token with `repo`/`workflow` is refused, never used).
+  const id = createHash('sha256').update(token).digest('hex');
+  if (patChecked !== id) {
+    if (!patScopesOk(scopes(token))) throw new Error('PAT do quadro com escopo além de `project` (ou sem escopos): recusado; gere outro só com `project` (GITHUB_APP_SETUP.md §5)');
+    patChecked = id;
+  }
+  return token;
 }
 
 // ---- routing -------------------------------------------------------------------------------------------------------
@@ -263,6 +287,7 @@ async function main(argv) {
     return 0;
   }
   if (cmd === 'rollback-env') {
+    clearCache(); // the cached app token goes too
     const shim = SHIM_DIR;
     const path = (process.env.PATH ?? '').split(':').filter((d) => d && d !== shim && (() => { try { return realpathSync(d) !== realpathSync(shim); } catch { return true; } })());
     const vars = [MODE_ENV, 'GH_TOKEN', 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_CONFIG_COUNT',
