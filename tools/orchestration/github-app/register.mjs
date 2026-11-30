@@ -11,7 +11,8 @@
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { APP_CONFIG_PATH, MANIFEST_PATH, allowedPermissions, appJwt, decodeKey, loadAppConfig, mintToken, permissionViolations, readPrivateKey } from '../lib/app-token.mjs';
 
 const API = 'https://api.github.com';
@@ -34,9 +35,8 @@ function storeKey(pem, cfg) {
   if (back.export({ type: 'pkcs8', format: 'pem' }) !== want.export({ type: 'pkcs8', format: 'pem' })) throw new Error('a chave lida do Keychain difere da recebida');
 }
 
-async function create() {
-  const cfg = loadAppConfig({});
-  const state = randomBytes(16).toString('hex');
+// The local server of the manifest flow (exported for tests; `create` starts it).
+export function registerServer({ cfg = loadAppConfig({}), state = randomBytes(16).toString('hex') } = {}) {
   // 127.0.0.1, never `localhost` (macOS may resolve it to ::1 first, where another local process could listen and take the code).
   const server = createServer(async (req, res) => {
     const port = server.address().port;
@@ -76,6 +76,11 @@ async function create() {
       server.close(); process.exitCode = 1;
     }
   });
+  return server;
+}
+
+function create() {
+  const server = registerServer();
   server.listen(0, '127.0.0.1', () => console.log(`abra no navegador: http://127.0.0.1:${server.address().port}/  (válido por 1 hora)`));
 }
 
@@ -103,6 +108,9 @@ async function finish() {
   console.log(`instalação ${i.id} ok · bot ${cfg.slug}[bot] (id ${bot.id}) · repositório ${names[0]} · permissões ${Object.entries(i.permissions).map(([k, v]) => `${k}:${v}`).join(', ')}`);
 }
 
-const cmd = process.argv[2];
-(cmd === 'create' ? create() : cmd === 'finish' ? finish() : Promise.reject(new Error('uso: register.mjs create|finish')))
-  .catch((e) => { console.error(`register: ${e.message}`); process.exitCode = 1; });
+const isMain = () => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
+if (isMain()) {
+  const cmd = process.argv[2];
+  (cmd === 'create' ? Promise.resolve(create()) : cmd === 'finish' ? finish() : Promise.reject(new Error('uso: register.mjs create|finish')))
+    .catch((e) => { console.error(`register: ${e.message}`); process.exitCode = 1; });
+}

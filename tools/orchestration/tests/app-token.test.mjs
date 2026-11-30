@@ -2,15 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { request as httpRequest } from 'node:http';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  BOARD_KEYCHAIN, MANIFEST_PATH, agentEnv, allowedPermissions, appJwt, boardToken, cacheFile, clearCache, decodeKey, gitIdentityEnv, loadAppConfig,
-  mintToken, permissionViolations, readCache, readPrivateKey, writeCache,
+  BOARD_KEYCHAIN, MANIFEST_PATH, agentEnv, allowedPermissions, appJwt, boardToken, cacheFile, clearCache, decodeKey, findRealGh, gitIdentityEnv,
+  loadAppConfig, mintToken, permissionViolations, readCache, readPrivateKey, resolveBin, writeCache,
 } from '../lib/app-token.mjs';
-import { BOARD_DOCUMENTS, ITEMS_QUERY, UPDATE_FIELD_OPTIONS, boardOperationError } from '../lib/board-docs.mjs';
+import { BOARD_DOCUMENTS, ISSUE_ITEMS_QUERY, ITEMS_QUERY, UPDATE_FIELD_OPTIONS, boardOperationError } from '../lib/board-docs.mjs';
+import { ISSUE_Q, readIssue } from '../lib/board.mjs';
+import { registerServer } from '../github-app/register.mjs';
 import { run } from '../lib/sh.mjs';
 
 const TOOL = fileURLToPath(new URL('../lib/app-token.mjs', import.meta.url));
@@ -243,4 +246,70 @@ test('CLI: git-credential and the gh shim use the cached token; the token reache
   assert.equal(shim(['x']).status, 3);
   writeFileSync(join(fake, 'gh'), '#!/bin/sh\nkill -TERM $$\n', { mode: 0o755 });
   assert.equal(shim(['x']).signal, 'SIGTERM');
+});
+
+// A fake `gh` that reports the token it received and what it was asked.
+function fakeGh(dir, script = 'echo "token=${GH_TOKEN:-none}"; echo "args=$*"') {
+  const bin = join(dir, 'realbin');
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, 'gh'), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  return bin;
+}
+
+test('P2-A: a board call never passes through the app shim on PATH; it reaches the real gh with the board credential', () => {
+  const dir = tmp();
+  const env = { TMPDIR: dir, REPMILE_GH_APP_INSTALLATION_ID: '456', REPMILE_AGENT_IDENTITY: 'app', PATH: `${join(SHIM, '..')}:${fakeGh(dir)}:/usr/bin:/bin:${process.env.PATH}` };
+  writeCache({ token: FAKE, expiresAt: Date.now() + 3600e3, installationId: '456' }, cacheFile(env));
+  clearCache('/nonexistent');
+  const input = JSON.stringify({ query: ITEMS_QUERY, variables: {} });
+  const childEnv = agentEnv('gh', ['api', 'graphql', '--input', '-'], env, { identity: 'board', input, board: () => 'ghp_BOARDPAT' });
+  // What run() spawns for a board call: the real gh, skipping github-app/bin.
+  const bin = resolveBin('gh', { identity: 'board' }, env);
+  assert.equal(bin, join(dir, 'realbin', 'gh'));
+  assert.match(spawnSync(bin, ['api', 'graphql', '--input', '-'], { env: childEnv, input, encoding: 'utf8' }).stdout, /token=ghp_BOARDPAT/);
+  // The QRE repro: resolving `gh` through PATH hits the shim, which swaps in the app token. resolveBin avoids exactly that.
+  assert.match(spawnSync('gh', ['api', 'graphql', '--input', '-'], { env: childEnv, input, encoding: 'utf8' }).stdout, new RegExp(`token=${FAKE}`));
+  assert.equal(resolveBin('gh', {}, env), 'gh');
+  assert.throws(() => findRealGh({ PATH: join(SHIM, '..') }), /gh real/);
+});
+
+test('readIssue after the split: issue and labels through the default identity; project items through the allow-listed board document', () => {
+  const dir = tmp();
+  const log = join(dir, 'calls.log');
+  const issueJson = JSON.stringify({ data: { repository: { issue: { id: 'I_1', number: 29, title: 't', url: 'u', state: 'OPEN', labels: { nodes: [{ name: 'priority:p0' }] } } } } });
+  const itemsJson = JSON.stringify({ data: { node: { projectItems: { nodes: [
+    { id: 'PVTI_other', project: { id: 'P_other', number: 9 }, fieldValues: { nodes: [] } },
+    { id: 'PVTI_1', project: { id: 'P_1', number: 1 }, fieldValues: { nodes: [{ name: 'Ready', field: { name: 'Status' } }, { text: 'link', field: { name: 'Evidências' } }] } }] } } } });
+  writeFileSync(join(dir, 'issue.json'), issueJson); writeFileSync(join(dir, 'items.json'), itemsJson);
+  const bin = fakeGh(dir, `if [ "$3" = "--input" ]; then echo "board $(cat | head -c 80)" >> ${log}; cat ${dir}/items.json; else echo "default $*" | head -c 120 >> ${log}; echo >> ${log}; cat ${dir}/issue.json; fi`);
+  const saved = process.env.PATH;
+  process.env.PATH = `${bin}:${saved}`;
+  try {
+    const i = readIssue({ repo: 'GabrielCarvalhoM/MyApp' }, 29, { projectId: 'P_1' }, dir);
+    assert.deepEqual([i.itemId, i.values, i.labels], ['PVTI_1', { Status: 'Ready', 'Evidências': 'link' }, ['priority:p0']]);
+  } finally { process.env.PATH = saved; }
+  const calls = readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /^default api graphql -f query=query\(\$owner/);
+  assert.doesNotMatch(calls[0], /projectItems/);
+  assert.match(calls[1], /^board \{"query":"query\(\$id:ID!\)\{node\(id:\$id\)\{\.\.\. on Issue\{projectItems/);
+  assert.ok(BOARD_DOCUMENTS.has(ISSUE_ITEMS_QUERY) && !BOARD_DOCUMENTS.has(ISSUE_Q));
+});
+
+test('P2-1: the manifest server answers only on Host 127.0.0.1:<port> (421 otherwise) and redirects to 127.0.0.1', async () => {
+  const server = registerServer({ cfg, state: 'abc' });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const get = (host, path = '/') => new Promise((resolve, reject) => {
+    const req = httpRequest({ host: '127.0.0.1', port, path, headers: { Host: host } }, (res) => { let b = ''; res.on('data', (d) => { b += d; }); res.on('end', () => resolve({ status: res.statusCode, body: b })); });
+    req.on('error', reject); req.end();
+  });
+  try {
+    for (const h of [`localhost:${port}`, `[::1]:${port}`, 'evil.example', `127.0.0.1:${port + 1}`]) assert.equal((await get(h)).status, 421, h);
+    assert.equal((await get(`localhost:${port}`, '/callback?code=x&state=abc')).status, 421);
+    const ok = await get(`127.0.0.1:${port}`);
+    assert.equal(ok.status, 200);
+    assert.match(ok.body, new RegExp(`redirect_url&#34;:&#34;http://127\\.0\\.0\\.1:${port}/callback`));
+    assert.match(ok.body, /action="https:\/\/github\.com\/settings\/apps\/new\?state=abc"/);
+  } finally { server.close(); }
 });

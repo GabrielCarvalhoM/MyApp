@@ -4,16 +4,10 @@
 // go through tools/orchestration/board.mjs, which asks for the board credential explicitly; this shim never does.
 // Without the flag it is a transparent pass-through.
 import { spawn } from 'node:child_process';
-import { accessSync, constants, realpathSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { agentEnv } from '../../lib/app-token.mjs';
+import { agentEnv, findRealGh } from '../../lib/app-token.mjs';
 
-const here = realpathSync(dirname(fileURLToPath(import.meta.url)));
-const real = (process.env.PATH ?? '').split(':').filter(Boolean).map((d) => join(d, 'gh')).find((p) => {
-  try { accessSync(p, constants.X_OK); return realpathSync(dirname(p)) !== here; } catch { return false; }
-});
-if (!real) { console.error('gh (app): o gh real não está no PATH'); process.exit(127); }
+let real;
+try { real = findRealGh(process.env); } catch (e) { console.error(`gh (app): ${e.message}`); process.exit(127); }
 const args = process.argv.slice(2);
 let env;
 try { env = agentEnv('gh', args, process.env); } catch (e) { console.error(`gh (app): ${e.message}`); process.exit(2); }

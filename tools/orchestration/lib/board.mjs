@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { run } from './sh.mjs';
-import { BOARD_DOCUMENTS, ITEMS_QUERY } from './board-docs.mjs';
+import { BOARD_DOCUMENTS, ISSUE_ITEMS_QUERY, ITEMS_QUERY } from './board-docs.mjs';
 
 export const CONFIG_PATH = fileURLToPath(new URL('../board.json', import.meta.url));
 export const loadConfig = () => JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
@@ -105,6 +105,22 @@ export function boardGraphql(query, vars = {}, cwd) {
 }
 
 export const projectCli = (args, { cwd, allowFail } = {}) => run('gh', ['project', ...args], { cwd, allowFail, identity: 'board' });
+
+// An issue with its board fields (#29): the issue and its labels are repository data (default identity, the app in app mode); its
+// project items are board data (board identity, allow-listed document). Two calls, never one GraphQL document mixing both.
+export const ISSUE_Q = `query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){issue(number:$n){id number title url state
+  labels(first:50){nodes{name}}}}}`;
+
+export function readIssue(cfg, n, b, cwd) {
+  const [owner, repo] = cfg.repo.split('/');
+  const i = graphql(ISSUE_Q, { owner, repo, n: Number(n) }, cwd).repository.issue;
+  if (!i) throw new Error(`issue #${n} não existe em ${cfg.repo}`);
+  const items = b ? boardGraphql(ISSUE_ITEMS_QUERY, { id: i.id }, cwd).node?.projectItems.nodes ?? [] : [];
+  const item = b ? items.find((x) => x.project.id === b.projectId) ?? null : null;
+  const values = {};
+  for (const v of item?.fieldValues.nodes ?? []) if (v.field?.name) values[v.field.name] = v.name ?? v.text ?? v.date;
+  return { ...i, labels: i.labels.nodes.map((l) => l.name), itemId: item?.id ?? null, values };
+}
 
 export function findProject(cfg, cwd) {
   const list = JSON.parse(projectCli(['list', '--owner', cfg.owner, '--format', 'json', '--limit', '100'], { cwd }).out);

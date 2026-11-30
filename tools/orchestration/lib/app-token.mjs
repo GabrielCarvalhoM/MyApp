@@ -24,7 +24,7 @@
 //   organization). Unset: board calls are refused in app mode. There is no fallback to the Founder's `gh` login.
 import { createPrivateKey, sign } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { accessSync, chmodSync, constants, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -186,6 +186,22 @@ export function boardToken({ cfg = loadAppConfig(), env = process.env, platform 
 }
 
 // ---- routing -------------------------------------------------------------------------------------------------------
+export const SHIM_DIR = fileURLToPath(new URL('../github-app/bin', import.meta.url));
+
+// The real `gh` on PATH, skipping the app shim (github-app/bin): a board call must not pass through the shim, which would replace
+// the board credential with the app token.
+export function findRealGh(env = process.env) {
+  let shim; try { shim = realpathSync(SHIM_DIR); } catch { shim = SHIM_DIR; }
+  for (const d of (env.PATH ?? '').split(':').filter(Boolean)) {
+    const p = join(d, 'gh');
+    try { accessSync(p, constants.X_OK); if (realpathSync(dirname(p)) !== shim) return p; } catch { /* not here */ }
+  }
+  throw new Error('o gh real não está no PATH');
+}
+
+// The executable run() spawns: board calls go straight to the real gh; everything else as given.
+export const resolveBin = (cmd, { identity } = {}, env = process.env) => (identity === 'board' && cmd === 'gh' ? findRealGh(env) : cmd);
+
 const withoutTokens = (env) => Object.fromEntries(Object.entries(env).filter(([k]) => !TOKEN_ENVS.includes(k)));
 
 // Non-secret git configuration for the app identity: only this helper answers for github.com (the empty value resets the helper

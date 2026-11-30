@@ -6,20 +6,25 @@
 //   decisions.mjs list                                 issues in Founder Decision, with their exploration links
 //   decisions.mjs check [--json]                       unprocessed Founder comments on those issues, with a verdict hint
 //   decisions.mjs record <issue> --comment <id> --verdict APPROVED|ADJUST|REJECTED|QUESTION|UNCLEAR
-//                        [--option <text>] [--note <text>] [--status <next status>] [--natural]
+//                        [--option <text>] [--note <text>] [--status <next status>] [--natural] [--confirmed-by <id>]
 //   decisions.mjs comment <issue> --body-file <file>   an agent comment (always carries the agent marker)
 //
 // Rules enforced here:
 // - A decision is identified by its authenticated author (#29): login in FOUNDERS, the same numeric account id, account type
-//   `User` (never `Bot`), not posted through the agents' GitHub App, and without AGENT_MARKER. Comment text never makes an author.
+//   `User` (never `Bot`), without AGENT_MARKER, posted directly or through an app the Founder trusts (`founderTrustedApps` in
+//   github-app/app.json; Founder, 30/11: chatgpt-codex-connector). Through any other app it is "via app": listed, never counted,
+//   recordable only with --confirmed-by <id> naming a later, unedited, direct-or-trusted Founder comment. Through the agents' own
+//   app: never recordable. Comment text never makes an author.
 // - Only comments after the latest "decision opened" marker count (older comments are history, not answers).
 // - Agent comments: authored by the app's bot (`<slug>[bot]`, type Bot, the account id pinned as botUserId; github-app/app.json
 //   only, no environment override), or, for the history before the cutover (`agentMarkerCutover`, set at the switch), by the
 //   Founder's account WITH AGENT_MARKER. The marker on any other account, or after the cutover, means nothing (it can neither
 //   open a decision nor record one). Every agent comment still carries the marker.
 // - An edited Founder comment counts only if every editor in its GraphQL edit history is the Founder's account (the app, with
-//   Issues write, can edit comments). Otherwise it is flagged "confirme com o fundador" and never recorded. Residual risk: a
-//   comment deleted by any writer leaves no trace here (the record comments keep the processed ones).
+//   Issues write, can edit comments). `check` and `record` read the history (lastEditedAt) of every Founder comment, so an edit in
+//   the same second as the creation is caught too. Otherwise it is flagged "confirme com o fundador" and never recorded. Residual
+//   risk: a comment deleted by any writer leaves no trace here (the record comments keep the processed ones).
+// - `record --status`: label removal, status change and record are all-or-nothing: a failed step undoes the earlier ones.
 // - The verdict hint comes only from an explicit leading keyword (APROVADO / AJUSTAR / REJEITADO / DÚVIDA). Anything else is
 //   UNCLEAR; recording APPROVED for an UNCLEAR comment needs --natural and a --note quoting why the wording is unambiguous.
 // - Each comment is processed once: the record comment carries PROCESSED_MARKER with the comment id; a second record is refused.
@@ -29,7 +34,7 @@
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { run, repoRoot } from './lib/sh.mjs';
-import { APPROVAL_LABEL, FOUNDER_DECISION, loadConfig, findProject, listItems, graphql } from './lib/board.mjs';
+import { APPROVAL_LABEL, FOUNDER_DECISION, loadConfig, findProject, listItems } from './lib/board.mjs';
 import { APP_CONFIG_PATH } from './lib/app-token.mjs';
 
 // Login → GitHub account id. The id pins the account: a renamed or recreated login with the same name is not the Founder.
@@ -52,37 +57,52 @@ export function classify(body = '') {
   return 'UNCLEAR';
 }
 
-// Identity of the agents' app (non-secret), from github-app/app.json only: bot login, slug, pinned bot account id, marker cutover.
+// Identity of the agents' app and the Founder's trusted apps (non-secret), from github-app/app.json only (never the environment).
+export const CUTOVER_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 export function agentIdentity(path = APP_CONFIG_PATH) {
-  try {
-    const a = JSON.parse(readFileSync(path, 'utf8'));
-    return { botLogin: a.slug ? `${a.slug}[bot]` : null, appSlug: a.slug ?? null, botUserId: a.botUserId ?? null, cutover: a.agentMarkerCutover ?? null };
-  } catch { return { botLogin: null, appSlug: null, botUserId: null, cutover: null }; }
+  let a;
+  try { a = JSON.parse(readFileSync(path, 'utf8')); } catch { return { botLogin: null, appSlug: null, botUserId: null, cutover: null, trustedApps: [] }; }
+  const cut = a.agentMarkerCutover ?? null;
+  if (cut !== null && (typeof cut !== 'string' || !CUTOVER_RE.test(cut) || Number.isNaN(Date.parse(cut)))) {
+    throw new Error(`agentMarkerCutover inválido em app.json (${JSON.stringify(cut)}): use ISO UTC, ex. 2026-12-01T12:00:00Z`);
+  }
+  const trustedApps = (Array.isArray(a.founderTrustedApps) ? a.founderTrustedApps : []).filter((x) => typeof x === 'string' && x !== a.slug);
+  return { botLogin: a.slug ? `${a.slug}[bot]` : null, appSlug: a.slug ?? null, botUserId: a.botUserId ?? null, cutover: cut ? Date.parse(cut) : null, trustedApps };
 }
 
 const hasMarker = (c) => (c.body ?? '').includes(AGENT_MARKER);
-const viaAgentApp = (c, id) => Boolean(c.performed_via_github_app) && c.performed_via_github_app.slug === id.appSlug;
-const ctx = ({ founders = FOUNDER_ACCOUNTS, id = agentIdentity(), edits = new Map() } = {}) => ({ founders, id, edits });
+const ctx = ({ founders = FOUNDER_ACCOUNTS, id = agentIdentity(), edits } = {}) => ({ founders, id, edits });
 
-// The Founder's authenticated account: login, account id and type `User`, and not acting through the agents' app.
-export function isFounderAccount(c, opts) {
-  const { founders, id } = ctx(opts);
-  const u = c.user ?? {};
-  return Object.hasOwn(founders, u.login) && u.type === 'User' && u.id === founders[u.login] && !viaAgentApp(c, id);
+const accountMatch = (c, { founders }) => { const u = c.user ?? {}; return Object.hasOwn(founders, u.login) && u.type === 'User' && u.id === founders[u.login]; };
+// How a comment on the Founder's account was posted: 'direct' | 'trusted' (founderTrustedApps) | 'agents-app' | 'other-app'.
+export function channel(c, opts) {
+  const { id } = ctx(opts);
+  const slug = c.performed_via_github_app?.slug ?? null;
+  if (!c.performed_via_github_app) return 'direct';
+  if (slug && slug === id.appSlug) return 'agents-app';
+  return slug && id.trustedApps.includes(slug) ? 'trusted' : 'other-app';
 }
+const counted = (c, o) => ['direct', 'trusted'].includes(channel(c, o));
 
+// The Founder's authenticated account, posting directly or through a trusted app.
+export const isFounderAccount = (c, opts) => { const o = ctx(opts); return accountMatch(c, o) && counted(c, o); };
 export function isAgentBot(c, opts) {
   const { id } = ctx(opts);
   return Boolean(id.botLogin && id.botUserId) && c.user?.login === id.botLogin && c.user?.type === 'Bot' && c.user?.id === id.botUserId;
 }
-const legacyAgent = (c, opts) => { const { id } = ctx(opts); return hasMarker(c) && isFounderAccount(c, opts) && (!id.cutover || c.created_at < id.cutover); };
+const legacyAgent = (c, opts) => { const { id } = ctx(opts); return hasMarker(c) && isFounderAccount(c, opts) && (id.cutover === null || Date.parse(c.created_at) < id.cutover); };
 export const isAgent = (c, opts) => isAgentBot(c, opts) || legacyAgent(c, opts);
 export const isFounder = (c, opts) => isFounderAccount(c, opts) && !hasMarker(c);
+// A Founder-account comment posted through an untrusted app (or the agents' app): shown, never counted.
+export const isFounderViaApp = (c, opts) => { const o = ctx(opts); return accountMatch(c, o) && !counted(c, o) && !hasMarker(c); };
 
 export const wasEdited = (c) => Boolean(c.updated_at && c.created_at && c.updated_at > c.created_at);
-export const EDITS_Q = `query($id:ID!){node(id:$id){... on IssueComment{lastEditedAt editor{__typename login ... on User{databaseId}}
-  userContentEdits(first:100){totalCount nodes{editor{__typename login ... on User{databaseId}}}}}}}`;
+const EDIT_FIELDS = `lastEditedAt editor{__typename login ... on User{databaseId}}
+  userContentEdits(first:100){totalCount nodes{editor{__typename login ... on User{databaseId}}}}`;
+export const EDITS_Q = `query($id:ID!){node(id:$id){... on IssueComment{${EDIT_FIELDS}}}}`;
+export const EDITS_MANY_Q = `query($ids:[ID!]!){nodes(ids:$ids){... on IssueComment{databaseId ${EDIT_FIELDS}}}}`;
 
+const isEdited = (c, h) => wasEdited(c) || Boolean(h?.lastEditedAt);
 // Every editor in the history is the Founder's account; an unreadable or truncated history is not proof.
 export function editedOnlyByFounder(history, founders = FOUNDER_ACCOUNTS) {
   if (!history) return false;
@@ -92,6 +112,13 @@ export function editedOnlyByFounder(history, founders = FOUNDER_ACCOUNTS) {
   const editors = [...(history.lastEditedAt ? [history.editor] : []), ...edits.nodes.map((n) => n.editor)];
   return editors.every((e) => e?.__typename === 'User' && ids.has(e.databaseId));
 }
+// With histories (opts.edits, a Map id → history), a comment without one is unverified; without, only REST updated_at is used.
+const editsOk = (c, o) => {
+  if (!o.edits) return !wasEdited(c);
+  if (!o.edits.has(c.id)) return false;
+  const h = o.edits.get(c.id);
+  return !isEdited(c, h) || editedOnlyByFounder(h, o.founders);
+};
 
 export function processed(comments, opts) {
   const done = new Map();
@@ -99,22 +126,65 @@ export function processed(comments, opts) {
   return done;
 }
 
-// Founder comments after the latest open marker that were not processed yet (fresh), edited ones whose history does not prove
-// Founder-only edits (suspect), and processed ones edited afterwards (edited). opts.edits: comment id → GraphQL edit history.
+// After the latest open marker: Founder comments not processed yet (fresh), edited ones whose history does not prove Founder-only
+// edits (suspect), Founder-account comments through an untrusted app (viaApp), and processed ones edited afterwards (edited).
 export function pending(comments, opts) {
   const o = ctx(opts);
   let start = -1;
   comments.forEach((c, k) => { if (isAgent(c, o) && (c.body ?? '').includes(OPEN_MARKER)) start = k; });
   const done = processed(comments, o);
-  const fresh = [], edited = [], suspect = [];
+  const fresh = [], edited = [], suspect = [], viaApp = [];
   comments.forEach((c, k) => {
-    if (k <= start || !isFounder(c, o)) return;
+    if (k <= start) return;
+    if (isFounderViaApp(c, o) && !done.has(c.id)) {
+      return viaApp.push({ id: c.id, via: c.performed_via_github_app?.slug ?? null, recordable: channel(c, o) === 'other-app', createdAt: c.created_at, hint: classify(c.body) });
+    }
+    if (!isFounder(c, o)) return;
     const d = done.get(c.id);
     if (d) { if (c.updated_at && d.at && c.updated_at > d.at) edited.push({ id: c.id, processedVerdict: d.verdict, updatedAt: c.updated_at }); return; }
-    if (wasEdited(c) && !editedOnlyByFounder(o.edits.get(c.id), o.founders)) return suspect.push({ id: c.id, createdAt: c.created_at, updatedAt: c.updated_at });
+    if (!editsOk(c, o)) return suspect.push({ id: c.id, createdAt: c.created_at, updatedAt: c.updated_at });
     fresh.push({ id: c.id, author: c.user.login, via: c.performed_via_github_app?.slug ?? null, createdAt: c.created_at, updatedAt: c.updated_at, hint: classify(c.body), excerpt: (c.body ?? '').slice(0, 280) });
   });
-  return { open: start >= 0, fresh, edited, suspect };
+  return { open: start >= 0, fresh, edited, suspect, viaApp };
+}
+
+// What `record` may record. `edits` must hold the histories of the comment and of the confirmation. Throws with the reason.
+export function recordable(all, { id, verdict, natural, note, confirmedBy, edits }, opts) {
+  const o = { ...ctx(opts), edits };
+  if (processed(all, o).has(id)) throw new Error(`o comentário ${id} já foi processado; nada a fazer`);
+  const c = all.find((x) => x.id === id);
+  if (!c) throw new Error(`o comentário ${id} não existe`);
+  if (isFounderViaApp(c, o)) {
+    if (channel(c, o) === 'agents-app') throw new Error(`o comentário ${id} foi publicado pelo app dos agentes na conta do fundador; nunca é decisão`);
+    if (!confirmedBy) throw new Error(`o comentário ${id} foi publicado via app ${c.performed_via_github_app?.slug}; registre só com --confirmed-by <id de um comentário posterior do fundador>`);
+    const conf = all.find((x) => x.id === confirmedBy);
+    if (!conf || !isFounder(conf, o)) throw new Error(`a confirmação ${confirmedBy} não é um comentário do fundador, direto ou via app confiável`);
+    if (Date.parse(conf.created_at) <= Date.parse(c.created_at)) throw new Error(`a confirmação ${confirmedBy} não é posterior ao comentário ${id}`);
+    if (!edits?.has(conf.id) || isEdited(conf, edits.get(conf.id))) throw new Error(`a confirmação ${confirmedBy} foi editada (ou o histórico é ilegível)`);
+  } else if (!isFounder(c, o)) throw new Error(`o comentário ${id} não é do fundador; não é uma decisão`);
+  else if (confirmedBy) throw new Error('--confirmed-by só serve a comentários publicados via app não confiável');
+  if (!editsOk(c, o)) throw new Error(`o comentário ${id} foi editado por outra conta (ou o histórico é ilegível); confirme com o fundador`);
+  const hint = classify(c.body);
+  if (verdict === 'APPROVED' && hint !== 'APPROVED' && !(natural && note)) throw new Error(`o comentário não começa com APROVADO (dica: ${hint}); use --natural com --note para uma aprovação em linguagem natural inequívoca`);
+  return c;
+}
+
+// label → status → record, all or nothing. The board refuses to leave Founder Decision while `needs:founder-approval` is on (that
+// label is the gate the Founder's explicit answer lifts), so the label goes first; any later failure undoes the earlier steps.
+export function applyRecord({ hadLabel, prevStatus, nextStatus, removeLabel, addLabel, setStatus, post }) {
+  const undo = [];
+  const rollback = (e) => {
+    const failed = [];
+    for (const u of undo.reverse()) { try { u.fn(); } catch { failed.push(u.what); } }
+    if (failed.length) e.message += ` · ATENÇÃO: não consegui desfazer: ${failed.join(', ')}; corrija à mão`;
+    throw e;
+  };
+  if (nextStatus) {
+    if (hadLabel) { removeLabel(); undo.push({ what: 'rótulo', fn: addLabel }); }
+    try { setStatus(nextStatus); } catch (e) { rollback(e); }
+    undo.push({ what: `status ${prevStatus}`, fn: () => setStatus(prevStatus) });
+  }
+  try { post(); } catch (e) { rollback(e); }
 }
 
 export function explorationLinks(body = '') {
@@ -137,9 +207,18 @@ export function recordBody({ comment, verdict, option, note, author, createdAt }
 let cwd, cfg;
 const gh = (args, input) => run('gh', args, { cwd, input }).out;
 const comments = (n) => JSON.parse(gh(['api', '--paginate', '--slurp', `repos/${cfg.repo}/issues/${n}/comments`])).flat();
-const editHistory = (c) => graphql(EDITS_Q, { id: c.node_id }, cwd).node;
-// Edit histories of the edited Founder comments (few; fetched only when updated_at > created_at).
-const editsOf = (cs) => new Map(cs.filter((c) => isFounder(c) && wasEdited(c)).map((c) => [c.id, editHistory(c)]));
+// Edit histories (GraphQL lastEditedAt / userContentEdits) of every comment on a Founder account, in one call per 100 comments.
+function editsOf(cs) {
+  const want = cs.filter((c) => accountMatch(c, ctx()) && c.node_id);
+  const map = new Map();
+  for (let k = 0; k < want.length; k += 100) {
+    const body = JSON.stringify({ query: EDITS_MANY_Q, variables: { ids: want.slice(k, k + 100).map((c) => c.node_id) } });
+    const r = JSON.parse(run('gh', ['api', 'graphql', '--input', '-'], { cwd, input: body }).out);
+    if (r.errors) throw new Error(r.errors.map((e) => e.message).join('; '));
+    for (const h of r.data.nodes ?? []) if (h?.databaseId) map.set(h.databaseId, h);
+  }
+  return map;
+}
 const postComment = (n, body) => gh(['api', `repos/${cfg.repo}/issues/${n}/comments`, '-f', `body=${body}`]);
 const setStatus = (n, status) => run('node', ['tools/orchestration/board.mjs', 'set', String(n), '--status', status], { cwd }).out;
 
@@ -153,7 +232,7 @@ function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: {
     json: { type: 'boolean' }, parent: { type: 'string' }, comment: { type: 'string' }, verdict: { type: 'string' }, option: { type: 'string' },
-    note: { type: 'string' }, status: { type: 'string' }, natural: { type: 'boolean' }, 'body-file': { type: 'string' } } });
+    note: { type: 'string' }, status: { type: 'string' }, natural: { type: 'boolean' }, 'body-file': { type: 'string' }, 'confirmed-by': { type: 'string' } } });
   const n = positionals[0];
   if (cmd === 'open') {
     if (!n) throw new Error('uso: decisions.mjs open <issue> [--parent <n>]');
@@ -171,10 +250,11 @@ function main() {
   if (cmd === 'check') {
     const out = decisionIssues().map((i) => { const cs = comments(i.number); return { issue: i.number, title: i.title, url: i.url, ...pending(cs, { edits: editsOf(cs) }) }; });
     if (values.json) return console.log(JSON.stringify(out, null, 2));
-    const waiting = out.filter((o) => o.fresh.length || o.edited.length || o.suspect.length);
+    const waiting = out.filter((o) => o.fresh.length || o.edited.length || o.suspect.length || o.viaApp.length);
     console.log(`decisions: ${out.length} em Founder Decision · ${waiting.length} com resposta nova`);
     for (const o of waiting) {
-      for (const f of o.fresh) console.log(`  #${o.issue} comentário ${f.id} (${f.createdAt}) → ${f.hint}${f.via ? ` · publicado via app ${f.via}: confirme com o fundador` : ''}`);
+      for (const f of o.fresh) console.log(`  #${o.issue} comentário ${f.id} (${f.createdAt}) → ${f.hint}${f.via ? ` · via ${f.via} (app confiável)` : ''}`);
+      for (const v of o.viaApp) console.log(`  #${o.issue} comentário ${v.id} publicado via app ${v.via}: não conta${v.recordable ? '; registrar só com --confirmed-by <comentário posterior do fundador>' : ' (app dos agentes: nunca)'}`);
       for (const e of o.edited) console.log(`  #${o.issue} comentário ${e.id} editado depois de processado (${e.processedVerdict})`);
       for (const x of o.suspect) console.log(`  #${o.issue} comentário ${x.id} editado por outra conta (ou histórico ilegível): confirme com o fundador; não conta`);
     }
@@ -183,21 +263,22 @@ function main() {
   }
   if (cmd === 'record') {
     const id = Number(values.comment); const verdict = values.verdict;
+    const confirmedBy = values['confirmed-by'] ? Number(values['confirmed-by']) : null;
     if (!n || !id || !verdict) throw new Error('uso: decisions.mjs record <issue> --comment <id> --verdict <V>');
     const all = comments(n);
-    if (processed(all).has(id)) throw new Error(`#${n}: o comentário ${id} já foi processado; nada a fazer`);
-    const c = all.find((x) => x.id === id);
-    if (!c || !isFounder(c)) throw new Error(`#${n}: o comentário ${id} não é do fundador (ou não existe); não é uma decisão`);
-    if (wasEdited(c) && !editedOnlyByFounder(editHistory(c))) throw new Error(`#${n}: o comentário ${id} foi editado por outra conta (ou o histórico é ilegível); confirme com o fundador`);
-    const hint = classify(c.body);
-    if (verdict === 'APPROVED' && hint !== 'APPROVED' && !(values.natural && values.note)) throw new Error(`#${n}: o comentário não começa com APROVADO (dica: ${hint}); use --natural com --note para uma aprovação em linguagem natural inequívoca`);
-    // The Founder's explicit APPROVED/REJECTED comment is the act the `needs:founder-approval` label waits for: clear it, then move the
-    // card, and only then post the record, so a failure never leaves a recorded decision with a stale status.
-    if (values.status && ['APPROVED', 'REJECTED'].includes(verdict)) {
-      run('gh', ['issue', 'edit', String(n), '-R', cfg.repo, '--remove-label', APPROVAL_LABEL], { cwd, allowFail: true });
-      setStatus(n, values.status);
+    const c = recordable(all, { id, verdict, natural: values.natural, note: values.note, confirmedBy, edits: editsOf(all) });
+    let prevStatus = null, hadLabel = false;
+    const next = values.status && ['APPROVED', 'REJECTED'].includes(verdict) ? values.status : null;
+    if (next) {
+      const cur = JSON.parse(run('node', ['tools/orchestration/board.mjs', 'show', String(n)], { cwd }).out);
+      prevStatus = cur.fields?.Status ?? FOUNDER_DECISION; hadLabel = cur.labels.includes(APPROVAL_LABEL);
     }
-    postComment(n, recordBody({ comment: id, verdict, option: values.option, note: values.note, author: c.user.login, createdAt: c.created_at }));
+    const label = (op) => () => gh(['issue', 'edit', String(n), '-R', cfg.repo, op, APPROVAL_LABEL]);
+    applyRecord({ hadLabel, prevStatus, nextStatus: next, removeLabel: label('--remove-label'), addLabel: label('--add-label'),
+      setStatus: (st) => setStatus(n, st),
+      post: () => postComment(n, recordBody({ comment: id, verdict, option: values.option,
+        note: [confirmedBy ? `confirmado pelo comentário ${confirmedBy}` : null, values.note].filter(Boolean).join(' · ') || undefined,
+        author: c.user.login, createdAt: c.created_at })) });
     return console.log(`#${n}: comentário ${id} registrado como ${verdict}`);
   }
   if (cmd === 'comment') {

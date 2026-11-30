@@ -30,7 +30,12 @@ para token de instalação de app, token de usuário de app e PAT fine-grained t
 No modo app, a credencial do quadro só é usada quando a biblioteca do quadro (`lib/board.mjs`, usada por `board.mjs`, `backlog.mjs`,
 `decisions.mjs` e `status.mjs`) pede **explicitamente**, e só para as operações da lista fechada `lib/board-docs.mjs` (documentos
 GraphQL exatos e subcomandos `gh project` listados). Qualquer outra chamada é **recusada**, nunca desviada para o seu login. O conteúdo dos
-argumentos nunca escolhe a credencial.
+argumentos nunca escolhe a credencial. Chamadas de quadro vão direto ao `gh` real, nunca passam pelo `gh` do `bin/`.
+
+**O limite real é o escopo da credencial, não a lista.** A lista fechada limita *quais operações* a ferramenta faz, não *o efeito* de
+cada uma: com um documento permitido ainda dá para mudar qualquer campo de qualquer item do quadro. O que garante que a credencial do
+quadro não comenta, não aplica rótulos, não faz push nem mexe em proteções é ela só ter o escopo `project` (opção B) ou só a permissão
+de projetos da organização (opção C).
 
 | Opção | Como | A favor | Contra |
 |---|---|---|---|
@@ -84,7 +89,9 @@ No Mac, num terminal, dentro do repositório:
 4. O navegador mostra "App … criado. Volte ao terminal." O terminal mostra o app id e o client id. A chave privada foi gravada direto no
    Keychain (serviço `repmile-github-app`, conta `private-key`) e relida para conferir. Ela não passa por disco, terminal nem log.
 5. O script grava `slug`, `appId` e `clientId` em `tools/orchestration/github-app/app.json` (não são segredos). Deixe o arquivo
-   alterado; um agente o leva num PR, e você aprova como code owner.
+   alterado. Depois do §4 (com o app instalado), um agente leva todas as mudanças de `app.json` (§2, §4, §5) num PR **aberto como o
+   app**: `node tools/orchestration/lib/app-token.mjs exec -- git push …` e `… exec -- gh pr create …`. Assim você pode aprová-lo como
+   code owner (o GitHub não deixa o autor aprovar o próprio PR).
 
 Se o script parar com "permissões além do manifest", nada foi guardado: apague o app (§2b, item 4) e recomece.
 
@@ -164,7 +171,7 @@ Decision recusa comentários feitos pelo app em seu nome.
    read -rs PAT && printf 'add-generic-password -U -s repmile-board-token -a project-pat -T /usr/bin/security -w %s\n' "$PAT" | security -i; unset PAT
    ```
 
-4. Em `tools/orchestration/github-app/app.json`, `"boardCredential": "pat"` (um agente leva no PR).
+4. Em `tools/orchestration/github-app/app.json`, `"boardCredential": "pat"` (vai no mesmo PR aberto como o app, §2 item 5).
 5. O aviso do §3 vale também para esse token. Para renovar: gere outro, repita o passo 3 e apague o antigo na lista de tokens.
 
 **Opção C (quadro numa organização):** depois da migração, `"boardCredential": "app"`. O app ganha "Organization projects: read and
@@ -240,9 +247,10 @@ Faça com o app instalado, `app.json` preenchido e o §6 ativo, num terminal (ou
       1. Acrescente essa permissão, só leitura, na página do app (**Permissions & events**).
       2. Aceite a mudança na instalação.
       3. Um agente atualiza `manifest.json`.
-- [ ] **Quadro com a credencial certa:** com `REPMILE_AGENT_IDENTITY=app`, `node tools/orchestration/board.mjs show 29` funciona (usa a
-      credencial do §5). Já `exec gh project list --owner GabrielCarvalhoM` falha, porque o `gh` comum é sempre o app, e o app não vê
-      quadros de usuário.
+- [ ] **Quadro com a credencial certa, com o PATH da troca:** num terminal com as duas linhas do §8 item 3 já aplicadas (o `gh` do
+      `bin/` à frente no PATH), `node tools/orchestration/board.mjs show 29` funciona: a chamada de quadro vai direto ao `gh` real com a
+      credencial do §5, sem passar pelo `bin/`. Já `gh project list --owner GabrielCarvalhoM` nesse mesmo terminal falha, porque o `gh`
+      comum é sempre o app, e o app não vê quadros de usuário.
 - [ ] **Fila Founder Decision:**
       1. Na issue descartável, rode `exec node tools/orchestration/decisions.mjs open <n>`.
       2. **Você** comenta `APROVADO — teste.` pela web.
@@ -259,9 +267,11 @@ Se qualquer item falhar: pare, comente no #29 e não troque nada (desfaça o §6
 ## 8. A troca
 
 1. Você autoriza no #29 (`APROVADO — trocar para o app`).
-2. Um agente grava em `app.json` o campo `"agentMarkerCutover"` com a hora da troca (ISO, UTC) e leva no PR. A partir dessa hora, o
-   marcador `<!-- repmile:agent -->` na sua conta deixa de identificar agentes. Só o bot é agente, e nada que saia da sua conta com o
-   marcador abre ou registra uma decisão.
+2. Um agente grava em `app.json` o campo `"agentMarkerCutover"` com a hora da troca, em UTC e com `Z` no fim (por exemplo
+   `"2026-12-01T12:00:00Z"`; qualquer outro formato faz a fila parar com erro), e abre o PR **como o app**
+   (`… exec -- git push …` e `… exec -- gh pr create …`), para você aprovar como code owner. A partir dessa hora, o marcador
+   `<!-- repmile:agent -->` na sua conta deixa de identificar agentes. Só o bot é agente, e nada que saia da sua conta com o marcador
+   abre ou registra uma decisão.
 3. Cada sessão de agente começa com:
 
    ```sh
@@ -291,10 +301,15 @@ Depois de alguns dias de uso sem problema:
 - **Comentário apagado.** Quem tem Issues write (o app, você) pode apagar um comentário seu, e a fila não percebe, porque só vê o que
   existe. As decisões já processadas ficam guardadas no comentário de registro do orquestrador; uma resposta apagada antes do registro
   some.
-- **Comentário editado.** Só conta se todo o histórico de edição for da sua conta. Se não for, aparece como "confirme com o fundador" e
-  não é registrado.
-- **Comentários "via app" na sua conta.** Um app que você autorizou pode comentar como você (o GitHub mostra "via <app>"). A fila marca
-  esses comentários com "publicado via app …: confirme com o fundador", mas ainda os mostra como resposta. Em 30/11, há respostas suas
-  em Founder Decision publicadas via `chatgpt-codex-connector`. Se quiser que só contem comentários feitos diretamente (web, app do
-  GitHub), diga no #29.
+- **Comentário editado.** Só conta se todo o histórico de edição for da sua conta. A fila lê o histórico (`lastEditedAt`) de todo
+  comentário seu, então pega até edição feita no mesmo segundo da criação. Se o histórico não for só seu, o comentário aparece como
+  "confirme com o fundador" e não é registrado.
+- **Comentários "via app" na sua conta** (regra do fundador, 30/11). Um app que você autorizou pode comentar como você (o GitHub mostra
+  "via <app>").
+  - Via `chatgpt-codex-connector` (lista `founderTrustedApps` em `app.json`, nunca por variável de ambiente): **conta** como decisão sua.
+  - Via **qualquer outro app**: aparece na fila como "publicado via app …: não conta" e só pode ser registrado com
+    `--confirmed-by <id>`, apontando para um comentário seu **posterior**, feito direto ou pelo conector, e **sem edição**.
+  - Via o **app dos agentes**: nunca é decisão, nem com confirmação.
+  - Confiar num app é confiar em quem o controla: um comentário "via chatgpt-codex-connector" na sua conta é tratado como seu. Para
+    mudar a lista, altere `founderTrustedApps` por PR (você é code owner).
 - **Chave e PAT no Keychain:** legíveis por processos do seu usuário (§3).

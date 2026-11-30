@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
-  AGENT_MARKER, OPEN_MARKER, agentIdentity, classify, editedOnlyByFounder, explorationLinks, isAgent, isFounder, pending, processed, recordBody,
+  AGENT_MARKER, OPEN_MARKER, agentIdentity, applyRecord, classify, editedOnlyByFounder, explorationLinks, isAgent, isFounder, pending, processed,
+  recordBody, recordable,
 } from '../decisions.mjs';
 
 // Shapes as the REST issue-comments API returns them (user.login, user.id, user.type, performed_via_github_app).
@@ -122,7 +126,7 @@ test('#29: the marker only identifies agents on the Founder account (history) or
 });
 
 test('#29: the legacy marker rule ends at the cutover — after it, the Founder account with the marker is neither agent nor Founder', () => {
-  const cut = { id: { ...ID, cutover: '2026-12-01T00:00:00Z' } };
+  const cut = { id: { ...ID, cutover: Date.parse('2026-12-01T00:00:00Z') } };
   assert.equal(isAgent(agent(1, OPEN_MARKER, '2026-11-30T23:59:59Z'), cut), true);
   const late = agent(2, OPEN_MARKER, '2026-12-01T00:00:01Z');
   assert.equal(isAgent(late, cut), false);
@@ -142,9 +146,79 @@ test('#29: backward compatibility — legacy marker history on the Founder accou
   assert.deepEqual(pending(mixed, O).fresh, []);
 });
 
-test('#29: a Founder comment posted through another app is still his, but is flagged for confirmation', () => {
-  const p = pending([bot(1, OPEN_MARKER), { ...founder(2, 'APROVADO'), performed_via_github_app: { slug: 'github-mobile-like', id: 7 } }], O);
-  assert.deepEqual(p.fresh.map((f) => [f.id, f.via]), [[2, 'github-mobile-like']]);
+const via = (c, slug) => ({ ...c, performed_via_github_app: { slug, id: 7 } });
+
+test('via app (Founder, 30/11): chatgpt-codex-connector counts; any other app is pending; the agents app never counts', () => {
+  assert.deepEqual(FILE_ID.trustedApps, ['chatgpt-codex-connector']);
+  const cs = [bot(1, OPEN_MARKER), via(founder(2, 'APROVADO — A.'), 'chatgpt-codex-connector'), via(founder(3, 'APROVADO — B.'), 'some-other-app'),
+    via(founder(4, 'APROVADO — C.'), ID.appSlug)];
+  const p = pending(cs, O);
+  assert.deepEqual(p.fresh.map((f) => [f.id, f.via]), [[2, 'chatgpt-codex-connector']]);
+  assert.deepEqual(p.viaApp.map((v) => [v.id, v.via, v.recordable]), [[3, 'some-other-app', true], [4, ID.appSlug, false]]);
+  // The trusted list comes from app.json only; the agents' own slug can never be trusted.
+  const trustsSelf = { id: { ...ID, trustedApps: [] } };
+  assert.deepEqual(pending(cs, trustsSelf).fresh, []);
+});
+
+test('record: a via-app comment needs --confirmed-by a later, unedited, direct-or-trusted Founder comment', () => {
+  const t0 = '2026-11-28T10:00:00Z', t1 = '2026-11-28T10:05:00Z';
+  const other = via(founder(3, 'APROVADO — B.', t0), 'some-other-app');
+  const ok = founder(5, 'Confirmo o comentário 3.', t1);
+  const all = [bot(1, OPEN_MARKER), other, ok, via(founder(6, 'confirmo', t1), 'chatgpt-codex-connector'), via(founder(7, 'confirmo', t1), 'x-app'),
+    founder(8, 'confirmo', '2026-11-28T09:00:00Z'), via(founder(9, 'APROVADO', t0), ID.appSlug)];
+  const edits = new Map(all.map((c) => [c.id, history()]));
+  const rec = (args, e = edits) => recordable(all, { verdict: 'APPROVED', edits: e, ...args }, O);
+  assert.throws(() => rec({ id: 3 }), /--confirmed-by/);
+  assert.equal(rec({ id: 3, confirmedBy: 5 }).id, 3);
+  assert.equal(rec({ id: 3, confirmedBy: 6 }).id, 3); // the confirmation may come through the trusted connector
+  assert.throws(() => rec({ id: 3, confirmedBy: 7 }), /não é um comentário do fundador/);
+  assert.throws(() => rec({ id: 3, confirmedBy: 8 }), /não é posterior/);
+  assert.throws(() => rec({ id: 3, confirmedBy: 5 }, new Map([...edits, [5, history('founder')]])), /foi editada/);
+  assert.throws(() => rec({ id: 9, confirmedBy: 5 }), /app dos agentes/);
+  assert.throws(() => rec({ id: 5, confirmedBy: 6 }), /só serve/);
+});
+
+test('record: the edit-history guard applies, including an edit in the same second as the creation', () => {
+  const sameSecond = founder(2, 'APROVADO — A.'); // REST updated_at == created_at
+  const all = [bot(1, OPEN_MARKER), sameSecond];
+  const byBot = { ...history('bot'), lastEditedAt: sameSecond.created_at };
+  assert.throws(() => recordable(all, { id: 2, verdict: 'APPROVED', edits: new Map([[2, byBot]]) }, O), /editado por outra conta/);
+  assert.throws(() => recordable(all, { id: 2, verdict: 'APPROVED', edits: new Map() }, O), /editado por outra conta/); // no history
+  assert.deepEqual(pending(all, { ...O, edits: new Map([[2, byBot]]) }).suspect.map((x) => x.id), [2]);
+  assert.equal(recordable(all, { id: 2, verdict: 'APPROVED', edits: new Map([[2, history()]]) }, O).id, 2);
+  assert.throws(() => recordable([...all, bot(3, recordBody({ comment: 2, verdict: 'APPROVED', author: 'x', createdAt: 'x' }))], { id: 2, verdict: 'APPROVED', edits: new Map([[2, history()]]) }, O), /já foi processado/);
+});
+
+test('agentMarkerCutover: strict ISO UTC with Z, anything else refused', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'repmile-cut-'));
+  const at = (v) => { const f = join(dir, `${Math.random()}.json`); writeFileSync(f, JSON.stringify({ slug: 'repmile-agents', agentMarkerCutover: v })); return f; };
+  assert.equal(agentIdentity(at('2026-12-01T12:00:00Z')).cutover, Date.parse('2026-12-01T12:00:00Z'));
+  assert.equal(agentIdentity(at('2026-12-01T12:00:00.123Z')).cutover, Date.parse('2026-12-01T12:00:00.123Z'));
+  assert.equal(agentIdentity(at(null)).cutover, null);
+  for (const bad of ['2026-12-01', '2026-12-01T12:00:00+01:00', '2026-12-01T12:00:00', '2026-13-45T99:00:00Z', 'amanhã', 1764590400000]) {
+    assert.throws(() => agentIdentity(at(bad)), /agentMarkerCutover inválido/, String(bad));
+  }
+});
+
+test('record --status is all or nothing: label → status → record; a failure undoes the earlier steps', () => {
+  const mk = (fail) => {
+    const log = [];
+    const step = (name) => (...a) => { log.push([name, ...a].join(':')); if (fail === name) throw new Error(`${name} falhou`); };
+    return { log, args: { hadLabel: true, prevStatus: 'Founder Decision', nextStatus: 'Ready', removeLabel: step('remove'), addLabel: step('add'),
+      setStatus: (st) => { log.push(`status:${st}`); if (fail === `status:${st}`) throw new Error('status falhou'); }, post: step('post') } };
+  };
+  const ok = mk(null); applyRecord(ok.args);
+  assert.deepEqual(ok.log, ['remove', 'status:Ready', 'post']);
+  const s = mk('status:Ready'); assert.throws(() => applyRecord(s.args), /status falhou/);
+  assert.deepEqual(s.log, ['remove', 'status:Ready', 'add']);
+  const p = mk('post'); assert.throws(() => applyRecord(p.args), /post falhou/);
+  assert.deepEqual(p.log, ['remove', 'status:Ready', 'post', 'status:Founder Decision', 'add']);
+  const r = mk('remove'); assert.throws(() => applyRecord(r.args), /remove falhou/);
+  assert.deepEqual(r.log, ['remove']);
+  const u = mk('add'); u.args.post = () => { u.log.push('post'); throw new Error('post falhou'); };
+  assert.throws(() => applyRecord(u.args), /não consegui desfazer: rótulo/);
+  const plain = mk(null); applyRecord({ ...plain.args, nextStatus: null });
+  assert.deepEqual(plain.log, ['post']);
 });
 
 test('#29: an edited Founder comment counts only when every editor is the Founder; otherwise it is suspect, never fresh', () => {

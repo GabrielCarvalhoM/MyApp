@@ -20,9 +20,9 @@ import { join } from 'node:path';
 import { run, repoRoot, MissingDependency } from './lib/sh.mjs';
 import {
   APPROVAL_LABEL, FIELDS, FLAG_FIELDS, STATUS, STATUS_LABEL, VIEWS, labelsFor, loadConfig, findProject, loadFields, listItems, graphql,
-  boardGraphql, projectCli, setFieldValue, transitionError, validateValue,
+  boardGraphql, projectCli, readIssue, setFieldValue, transitionError, validateValue,
 } from './lib/board.mjs';
-import { CREATE_VIEW, FIELD_OPTIONS_QUERY, ISSUE_ITEMS_QUERY, UPDATE_FIELD_OPTIONS, UPDATE_VIEW_FIELDS, UPDATE_VIEW_FILTER, VIEWS_QUERY } from './lib/board-docs.mjs';
+import { CREATE_VIEW, FIELD_OPTIONS_QUERY, UPDATE_FIELD_OPTIONS, UPDATE_VIEW_FIELDS, UPDATE_VIEW_FILTER, VIEWS_QUERY } from './lib/board-docs.mjs';
 import { similarTitles } from './lib/dedupe.mjs';
 
 let cwd, cfg;
@@ -48,20 +48,7 @@ function board({ required = true, fresh = false } = {}) {
   return b;
 }
 
-// The issue (repository data: default/app identity) and its board items (board identity) are read separately (#29).
-const ISSUE_Q = `query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){issue(number:$n){id number title url state
-  labels(first:50){nodes{name}}}}}`;
-
-function issue(n, b) {
-  const [owner, repo] = cfg.repo.split('/');
-  const i = graphql(ISSUE_Q, { owner, repo, n: Number(n) }, cwd).repository.issue;
-  if (!i) throw new Error(`issue #${n} não existe em ${cfg.repo}`);
-  const items = b ? boardGraphql(ISSUE_ITEMS_QUERY, { id: i.id }, cwd).node?.projectItems.nodes ?? [] : [];
-  const item = items.find((x) => x.project.id === b.projectId) ?? null;
-  const values = {};
-  for (const v of item?.fieldValues.nodes ?? []) if (v.field?.name) values[v.field.name] = v.name ?? v.text ?? v.date;
-  return { ...i, labels: i.labels.nodes.map((l) => l.name), itemId: item?.id ?? null, values };
-}
+const issue = (n, b) => readIssue(cfg, n, b, cwd);
 
 // Managed label families: when a family is in `wanted`, any other label of that family is stale and removed.
 function syncLabels(i, wanted, { removeStatus = false } = {}) {
