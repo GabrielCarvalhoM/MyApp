@@ -105,6 +105,26 @@ final class ReviewFixTests: XCTestCase {
         TestEnv.cleanup("qre05")
     }
 
+    /// #138: the restart's in-flight marker is all or nothing. A marker that could not be written is not kept in memory nor replayed later,
+    /// so nothing is held for a restart that was never sent, and a fresh restart goes through.
+    func testAMarkerForARestartNeverSentIsNotReplayed() async throws {
+        let f = try await HostFixture.make("i138"); defer { TestEnv.cleanup("i138") }
+        _ = await f.host.onboard(Athlete.answers(), consents: Athlete.all)
+        f.clock.set(day: "2026-11-20", "10:00")
+        f.host.signals.writeHook = { false }
+        let refused = await f.host.restart(Athlete.answers(start: "2026-11-23", assessedAt: "2026-11-20"))
+        XCTAssertEqual(refused.answer.error?.code, "PERSISTENCE_FAILURE")
+        f.host.signals.writeHook = nil
+        XCTAssertFalse(f.host.signals.current.pendingIntake, "no marker kept for a restart that was not sent"); XCTAssertFalse(f.host.signals.dirty)
+        let _id = try await f.host.allWeeks().get().flatMap(\.sessions).first { $0.executable }?.id
+        let id = try XCTUnwrap(_id)
+        let here = await f.host.startability(sessionId: id); XCTAssertEqual(here, .startable, "nothing held")
+        let g = try await f.reopen()
+        XCTAssertFalse(g.host.signals.current.pendingIntake, "nothing on disk either")
+        let again = await g.host.restart(Athlete.answers(start: "2026-11-23", assessedAt: "2026-11-20")).answer.planOutcome
+        XCTAssertEqual(again, .planCreated)
+    }
+
     /// QRE-A-06: the native side is erased even when the boundary holds no record (a refused onboarding left a scope-free record-less athlete).
     func testEraseAccountWithoutARecordErasesTheNativeSide() async throws {
         let f = try await HostFixture.make("qre06")

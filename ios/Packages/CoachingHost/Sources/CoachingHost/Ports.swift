@@ -140,7 +140,7 @@ extension CoachingHost: CoachingWriting {
             // CCP-A-04 F5: no side file is recreated for an erased athlete (the custody answers GONE).
             return self.underAthleteLock {
             if self.fencedOnQueue { let a = self.perform("restart", [("intake", i)], versioned: true, clockRule: .bounded); return Write(answer: a, outcome: self.outcome(a)) }
-            guard self.signals.update({ $0.pendingIntake = true }) else { return self.notDurable() }
+            guard self.signals.updateOrDiscard({ $0.pendingIntake = true }) else { return self.notDurable() }   // #138: never replayed if not sent
             let a = self.perform("restart", [("intake", i)], versioned: true, clockRule: .bounded)
             var w = Write(answer: a, outcome: self.outcome(a))
             if a.ok { self.afterIntake(w.outcome.answer); if w.outcome.answer.planOutcome == .planCreated { w.signalConditions = true } }
