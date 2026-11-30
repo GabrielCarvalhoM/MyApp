@@ -198,8 +198,16 @@ console.log('=== 7 #120 item 10 B: Lucas with a "Teste" result');
 console.log('=== 8 #120 copy: 23, 24 Teste, 25 beginner');
 {const cal=d=>{const a=build(d,{athleteId:'i101-c8-'+(++seq),today:'2026-10-24',start:'2026-10-26'});const {t,answer}=onboard('c8-'+seq,intake(a,'2026-10-24',false),{asOf:'2026-10-24'});
   return {status:answer.status,cap:t.it.presentation({actor:t.actor}).readings?.runCalibration?.capacity?.status};};
- for(const m of ['officialRace','track']){const r=cal({...lucas,resultMeasure:m});check(`23 "Com uma prova ou pista … faixas de ritmo": ${m} is calibrated`,r.status==='PROPOSED'&&r.cap==='CALIBRATED',r.cap);}
- const tr=cal({...lucas,resultMeasure:'test'});check('24 "Com teste, a corrida começa guiada pelo esforço, sem faixas de ritmo": Teste is not calibrated',tr.status==='PROPOSED'&&tr.cap!=='CALIBRATED',String(tr.cap));
+ // 23 (QRE P2-1, the shortest true conditional): "Com uma prova ou pista recente, feita sem dor, o plano pode começar com faixas de ritmo ao lado do esforço."
+ for(const [m,ov] of [['official 5 km',{}],['track 5 km',{resultMeasure:'track'}],['official 10 km',{resultDistance:'10K',resultMinutes:45,resultSeconds:0}],
+   ['official half marathon',{resultDistance:'HALF_MARATHON',resultHours:1,resultMinutes:45,resultSeconds:0}]]){
+  const r=cal({...lucas,...ov});check(`23 a recent ${m} finished without pain is calibrated (6 days old)`,r.status==='PROPOSED'&&r.cap==='CALIBRATED',r.cap);}
+ // Outside the sentence's conditions the plan calibrates less or nothing, which "recente", "sem dor" and "pode" leave open.
+ for(const [m,ov,want] of [['finished with pain',{resultTolerated:false},'NONE'],['2 months old',{resultDay:'2026-08-24'},'PRESUMED'],
+   ['4 months old',{resultDay:'2026-06-24'},'NONE'],['5 months old',{resultDay:'2026-05-24'},'NONE'],
+   ['a marathon (not converted downward)',{resultDistance:'MARATHON',resultHours:3,resultMinutes:40,resultSeconds:0},'NONE']]){
+  const r=cal({...lucas,...ov});check(`23 ${m}: ${want}, not CALIBRATED`,r.status==='PROPOSED'&&r.cap===want,String(r.cap));}
+ const tr=cal({...lucas,resultMeasure:'test'});check('24 "O teste fica registrado, mas não calibra o plano nesta versão.": Teste is not calibrated',tr.status==='PROPOSED'&&tr.cap!=='CALIBRATED',String(tr.cap));
  const EQ={'full gym':{strengthPlace:'fullGym',gymItems:[]},'dumbbells':{strengthPlace:'home',gymItems:['DUMBBELLS']},'bodyweight':{strengthPlace:'bodyweightOnly',gymItems:[]}};
  let ok=0,n=0;
  for(const [eqName,eq] of Object.entries(EQ))for(const days of [[2],[0,2],[0,2,4]]){n++;

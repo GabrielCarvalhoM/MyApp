@@ -95,11 +95,15 @@ final class OnboardingViewModel {
         }
     }
 
-    /// The request is complete and no decision holds it.
+    /// The request is complete, no decision holds it, and its race day is still one a plan from the next Monday can hold (QRE P3-2: a draft
+    /// resumed days later can have a race that is now too close, past or beyond 16 weeks).
     var buildable: Bool {
-        if case .ready = draft.build(athleteId: athleteId, today: today, startDate: startDay) { return true }
-        return false
+        guard !raceDateProblem, case .ready = draft.build(athleteId: athleteId, today: today, startDate: startDay) else { return false }
+        return true
     }
+
+    /// The race day picked fails D04 or the 16-week limit from today's start (`1491:8266`, `838:3864`).
+    var raceDateProblem: Bool { draft.raceDay != nil && (raceTooClose || raceBeyondPlan) }
 
     private var isHeldForSafety: Bool { store.load()?.heldForSafety == true }
 
@@ -129,6 +133,22 @@ final class OnboardingViewModel {
     /// #120 item 5 (`1652:2723`): the hold whose specific reason the Figma draws on 29. Only gestação ou parto has one; the node's note says
     /// another hold needs its own reason, so none is written here for D03/D05/D12 (they lift with CCP-ONB-1, #121).
     var explainedHold: BuildHold? { holds.contains(.pregnancyCode) ? .pregnancyCode : nil }
+
+    /// Why 29 cannot build, when a reason is drawn: the race day first (QRE P3-2, with 04's own sentences), then the explained hold.
+    enum HeldReason: Equatable { case raceDate(tooClose: Bool), hold(BuildHold) }
+    var heldReason: HeldReason? {
+        if raceDateProblem { return .raceDate(tooClose: raceTooClose) }
+        return explainedHold.map(HeldReason.hold)
+    }
+
+    /// "Revisar resposta" on 29: the race day opens 04, a hold its question; either comes back to 29.
+    func reviewHeld() {
+        guard phase == .form, step == .dataUse, let r = heldReason else { return }
+        switch r {
+        case .raceDate: returnTo = .dataUse; step = .raceDate; persist()
+        case .hold(let h): reviewHold(h)
+        }
+    }
 
     /// "Revisar resposta" on 29 opens the question behind the hold (`holdStep`), then comes back to 29.
     func reviewHold(_ hold: BuildHold? = nil) {
@@ -196,7 +216,7 @@ final class OnboardingViewModel {
     /// Sends the intake once. A second call while building or after an outcome does nothing (no double enrolment). `minimumDisplay` keeps
     /// "Montando seu plano" readable (0 in tests).
     func submit(minimumDisplay: Duration = .zero) async {
-        guard phase == .form, step == .dataUse, !isHeldForSafety,
+        guard phase == .form, step == .dataUse, !isHeldForSafety, !raceDateProblem,
               case .ready(let answers) = draft.build(athleteId: athleteId, today: today, startDate: startDay) else { return }
         persist()
         phase = .building
@@ -224,8 +244,10 @@ final class OnboardingViewModel {
     func review() {
         guard case .outcome(let o) = phase, o != .heldForSafety else { return }
         phase = .form
-        step = Self.reviewStep(for: o, in: flow)
-        returnTo = step == .dataUse ? nil : .dataUse   // #120 item 6: "Responder agora" comes back to 29
+        // INVALID_INPUT names no field the contract decodes; a race day that fails D04 or 16 weeks is the date problem, reviewed on 04.
+        step = o == .notBuilt && raceDateProblem ? .raceDate : Self.reviewStep(for: o, in: flow)
+        // QRE P3-1: only an answer the engine named comes back to 29 (#120 item 6); "Revisar respostas" walks on from where it opens.
+        returnTo = Self.returnsTo29(after: o) && step != .dataUse ? .dataUse : nil
         persist()
     }
 

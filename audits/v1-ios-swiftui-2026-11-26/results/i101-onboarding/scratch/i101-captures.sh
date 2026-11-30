@@ -3,6 +3,7 @@
 # Usage (from the front C worktree): i101-captures.sh <sim.sh path> <out dir> [variant ...]
 #   variants: pt en es pt-ax pt-light (default: all), pt-ax-bottom (large text, scrolled to the end, BOTTOM states only)
 # Each state: name|seed|step|phase|extra launch arguments (space separated).
+# ONLY=<regex> (environment): capture only the states whose name matches (a partial recapture of changed states).
 set -u
 SIM="$1"; OUT="$2"; shift 2; if [ $# -gt 0 ]; then VARIANTS=("$@"); else VARIANTS=(pt en es pt-ax pt-light pt-ax-bottom); fi
 STATES=(
@@ -54,6 +55,7 @@ STATES=(
  "29-seus-dados-desligados-837-999|lucas-off|dataUse|form"
  "29-envio-retido-D03|rafa|dataUse|form"
  "29-envio-retido-gestacao-1652-2723|pregnancy|dataUse|form"
+ "29-prova-desatualizada-1491-8266|too-close|dataUse|form"
  "30-montando-837-1059|lucas|dataUse|building"
  "30-montando-em-andamento-837-1059|lucas|dataUse|buildingProgress"
  "retomar-838-3918|lucas|longRun|"
@@ -78,6 +80,7 @@ BOTTOM=(
  "retido-por-seguranca-838-3689|clinical|dataUse|held"
  "24-teste-1652-2809|teste|resultDetail|form"
  "29-envio-retido-gestacao-1652-2723|pregnancy|dataUse|form"
+ "29-prova-desatualizada-1491-8266|too-close|dataUse|form"
 )
 for v in "${VARIANTS[@]}"; do
   APP=dark; LIST=("${STATES[@]}"); SCROLL=""
@@ -87,6 +90,7 @@ for v in "${VARIANTS[@]}"; do
   mkdir -p "$OUT/$v"
   for s in "${LIST[@]}"; do
     IFS='|' read -r NAME SEED STEP PHASE MORE <<<"$s"
+    if [ -n "${ONLY:-}" ] && ! [[ "$NAME" =~ $ONLY ]]; then continue; fi
     ARGS=(--arg -scenario --arg no-data --arg -simulatedLocation --arg -AppleLanguages --arg "$LANG_ARG" --arg -AppleLocale --arg "$LOC")
     [ -n "$SEED" ] && ARGS+=(--arg -onboardingSeed --arg "$SEED" --arg -onboardingStep --arg "$STEP")
     [ -n "$PHASE" ] && ARGS+=(--arg -onboardingPhase --arg "$PHASE")

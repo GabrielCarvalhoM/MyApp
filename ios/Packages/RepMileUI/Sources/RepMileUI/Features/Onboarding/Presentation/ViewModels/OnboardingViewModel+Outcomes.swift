@@ -39,6 +39,14 @@ extension OnboardingViewModel {
         }
     }
 
+    /// QRE P3-1: the outcomes whose review opens one named answer and comes straight back to 29.
+    static func returnsTo29(after outcome: Outcome) -> Bool {
+        switch outcome {
+        case .missingAnswer, .outsideScope(.age), .outsideScope(.specialPopulation), .outsideScope(.eventDistance): true
+        case .outsideScope(.unknown), .notBuilt, .heldForSafety: false
+        }
+    }
+
     /// #120 item 5: the question each hold comes from (display routing only; the hold itself is the contract's).
     static func holdStep(for hold: BuildHold, in flow: [OnboardingStep]) -> OnboardingStep {
         let target: OnboardingStep = switch hold {

@@ -157,6 +157,10 @@ prioridade, treinador, cargas conhecidas e condições do resultado.
   `838:3918` Retomar; apagado ao "Recomeçar" e depois de um envio aceito (as respostas enviadas vivem no registro do motor).
 - **Edição:** o perfil local é editável (Perfil, F10, quando a tela existir; até lá o cadastro é a única entrada) — pendente na F10.
 - **Exclusão:** apagado junto com a conta (`eraseAccount` → `accountErased`) e no estado `GONE`, como as gravações (G07).
+- **Resultado "Teste" (#120 item 10 B):** não vai ao motor (o contrato não leva o método); fica em `OnboardingProfile.testResult`
+  (distância, segundos, dia), usado por nada, apagado com a conta como o resto do perfil.
+- **Marca de apagamento pendente (QRE P3-3):** chave estável `repmile.onboarding.erasurePending.<nome da pasta>`, nunca o caminho absoluto
+  do contêiner.
 - **Unidades:** altura em metros com vírgula (pt-BR), peso em kg; em `en_US` o Figma não define milhas/libras para o onboarding (D19).
 
 ---
@@ -183,9 +187,9 @@ prioridade, treinador, cargas conhecidas e condições do resultado.
 | D16 | 18 Idade: a verificação 18–80 do frame `838:3819` repete uma faixa do motor na UI (CODE_AND_ARCHITECTURE §1 proíbe validação de faixa fora do motor) | (a) exceção registrada: a UI mostra o erro com a faixa publicada pelo motor; (b) só o motor decide → `838:4053` | Implementado (b) até decidir; `838:3819` inalcançável |
 | D17 | Valores iniciais de rodas e contadores (idade, data, meta, durações, corrida recente, dias de força, altura, peso, resultado) | (a) controle começa sem valor ("—") e só vale depois de tocado; (b) começa num valor e exige um toque; (c) valor do Figma pré-preenchido (proibido: pré-resposta) | Implementado (a) |
 | D18 | Conta (32, "Já tenho conta") e assinatura (33) sem backend (#28) e sem preço aprovado | Conta: botões sem efeito ou estado "indisponível" (não desenhado no onboarding; página 80 só tem "Sem conexão…", que seria falso). Assinatura: StoreKit local de teste com selo de teste (texto não desenhado) ou "Os planos não carregaram" (`820:708`, verdadeiro só se a App Store não respondeu) | Implementado: UI exata; toque não simula conta nem cobra; o que mostrar no toque aguarda decisão |
-| D19 | Meia e maratona em 23 exigem horas (roda h:min:s não desenhada); unidades imperiais no onboarding não desenhadas | (a) acrescentar coluna de horas à roda; (b) só min/s (limita a 59:59) | Implementado: min/s, como o Figma |
+| D19 | Meia e maratona em 23 exigem horas (roda h:min:s não desenhada); unidades imperiais no onboarding não desenhadas | (a) acrescentar coluna de horas à roda; (b) só min/s (limita a 59:59) | Implementado: min/s, como o Figma **Feito (#113 D19 A, `1491:8444`, §9).** |
 | D20 | 24 "Como foi medido" e "Condições" → `kind`/`measurement`/`conditions` | Prova oficial → `RACE_RESULT`/`OFFICIAL`; Pista → `TIME_TRIAL`/`TRACK`; Teste → `TIME_TRIAL`/? (`GPS`/`MANUAL`); "Calor ou subida" → `HEAT` ou `HILLY` (um só item para dois códigos) e `conditions` não existe no `PerformanceAnchor` Swift | Implementado: Prova oficial e Pista; Teste e Condições aguardam |
-| D21 | Gatilho da folha "Sair do cadastro" | (a) voltar na primeira pergunta; (b) gesto de fechar; (c) só ao fechar o app (não interceptável no iOS) | — |
+| D21 | Gatilho da folha "Sair do cadastro" | (a) voltar na primeira pergunta; (b) gesto de fechar; (c) só ao fechar o app (não interceptável no iOS) | — **Feito (#113 D21 A: × direto a Retomar, §9).** |
 | D22 | Textos por item que o Figma desenha para um só caso (nota de 06 para Hipertrofia/Geral/Manutenção; frase de 27b para os outros cinco sinais; títulos de 31/34 por objetivo) | Texto do designer para cada caso | Sem o texto, a nota/frase não aparece para os outros casos |
 | D23 | 30 "Se você sair do app, a montagem continua." e `838:3972` "Foi uma falha de conexão do nosso lado." com motor local | Confirmar com A se é verdadeiro | — |
 | D24 | Destino de "Entendi" em `838:4053`/`838:3689` e "Já posso treinar · declarar" sem plano registrado | — | — |
@@ -208,6 +212,9 @@ seria falsa fica fora (07 Prioridade, 15 Treinador, 26 Cargas, linha de veredito
 Saúde"); 05 Meta e 24 Condições guardadas só localmente (a cópia não promete efeito) · D18 UI de 32 desenhada, ações retidas e
 desabilitadas; 33 Assinar fora (sem preço aprovado, sem cobrança) · EN/ES PENDING_TRANSLATION.
 
+**Atualização 30/11:** D19 e D21 feitas pelo #113 (§9); D20 resolvida pelo #120 item 10 B (Teste não vai ao motor) e #126 (nota única
+de 24); as condições esperam a #121.
+
 **SSCTR (27/11):** D06 "Começar a correr" → `GENERAL` · D12 "Nunca corri" = zeros e meses 0, dias de força vêm de 25; "Já corri e parei"
 = meses 0, dias de 21b, minutos/maior corrida 0 só com "Nenhum", 1–3 dias retém o envio (sem zero inventado); "Corro hoje" = contadores de
 21 e 22 · D13 1/6/24 é código de faixa, nunca mostrado · D14 prédio/casa sem item: Continuar desabilitado; o texto de academia completa fica
@@ -220,6 +227,10 @@ retidas até lá. **Ainda pendentes (fundador/CCP):** D01, D03 (sem prova), D04-
 ---
 
 ## 8. Desvios temporários e correções das revisões de #119 (27/11)
+
+> **Atualização 30/11:** nenhum interruptor de desvio resta. `OBCopyDeviation` foi removido: 12, 23, 25 e 27 têm o texto aprovado do #120
+> (§10.1) e 06 o da Founder Decision #126 (§11); 23 usa a condicional mais curta verdadeira pedida pela QRE (P2-1, replay §8). A tabela
+> abaixo fica como histórico.
 
 **Desvios temporários de cópia** (frases do Figma que o motor contradiz hoje; seguem no `copy.psv` e voltam trocando um interruptor em
 `OBCopyDeviation`, `Presentation/State/OnboardingCopyDeviations.swift`; o texto final é decisão do fundador):
@@ -304,3 +315,15 @@ Grafia: o Figma escreve "Repmile" nestas frases; o resto do app usa "RepMile". M
 | 24 condições | `1654:2678`, `1654:2735` | chips de seleção múltipla (Normais exclusivo; Calor e Subida juntos): esperam os códigos da #121; comportamento atual mantido |
 | 23 sem resultado | `838:1143` | removida só a frase "Se fizer uma prova ou um teste depois, é só registrar." |
 | 28 | — | Teste sem a linha "Resultado recente" (já feito) |
+
+## 12. Revisão final da QRE (READY_WITH_CONDITIONS, 30/11)
+
+| Item | Correção |
+|---|---|
+| P2-1 · 23 | "Com uma prova ou pista recente, feita sem dor, o plano pode começar com faixas de ritmo ao lado do esforço." (condicional mais curta verdadeira; Figma ajustado em paralelo). Replay §8: prova oficial e pista de 5 km, 10 km e meia recentes e sem dor calibram; com dor, 4 e 5 meses e maratona não calibram; 2 meses fica PRESUMED |
+| P3-1 | `returnTo` só depois de `.missingAnswer` e dos códigos de fora de escopo (idade, gestação ou parto, distância); "Revisar respostas" de `838:3972` abre o início e segue. INVALID_INPUT não traz campo que o contrato decodifique (o motor manda `errors: ["event.withinHorizonAndNotImmediate"]`, fora do `BoundaryAnswer`): uma data de prova que falha D04 ou 16 semanas é tratada como o problema e abre 04 |
+| P3-2 | D04 e o limite de 16 semanas entram em `buildable` e no envio; um rascunho antigo com a prova agora perto demais, passada ou além de 16 semanas mostra em 29 a frase de 04 e "Revisar resposta" → 04 → volta a 29 |
+| P3-3 | chave estável da marca de apagamento (§5) |
+| P3-4 | mais 9 chaves `ob.*` com texto PT nas colunas en/es marcadas PENDING_TRANSLATION |
+| P3-5 | §5, §6, §7 e §8 atualizados |
+| P3-6 | testes com caminhada limitada (`walk(to:limit:)`) |

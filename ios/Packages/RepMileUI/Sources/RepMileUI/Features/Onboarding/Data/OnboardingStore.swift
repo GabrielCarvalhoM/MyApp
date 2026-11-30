@@ -55,7 +55,8 @@ final class FileOnboardingStore: OnboardingStoring, @unchecked Sendable {
     private let lock = NSLock()
     private let defaults: UserDefaults
     private let remove: @Sendable (URL) throws -> Void
-    private var pendingKey: String { "repmile.onboarding.erasurePending." + directory.path }
+    /// Stable across app updates (QRE P3-3): the folder's name, never the absolute container path, which changes when the container moves.
+    private var pendingKey: String { "repmile.onboarding.erasurePending." + directory.lastPathComponent }
 
     init(directory: URL, defaults: UserDefaults = .standard, remove: @escaping @Sendable (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }) {
         self.directory = directory; url = directory.appendingPathComponent("onboarding.json"); self.defaults = defaults; self.remove = remove

@@ -18,13 +18,7 @@ final class OnboardingViewModelTests: XCTestCase {
                            store: OnboardingStoring = MemoryOnboardingStore()) -> OnboardingViewModel {
         let m = vm(writer, store: store)
         m.draft = d
-        while m.step != .dataUse {
-            let before = m.step
-            m.next()
-            if m.sheet == .confirmCare { m.confirmCare() }
-            XCTAssertNotEqual(m.step, before, "stuck at \(before)")
-            if m.step == before { break }
-        }
+        m.walk(to: .dataUse)
         return m
     }
 
@@ -50,7 +44,7 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(m.planWeeks, 8)
         m.draft.raceDay = "2027-03-07"
         XCTAssertTrue(m.raceBeyondPlan)
-        while m.step != .raceDate { m.next() }
+        m.walk(to: .raceDate)
         XCTAssertFalse(m.canContinue, "`838:3864`: Continuar disabled")
         m.continueWithoutRace()
         XCTAssertEqual(m.step, .runAim)
@@ -62,7 +56,7 @@ final class OnboardingViewModelTests: XCTestCase {
     func testAMarkedSignAsksForConfirmation() {
         var d = OnboardingTests.lucas(); d.toggleCare(.injury)
         let m = vm(); m.draft = d
-        while m.step != .care { m.next() }
+        m.walk(to: .care)
         m.next()
         XCTAssertEqual(m.sheet, .confirmCare)
         XCTAssertEqual(m.step, .care)
@@ -192,11 +186,11 @@ final class OnboardingViewModelTests: XCTestCase {
         var d = OnboardingTests.lucas(); d.choose(aim: .noRace(.regularity)); d.toggleCare(.pain)
         let w = FixtureCoachingWriter(store: Repo.store)
         let m = vm(w); m.draft = d
-        while m.step != .care { m.next() }
+        m.walk(to: .care)
         m.next()
         XCTAssertEqual(m.sheet, .confirmCare, "27b shows the sign")
         m.confirmCare()
-        while m.step != .dataUse { m.next() }
+        m.walk(to: .dataUse)
         XCTAssertFalse(m.canContinue)
         XCTAssertEqual(m.holds, [.noRaceWeeks])
         await m.submit()
@@ -276,7 +270,7 @@ final class OnboardingViewModelTests: XCTestCase {
     func testCloseGoesStraightToResumeKeepingTheAnswers() {
         let store = MemoryOnboardingStore()
         let m = vm(store: store); m.draft = OnboardingTests.lucas()
-        while m.step != .week { m.next() }
+        m.walk(to: .week)
         m.leaveToResume()
         XCTAssertEqual(m.phase, .resume)
         XCTAssertNil(m.sheet)
@@ -292,7 +286,7 @@ final class OnboardingViewModelTests: XCTestCase {
         m.draft.raceDay = "2026-10-30"
         XCTAssertTrue(m.raceTooClose)
         XCTAssertFalse(m.raceBeyondPlan)
-        while m.step != .raceDate { m.next() }
+        m.walk(to: .raceDate)
         XCTAssertFalse(m.canContinue)
         m.draft.raceDay = "2026-11-02"
         XCTAssertFalse(m.raceTooClose, "from 2 November (the Figma's example)")
@@ -306,13 +300,13 @@ final class OnboardingViewModelTests: XCTestCase {
 
     func testTheSkipsAnswerTheirStep() {
         let m = vm(); m.draft = OnboardingTests.lucas(); m.draft.goalMinutes = nil; m.draft.goalSeconds = nil
-        while m.step != .goalTime { m.next() }
+        m.walk(to: .goalTime)
         XCTAssertFalse(m.canContinue)
         m.skip()
         XCTAssertTrue(m.draft.goalSkipped)
         XCTAssertEqual(m.step, .strengthAim)
         m.draft.hasResult = nil; m.draft.resultMinutes = nil
-        while m.step != .result { m.next() }
+        m.walk(to: .result)
         m.draft.resultConditions = .heatOrHill; m.draft.resultMeasure = .track
         m.skip()
         XCTAssertEqual(m.draft.hasResult, false)

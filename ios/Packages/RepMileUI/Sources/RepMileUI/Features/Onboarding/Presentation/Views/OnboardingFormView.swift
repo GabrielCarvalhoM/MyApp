@@ -42,12 +42,13 @@ struct OnboardingFormView: View {
         switch vm.step {
         case .dataUse:
             // #120 item 5 B (`1652:2723`): the specific reason above a held "Montar meu plano", and "Revisar resposta" opens its question.
-            if let hold = vm.explainedHold {
-                Text(L.t("ob.data.held.\(hold.rawValue)")).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
+            // QRE P3-2: a race day that no longer fits says so with 04's own sentence and reviews 04.
+            if let reason = vm.heldReason {
+                Text(Self.heldText(reason)).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
             }
             OBPrimaryButton(title: L.t("ob.data.build"), enabled: vm.canContinue, id: "ob-build", action: build)
-            if vm.explainedHold != nil { OBLink(title: L.t("ob.outside.review"), id: "ob-hold-review") { withAnimation { vm.reviewHold() } } }
+            if vm.heldReason != nil { OBLink(title: L.t("ob.outside.review"), id: "ob-hold-review") { withAnimation { vm.reviewHeld() } } }
         case .raceDate:
             OBPrimaryButton(title: L.t("ob.continue"), enabled: vm.canContinue, id: "ob-next", action: advance)
             if vm.raceBeyondPlan || vm.raceTooClose { OBLink(title: L.t("ob.raceDate.withoutRace"), id: "ob-without-race") { withAnimation { vm.continueWithoutRace() } } }
@@ -134,6 +135,15 @@ struct CareConfirmSheet: View {
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(360), .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(RM.Palette.fundoElevado)
+    }
+}
+
+extension OnboardingFormView {
+    static func heldText(_ r: OnboardingViewModel.HeldReason) -> String {
+        switch r {
+        case .raceDate(let tooClose): L.t(tooClose ? "ob.raceDate.tooClose.title" : "ob.raceDate.beyond.title")
+        case .hold(let h): L.t("ob.data.held.\(h.rawValue)")
+        }
     }
 }
 

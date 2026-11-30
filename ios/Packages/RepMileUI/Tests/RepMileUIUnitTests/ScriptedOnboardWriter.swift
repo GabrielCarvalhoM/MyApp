@@ -20,3 +20,20 @@ final class ScriptedOnboardWriter: CoachingWriting, @unchecked Sendable {
     func eraseAccount() async -> WriteOutcome { none }
     func acknowledgeRecordLoss() async -> WriteOutcome { none }
 }
+
+/// Bounded walk for the onboarding tests (QRE P3-6): never an endless loop when a step cannot continue.
+extension OnboardingViewModel {
+    @discardableResult
+    func walk(to target: OnboardingStep, limit: Int = 60, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        var n = 0
+        while step != target {
+            guard n < limit else { XCTFail("did not reach \(target) in \(limit) steps (at \(step))", file: file, line: line); return false }
+            let before = step
+            next()
+            if sheet == .confirmCare { confirmCare() }
+            if step == before { XCTFail("stuck at \(before) on the way to \(target)", file: file, line: line); return false }
+            n += 1
+        }
+        return true
+    }
+}

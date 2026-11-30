@@ -43,6 +43,7 @@ final class OnboardingStoreTests: XCTestCase {
         store.save(saved())
         store.erase()
         XCTAssertTrue(store.erasurePending, "the removal failed: the marker stays")
+        XCTAssertTrue(defaults.bool(forKey: "repmile.onboarding.erasurePending." + dir.lastPathComponent), "QRE P3-3: a stable key, not the container path")
         XCTAssertTrue(FileManager.default.fileExists(atPath: dir.path))
         XCTAssertNil(store.load(), "nothing of the erased account is read")
         store.save(OnboardingSaved(draft: OnboardingDraft(), step: .train, profile: nil))

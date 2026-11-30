@@ -11,12 +11,7 @@ final class OnboardingReturnTests: XCTestCase {
     private func atDataUse(_ d: OnboardingDraft, writer: CoachingWriting = FixtureCoachingWriter(store: Repo.store)) -> OnboardingViewModel {
         let m = OnboardingViewModel(writer: writer, store: MemoryOnboardingStore(), athleteId: "i101-athlete", now: saturday)
         m.draft = d
-        while m.step != .dataUse {
-            let before = m.step
-            m.next()
-            if m.sheet == .confirmCare { m.confirmCare() }
-            if m.step == before { XCTFail("stuck at \(before)"); break }
-        }
+        m.walk(to: .dataUse)
         return m
     }
 
@@ -80,5 +75,52 @@ final class OnboardingReturnTests: XCTestCase {
         m.reviewHold()
         XCTAssertEqual(m.step, .dataUse)
         XCTAssertNil(m.returnTo)
+    }
+
+    /// QRE P3-1: "Revisar respostas" of 838:3972 opens the start of the form and walks on (no return to 29); a race day that fails D04 or
+    /// 16 weeks is the date problem and opens 04.
+    func testTheNotBuiltReviewPath() async throws {
+        let json = #"{"ok":true,"status":"INVALID_INPUT","missingInputs":[],"enrolled":false}"#
+        let m = atDataUse(OnboardingTests.lucas(), writer: ScriptedOnboardWriter(try Safety.answer(json)))
+        await m.submit()
+        XCTAssertEqual(m.phase, .outcome(.notBuilt))
+        m.review()
+        XCTAssertEqual(m.step, .train)
+        XCTAssertNil(m.returnTo, "Revisar respostas walks on")
+        XCTAssertFalse(OnboardingViewModel.returnsTo29(after: .notBuilt))
+        XCTAssertFalse(OnboardingViewModel.returnsTo29(after: .outsideScope(.unknown)))
+        XCTAssertTrue(OnboardingViewModel.returnsTo29(after: .outsideScope(.age)))
+        XCTAssertTrue(OnboardingViewModel.returnsTo29(after: .missingAnswer(["schedule.runDays"])))
+
+        let w = ScriptedOnboardWriter(try Safety.answer(json))
+        let d = atDataUse(OnboardingTests.lucas(), writer: w)
+        await d.submit()
+        d.draft.raceDay = "2026-10-29"   // the date problem the engine refused
+        d.review()
+        XCTAssertEqual(d.step, .raceDate)
+        XCTAssertNil(d.returnTo)
+    }
+
+    /// QRE P3-2: a stale draft whose race is now too close, past or beyond 16 weeks never builds; 29 says why and reviews 04, then returns.
+    func testAStaleRaceDayIsExplainedAndReviewed() async throws {
+        let w = ScriptedOnboardWriter(try Safety.answer(#"{"ok":true,"status":"PROPOSED","enrolled":true}"#))
+        let m = atDataUse(OnboardingTests.lucas(), writer: w)
+        XCTAssertTrue(m.buildable)
+        for (day, tooClose) in [("2026-10-29", true), ("2026-10-20", true), ("2027-03-30", false)] {
+            m.draft.raceDay = day
+            XCTAssertTrue(m.raceDateProblem, day)
+            XCTAssertFalse(m.buildable, day)
+            XCTAssertFalse(m.canContinue, day)
+            XCTAssertEqual(m.heldReason, .raceDate(tooClose: tooClose), day)
+        }
+        await m.submit()
+        XCTAssertEqual(w.calls, 0, "nothing is sent with a race day that no longer fits")
+        m.reviewHeld()
+        XCTAssertEqual(m.step, .raceDate)
+        m.draft.raceDay = "2026-12-20"
+        m.next()
+        XCTAssertEqual(m.step, .dataUse, "straight back to 29")
+        XCTAssertNil(m.heldReason)
+        XCTAssertTrue(m.buildable)
     }
 }
