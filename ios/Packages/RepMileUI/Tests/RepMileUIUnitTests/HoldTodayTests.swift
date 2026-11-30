@@ -11,7 +11,7 @@ final class HoldTodayTests: XCTestCase {
     override func setUp() async throws { HoldAcknowledgement.reset() }
     private func plan(_ name: String) throws -> PlanView { try Repo.store.decode(PlanView.self, name, at: "view") }
     private func today(_ p: PlanView, paused: Bool = false, gate: NotStartableReason = .blocked) -> TodayContent {
-        TodayContent.build(plan: p, logged: nil, presentation: nil, weekPlan: nil, paused: paused) { _ in .notStartable(reason: gate) }
+        TodayContent.build(plan: p, logged: nil, presentation: nil, weekPlan: nil, paused: paused, holdLayout: true) { _ in .notStartable(reason: gate) }
     }
 
     // MARK: headline and signal
@@ -70,6 +70,17 @@ final class HoldTodayTests: XCTestCase {
         XCTAssertEqual(TodayView.glowColor(today(try plan("17-plan-blocked"))), RM.Palette.luzNeutra)
         let valid = TodayContent.build(plan: try plan("13-plan-w1"), logged: nil, presentation: nil, weekPlan: nil) { _ in .startable }
         XCTAssertEqual(TodayView.glowColor(valid), RM.Palette.luzCorrida, "the long run is next: the run light")
+    }
+
+    /// #129: the #99 layout's keys are every `hold.*` key of the copy table plus the three `today.*` keys it shows, so a new `hold.*` key
+    /// cannot ship without gating the layout (a pt-BR line leaking into EN/ES).
+    func testTheLayoutKeysAreEveryHoldKeyOfTheCopyTable() throws {
+        let psv = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Copy/copy.psv").standardized
+        let keys = try String(contentsOf: psv, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }
+            .compactMap { $0.split(separator: "|", omittingEmptySubsequences: false).first.map(String.init) }
+        let expected = Set(keys.filter { $0.hasPrefix("hold.") }).union(["today.hero.urgent.interim", "today.hero.held", "today.signal"])
+        XCTAssertEqual(Set(HoldPanel.copyKeys), expected)
+        XCTAssertEqual(HoldPanel.copyKeys.count, expected.count, "no key listed twice")
     }
 
     // MARK: held sports and "Entendi"
