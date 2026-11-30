@@ -42,10 +42,9 @@ struct TodayView: View {
                     }
                     .padding(.top, 22).padding(.horizontal, 24)
                 }
-                .padding(.bottom, 120)
             }
             .scrollIndicators(.hidden)
-            .background(alignment: .top) { glow(content) }
+            .background(alignment: .top) { RMGlow(color: Self.glowColor(content)) }
             .accessibilityIdentifier("screen-today")
             .task(id: scrollToWeek) {
                 guard scrollToWeek else { return }
@@ -58,10 +57,10 @@ struct TodayView: View {
 
     private static let weekAnchor = "today-week-strip"
 
-    private func glow(_ c: TodayContent) -> some View {
-        let color = (c.next?.sport ?? c.days.first { $0.isToday }?.marks.first?.sport)?.glow ?? RM.Palette.luzNeutra
-        return RadialGradient(colors: [color, color.opacity(0)], center: .center, startRadius: 0, endRadius: 310)
-            .frame(width: 620, height: 460).offset(y: -270 + 0).allowsHitTesting(false).accessibilityHidden(true)
+    /// The light of the next session's sport; neutral when nothing may start (a hold or a host gate, #99) or nothing is planned today.
+    static func glowColor(_ c: TodayContent) -> Color {
+        guard !c.paused else { return RM.Palette.luzNeutra }
+        return (c.next?.sport ?? c.days.first { $0.isToday }?.marks.first?.sport)?.glow ?? RM.Palette.luzNeutra
     }
 
     private func header(_ c: TodayContent) -> some View {
@@ -78,10 +77,14 @@ struct TodayView: View {
 
     private func hero(_ c: TodayContent) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            (Text(c.heroLead).foregroundColor(RM.Palette.textoTerciario) + Text(c.heroRest.isEmpty ? "" : " " + c.heroRest))
+            if let at = c.signalAt {   // Figma `805:448` "Sinal informado · …"
+                Text(L.f("today.signal", at)).rmText(.micro, RM.Palette.textoTerciario).accessibilityIdentifier("today-signal")
+            }
+            (Text(c.heroLead).foregroundColor(RM.Palette.textoTerciario) + Text(c.heroLead.isEmpty || c.heroRest.isEmpty ? c.heroRest : " " + c.heroRest))
                 .rmText(.manchete)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("today-headline")
             if let body = c.body { Text(body).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(.top, 16).padding(.horizontal, RM.Space.gutter)
@@ -99,14 +102,20 @@ struct TodayView: View {
 
     @ViewBuilder private func bannerView(_ banner: TodayBanner, _ plan: PlanView) -> some View {
         switch banner {
+        case .urgentHold where HoldPanel.layoutAvailable():
+            HoldPanel(plan: plan, guidance: .urgentCare, declareReady: openReadiness)
         case .urgentHold:
+            // #73 rendering, translated (QRE P1, #99): while the #99 copy is pending translation in this locale.
             UrgentCareBanner(reportKept: true, actionTitle: L.t("state.blocked.action"), action: openReadiness, announceKey: UrgentCareBanner.key(for: plan))
                 .accessibilityIdentifier("banner-blocked")
         case .gate(let gate):
             gateBanner(gate)
+        case .state(.blocked) where HoldPanel.layoutAvailable():
+            HoldPanel(plan: plan, guidance: plan.clinicalGuidance ?? .professionalAssessment, declareReady: openReadiness)
         case .state(.blocked):
             StateBanner(tone: .safety, icon: .pausa, title: L.t("state.blocked.title"), message: L.t("state.blocked.body.interim"),
                         actionTitle: L.t("state.blocked.action"), action: openReadiness)
+                .accessibilityIdentifier("banner-blocked")
         case .state(.pendingConfirmation):
             StateBanner(tone: .milestone, icon: .marco, title: L.t("state.pending.title"), message: L.t("state.pending.body"),
                         actionTitle: L.t("state.pending.action"), action: openChanges)
