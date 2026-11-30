@@ -70,6 +70,8 @@ enum OnboardingDebugSeed {
             d.strengthAim = .maintenance
         case "clinical-injury":   // `1491:8556`
             d.careNone = false; d.care = [.injury]
+        case "lucas10":   // SSCTR N1: 10 strength minutes (with `-afterOnboarding lucas10-onboarded`)
+            d.strengthMinutes = 10
         case "pregnancy":   // 29 held `1652:2723`
             d.careNone = false; d.care = [.pregnancyOrPostpartum]
         case "teste":   // 24 Teste `1652:2809`

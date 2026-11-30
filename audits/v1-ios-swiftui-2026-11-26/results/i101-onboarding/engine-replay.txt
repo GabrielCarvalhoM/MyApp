@@ -106,11 +106,12 @@
   PASS strength only · GENERAL: accepted · PROPOSED
   PASS strength only · MAINTAIN: accepted · PROPOSED
   strength only: sets/week H 30,37,37,37,37,37,22 · G 22,22,22,22,22,22,15 · M 22,22,22,15,15,15,15 · S 30,37,37,37,37,37,22
-  PASS Hipertrofia "mais séries que no objetivo Geral, sempre sobrando algumas repetições": every training week (race week apart) of every case · 8/8
-  PASS Geral "Treina o corpo todo, com progressão gradual.": lower, upper and core, progressing (never HOLD, programmed reps rise with no log), every training week (race week apart) of every case · 8/8
-  PASS the race week is the same short lower-body session for Hipertrofia and Geral in every case (no aim line describes it)
-  PASS Manutenção "Prioriza manter seu nível atual, sem buscar aumentar as cargas.": HOLD with no load increase, every week of every case · 8/8
-  PASS Força "Foco em desenvolver força": the LOAD development mode every week of every case · 8/8
+  PASS Hipertrofia "mais séries que no objetivo Geral": every prescribed week before the race week (weeks 1–7), every case · 8/8
+  PASS Hipertrofia "sempre sobrando algumas repetições": RIR >= 2 in every prescribed week, race week included (weeks 1–8), every case · 8/8
+  PASS Geral "Treina o corpo todo, com progressão gradual.": lower, upper and core, never HOLD, programmed reps rise with no log, every prescribed week before the race week (weeks 1–7), every case · 8/8
+  PASS race week (week 8): the same short lower-body session for Hipertrofia and Geral in every case, so neither comparison line describes it
+  PASS Manutenção "Prioriza manter seu nível atual, sem buscar aumentar as cargas.": HOLD with no load increase, every prescribed week, race week included (weeks 1–8), every case · 8/8
+  PASS Força "Foco em desenvolver força": the LOAD development mode, every prescribed week, race week included (weeks 1–8), every case · 8/8
   PASS Força "com repetições ajustadas ao seu equipamento": bodyweight-only repetitions differ from the full gym (trained and beginner)
 === 7 #120 item 10 B: Lucas with a "Teste" result
   PASS no anchor is sent, and no MANUAL measurement
@@ -137,5 +138,11 @@
   25 2 day(s) × bodyweight: first session 15 of 55 min, practice true, bodyweight true
   25 3 day(s) × bodyweight: first session 15 of 55 min, practice true, bodyweight true
   PASS 25 "Sem carga conhecida, a primeira sessão de força é uma prática curta com o peso do corpo": true in every case · 9/9
+=== 9 SSCTR N1: 10 strength minutes (screen 11 allows it)
+  PASS 10 strength minutes: accepted and enrolled · PROPOSED
+  PASS every strength slot of every week is REST_BY_DESIGN with no prescription (the engine prescribes no strength) · 24 slots
+  engine explanation: The chosen time cannot hold a supported strength session; more time on this day is needed
+  PASS 31/34 counting rule (prescribed, not REST_BY_DESIGN): 4 runs and 0 strength in week 1
+  PASS the same rule with 55 minutes: 3 strength sessions in week 1
 
 all checks passed

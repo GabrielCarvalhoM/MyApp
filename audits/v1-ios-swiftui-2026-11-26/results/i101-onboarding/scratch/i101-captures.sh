@@ -65,9 +65,11 @@ STATES=(
  "fora-da-versao-gestacao-838-4053|lucas|dataUse|outsideSpecial"
  "retido-por-seguranca-838-3689|clinical|dataUse|held"
  "31-plano-pronto-837-1144|lucas|dataUse|ready|-afterOnboarding lucas-onboarded"
+ "31-plano-pronto-10min-forca|lucas10|dataUse|ready|-afterOnboarding lucas10-onboarded"
  "32-salvar-o-plano-alpha-1491-8743|lucas|dataUse|account|-afterOnboarding lucas-onboarded"
  "33-assinar-build-de-teste-1491-8865|lucas|dataUse|subscribe|-afterOnboarding lucas-onboarded"
  "34-primeira-semana-837-1239|lucas|dataUse|firstWeek|-afterOnboarding lucas-onboarded"
+ "34-primeira-semana-10min-forca|lucas10|dataUse|firstWeek|-afterOnboarding lucas10-onboarded"
 )
 BOTTOM=(
  "09-sua-semana-862-2271|lucas|week|form"

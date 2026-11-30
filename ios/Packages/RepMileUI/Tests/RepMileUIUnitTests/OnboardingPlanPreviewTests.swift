@@ -56,6 +56,21 @@ final class OnboardingPlanPreviewTests: XCTestCase {
         XCTAssertTrue(p.cards.first?.detail?.contains("21:48") == true, p.cards.first?.detail ?? "nil")
     }
 
+    /// SSCTR N1: with 10 strength minutes the real engine enrols Lucas but leaves every strength slot REST_BY_DESIGN with no prescription
+    /// (`Captures/lucas10-*`): 31, 33 and 34 count and draw no strength, by the engine's output alone.
+    func testAStrengthSlotTheEngineLeftAtRestIsNeitherCountedNorDrawn() throws {
+        let plan = try Repo.store.decode(PlanView.self, "lucas10-plan", at: "view")
+        let slots = plan.week?.sessions.filter { $0.sport.raw == "STRENGTH" } ?? []
+        XCTAssertFalse(slots.isEmpty, "the engine keeps the slots")
+        XCTAssertTrue(slots.allSatisfy { $0.role.raw == "REST_BY_DESIGN" && $0.prescription == nil })
+        let p = OnboardingPlanPreview(plan: plan, weekPlan: try Repo.store.decode(WeekPlanProjection.self, "lucas10-week-plan"),
+                                      presentation: try Repo.store.decode(PresentationSnapshot.self, "lucas10-presentation"), race: .tenK, name: "Lucas")
+        XCTAssertTrue(p.strengthDays.isEmpty, "no strength day drawn")
+        XCTAssertEqual(p.runDays, [1, 3, 5, 6])
+        XCTAssertEqual(p.weekCounts, OBText.counts(runs: 4, strength: 0))
+        XCTAssertFalse(p.weekLine?.contains(L.f("ob.count.strength", "3")) ?? true, p.weekLine ?? "nil")
+    }
+
     /// SSCTR C6: an optional walk is not a run (counted by role, never by sport alone).
     func testAWalkIsNotARun() throws {
         var root = try XCTUnwrap(try Repo.store.object("lucas-plan")["view"] as? [String: Any])

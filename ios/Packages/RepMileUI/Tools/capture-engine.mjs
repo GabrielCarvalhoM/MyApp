@@ -81,5 +81,22 @@ for(const k of URGENT_SIGNS.filter(k=>ready.warningSigns.includes(k))){const {t,
  const r=t.it.read({actor:t.actor});
  save('lucas-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#101 Lucas: nothing logged yet');}
 
+// 6. #101 SSCTR N1: the same Lucas with 10 strength minutes (screen 11 allows it). The engine enrols him, but every strength slot is
+// REST_BY_DESIGN ("The chosen time cannot hold a supported strength session"): 31 and 34 must count and draw no strength (scenario `lucas10-onboarded`).
+{const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
+ const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf:'2026-10-24',startDate:golden.startDate,weeks:golden.weeks,timezoneOffsetMinutes:-180,
+  learningConsent:false,athlete:golden.athlete,schedule:{...golden.schedule,strengthMinutes:10}};
+ const t=athlete({newId,id:golden.athlete.id,weeks:golden.weeks,start:'2026-10-24T12:00:00-03:00'});
+ const o=t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c101-lucas10-1'});
+ if(o.status!=='PROPOSED')throw new Error('lucas10 '+o.status);
+ const s0=t.doc().program.weeks[0].sessions.filter(x=>x.sport==='STRENGTH');
+ if(!s0.length||s0.some(x=>x.role!=='REST_BY_DESIGN'||x.prescription!==null))throw new Error('lucas10: a strength session was prescribed');
+ save('lucas10-plan',t.api.plan({actor:t.actor}),'#101 SSCTR N1: Lucas with 10 strength minutes, plan view week 0 (every strength slot REST_BY_DESIGN)');
+ save('lucas10-sessions',t.api.sessions({actor:t.actor}),'#101 SSCTR N1: Lucas with 10 strength minutes, every week');
+ save('lucas10-presentation',t.it.presentation({actor:t.actor}),'#101 SSCTR N1: Lucas with 10 strength minutes, presentation');
+ save('lucas10-week-plan',{ok:true,projections:PROJECTIONS_VERSION,...weekPlan(t.doc(),{today:t.api.plan({actor:t.actor}).view.today})},'#101 SSCTR N1: projection weekPlan');
+ const r=t.it.read({actor:t.actor});
+ save('lucas10-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#101 SSCTR N1: nothing logged yet');}
+
 fs.writeFileSync(path.join(OUT,'INDEX.json'),JSON.stringify({generator:'ios/Packages/RepMileUI/Tools/capture-engine.mjs',files:index},null,1)+'\n');
 console.log(`${index.length} captures → ${path.relative(process.cwd(),OUT)||'.'}`);

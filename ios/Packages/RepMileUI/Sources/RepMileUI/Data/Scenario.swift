@@ -70,6 +70,10 @@ public extension Scenario {
     static let lucasOnboarded = Scenario(id: "lucas-onboarded", title: "Cadastro · Lucas, 8 semanas até os 10 km", plan: .file("lucas-plan"), allWeeks: .file("lucas-sessions"),
                                          presentation: .file("lucas-presentation"), history: base.history, logged: .file("lucas-logged"),
                                          weekPlan: .file("lucas-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// SSCTR N1: Lucas with 10 strength minutes; the engine leaves every strength slot REST_BY_DESIGN (`Captures/lucas10-*`).
+    static let lucas10Onboarded = Scenario(id: "lucas10-onboarded", title: "Cadastro · Lucas, 10 min de força (sem força prescrita)", plan: .file("lucas10-plan"),
+                                           allWeeks: .file("lucas10-sessions"), presentation: .file("lucas10-presentation"), history: base.history,
+                                           logged: .file("lucas10-logged"), weekPlan: .file("lucas10-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
     static let firstWeek = Scenario(id: "first-week", title: "Plano criado · véspera da semana 1", plan: .file("02-plan-w0"), allWeeks: base.allWeeks,
                                     presentation: .file("04-presentation-after-onboard"), history: base.history, logged: .file("P-logged-two-voices"),
                                     weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
@@ -127,7 +131,7 @@ public extension Scenario {
     }
     static let zoneVariants = ["age30", "declared", "custom", "strap-above", "strap-below", "lab", "conflict", "noage", "hold", "optical", "after-erase"]
 
-    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .screenRequired, .restartOutsideScope,
+    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .screenRequired, .restartOutsideScope,
                                   .clockUntrusted, .notEnrolled, .accountErased, .staleVersion, .integrityFailure, .recordLost]
 
     static func named(_ id: String?) -> Scenario { all.first { $0.id == id } ?? .today }

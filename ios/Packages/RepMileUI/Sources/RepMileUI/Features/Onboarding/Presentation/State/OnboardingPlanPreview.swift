@@ -33,11 +33,14 @@ struct OnboardingPlanPreview: Equatable {
             guard let st = start, let n = OnboardingDraft.days(from: st, to: s.date), (0..<7).contains(n) else { return nil }
             return n
         }
-        // SSCTR C6: a run is a RUN session that is not a walk (an optional WALK is not a run); counted by role, never by sport alone.
-        let isRun: (PlannedSession) -> Bool = { $0.sport.raw == "RUN" && $0.role.raw != "WALK" }
+        // SSCTR C6 and N1: only a session the engine prescribes is counted and drawn — never a slot it left as REST_BY_DESIGN ("the chosen
+        // time cannot hold a supported strength session") or one without a prescription; a run is never a walk. By the engine's output only.
+        let prescribed: (PlannedSession) -> Bool = { $0.prescription != nil && $0.role.raw != "REST_BY_DESIGN" }
+        let isRun: (PlannedSession) -> Bool = { prescribed($0) && $0.sport.raw == "RUN" && $0.role.raw != "WALK" }
+        let isLift: (PlannedSession) -> Bool = { prescribed($0) && $0.sport.raw == "STRENGTH" }
         runDays = Set(sessions.filter(isRun).compactMap(day))
-        strengthDays = Set(sessions.filter { $0.sport.raw == "STRENGTH" }.compactMap(day))
-        longRunDay = sessions.first { $0.sport.raw == "RUN" && $0.role.raw == "LONG" }.flatMap(day)
+        strengthDays = Set(sessions.filter(isLift).compactMap(day))
+        longRunDay = sessions.first { isRun($0) && $0.role.raw == "LONG" }.flatMap(day)
 
         let phases = (weekPlan?.weeks ?? []).compactMap { $0.phase?.raw }
         let raceShaped = phases.contains { ["SPECIFIC", "TAPER", "RACE_WEEK"].contains($0) }
@@ -62,7 +65,7 @@ struct OnboardingPlanPreview: Equatable {
             weekRange = L.f("ob.firstWeek.eyebrow", OBText.dayMonth(short: s), OBText.dayMonth(short: Self.add(6, to: s) ?? s))
         }
         if !sessions.isEmpty, let s = start {
-            let runs = sessions.filter(isRun).count, lifts = sessions.filter { $0.sport.raw == "STRENGTH" }.count
+            let runs = sessions.filter(isRun).count, lifts = sessions.filter(isLift).count
             weekCounts = OBText.counts(runs: runs, strength: lifts)
             weekLine = L.f("ob.ready.week1", OBText.counts(runs: runs, strength: lifts), OBText.onDay(s))
         }

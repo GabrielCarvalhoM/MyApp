@@ -6,6 +6,7 @@
 //    changes: with `weeks` given as the engine's own default (12, an assumption marked here, never sent by the app) they are accepted.
 // 3. The safety and scope outcomes the onboarding maps (clinical sign, age outside 18–80, race under 7 days) and the D02 encodings.
 // 7. Founder #120 item 10 B: a "Teste" result is not sent (no anchor, never MANUAL); the request is accepted and nothing is calibrated.
+// 9. SSCTR N1: 10 strength minutes enrol with no strength prescribed (every slot REST_BY_DESIGN); 31/34 count only prescribed sessions.
 // 8. Founder #120 copy against the engine: 23 "prova ou pista" calibrates, 24 Teste does not, 25 the first strength session of a never-trained
 //    athlete is a short bodyweight practice (every strength-days × equipment case).
 // 6. #126 (Founder, 2026-11-30): the four 06 strength-aim lines against the engine, every prescribed week, across full gym 1/2/3 days, dumbbells,
@@ -150,36 +151,40 @@ console.log('=== 6 #126: the four 06 strength-aim lines, every prescribed week o
 {const V={'full gym 3 days':{},'full gym 2 days':{strengthDays:[0,2]},'full gym 1 day':{strengthDays:[2]},'dumbbells':{strengthPlace:'home',gymItems:['DUMBBELLS']},
   'bodyweight only':{strengthPlace:'bodyweightOnly'},'beginner (gym)':{strengthBand:'never',recentStrengthDays:null},
   'beginner (bodyweight)':{strengthBand:'never',recentStrengthDays:null,strengthPlace:'bodyweightOnly'},'strength only':{train:'strengthOnly'}};
- const weeks={};const ok={H:0,G:0,M:0,S:0};let n=0;
+ const weeks={};const ok={H:0,R:0,G:0,M:0,S:0};let n=0;
  const raceWeekSame=[];
- for(const [vn,ov] of Object.entries(V)){n++;const W={},RW={};
+ for(const [vn,ov] of Object.entries(V)){n++;const W={},RW={},ALL={};
   for(const aim of ['STRENGTH','HYPERTROPHY','GENERAL','MAINTAIN']){
    const a=build({...lucas,...ov,strengthAim:aim},{athleteId:'i101-126-'+(++seq),today:'2026-10-24',start:'2026-10-26'});
    const {t,answer}=onboard('126-'+seq,intake(a,'2026-10-24',false),{asOf:'2026-10-24'});
    check(`${vn} · ${aim}: accepted`,answer.status==='PROPOSED',answer.status);
    // The race week (one short lower-body session, the same for every aim) is the race, not the aim's training: checked apart below.
    const all=t.doc().program.weeks;RW[aim]=all.filter(w=>w.phase==='RACE_WEEK').flatMap(w=>w.sessions.filter(x=>x.sport==='STRENGTH'&&x.prescription));
+   const shape=ss=>{const ex=ss.flatMap(x=>x.prescription.exercises);return {rir:ex.map(e=>e.rir),modes:new Set(ss.map(x=>x.prescription.goalMode)),rules:ex.map(e=>e.load?.rule??'')};};
+   ALL[aim]=all.map(w=>w.sessions.filter(x=>x.sport==='STRENGTH'&&x.prescription)).filter(ss=>ss.length).map(shape);
    W[aim]=all.filter(w=>w.phase!=='RACE_WEEK').map(w=>w.sessions.filter(x=>x.sport==='STRENGTH'&&x.prescription)).filter(ss=>ss.length).map(ss=>{const ex=ss.flatMap(x=>x.prescription.exercises);
     return {sets:ex.reduce((q,e)=>q+e.sets,0),rir:ex.map(e=>e.rir),reps:ex.map(e=>e.reps).join('/'),regions:new Set(ex.map(e=>e.region)),modes:new Set(ss.map(x=>x.prescription.goalMode)),
      rules:ex.map(e=>e.load?.rule??'')};});}
   weeks[vn]=W;const k=[...W.HYPERTROPHY.keys()];
   const rw=a=>JSON.stringify(RW[a].map(x=>x.prescription.exercises.map(e=>e.id+e.sets)));raceWeekSame.push(rw('HYPERTROPHY')===rw('GENERAL'));
   // Hipertrofia "mais séries que no objetivo Geral, sempre sobrando algumas repetições"
-  if(k.every(i=>W.HYPERTROPHY[i].sets>W.GENERAL[i].sets)&&W.HYPERTROPHY.every(w=>w.rir.every(r=>r>=2)))ok.H++;
+  if(k.every(i=>W.HYPERTROPHY[i].sets>W.GENERAL[i].sets))ok.H++;
+  if(ALL.HYPERTROPHY.every(w=>w.rir.every(r=>r>=2)))ok.R++;
   // Geral "Treina o corpo todo, com progressão gradual."
   // "progressão gradual" without any log (the 835:2349 note: otherwise "com uma rotina gradual"): the programmed repetitions rise across the plan.
   const topReps=w=>Math.max(...w.reps.split('/').map(Number));
   if(W.GENERAL.every(w=>['LOWER','UPPER','CORE'].every(r=>w.regions.has(r))&&!w.modes.has('HOLD'))&&topReps(W.GENERAL.at(-1))>topReps(W.GENERAL[0]))ok.G++;
   // Manutenção "Prioriza manter seu nível atual, sem buscar aumentar as cargas."
-  if(W.MAINTAIN.every(w=>w.modes.size===1&&w.modes.has('HOLD')&&w.rules.every(r=>!/add the smallest|increase the load|add load/i.test(r))))ok.M++;
+  if(ALL.MAINTAIN.every(w=>w.modes.size===1&&w.modes.has('HOLD')&&w.rules.every(r=>!/add the smallest|increase the load|add load/i.test(r))))ok.M++;
   // Força "Foco em desenvolver força": the load-development mode every week
-  if(W.STRENGTH.every(w=>w.modes.size===1&&w.modes.has('LOAD')))ok.S++;
+  if(ALL.STRENGTH.every(w=>w.modes.size===1&&w.modes.has('LOAD')))ok.S++;
   console.log(`  ${vn}: sets/week H ${W.HYPERTROPHY.map(w=>w.sets).join(',')} · G ${W.GENERAL.map(w=>w.sets).join(',')} · M ${W.MAINTAIN.map(w=>w.sets).join(',')} · S ${W.STRENGTH.map(w=>w.sets).join(',')}`);}
- check('Hipertrofia "mais séries que no objetivo Geral, sempre sobrando algumas repetições": every training week (race week apart) of every case',ok.H===n,`${ok.H}/${n}`);
- check('Geral "Treina o corpo todo, com progressão gradual.": lower, upper and core, progressing (never HOLD, programmed reps rise with no log), every training week (race week apart) of every case',ok.G===n,`${ok.G}/${n}`);
- check('the race week is the same short lower-body session for Hipertrofia and Geral in every case (no aim line describes it)',raceWeekSame.every(Boolean));
- check('Manutenção "Prioriza manter seu nível atual, sem buscar aumentar as cargas.": HOLD with no load increase, every week of every case',ok.M===n,`${ok.M}/${n}`);
- check('Força "Foco em desenvolver força": the LOAD development mode every week of every case',ok.S===n,`${ok.S}/${n}`);
+ check('Hipertrofia "mais séries que no objetivo Geral": every prescribed week before the race week (weeks 1–7), every case',ok.H===n,`${ok.H}/${n}`);
+ check('Hipertrofia "sempre sobrando algumas repetições": RIR >= 2 in every prescribed week, race week included (weeks 1–8), every case',ok.R===n,`${ok.R}/${n}`);
+ check('Geral "Treina o corpo todo, com progressão gradual.": lower, upper and core, never HOLD, programmed reps rise with no log, every prescribed week before the race week (weeks 1–7), every case',ok.G===n,`${ok.G}/${n}`);
+ check('race week (week 8): the same short lower-body session for Hipertrofia and Geral in every case, so neither comparison line describes it',raceWeekSame.every(Boolean));
+ check('Manutenção "Prioriza manter seu nível atual, sem buscar aumentar as cargas.": HOLD with no load increase, every prescribed week, race week included (weeks 1–8), every case',ok.M===n,`${ok.M}/${n}`);
+ check('Força "Foco em desenvolver força": the LOAD development mode, every prescribed week, race week included (weeks 1–8), every case',ok.S===n,`${ok.S}/${n}`);
  // "com repetições ajustadas ao seu equipamento": the same aim and days give other repetitions with bodyweight only than with the full gym.
  const g=weeks['full gym 3 days'].STRENGTH,b=weeks['bodyweight only'].STRENGTH,gb=weeks['beginner (gym)'].STRENGTH,bb=weeks['beginner (bodyweight)'].STRENGTH;
  check('Força "com repetições ajustadas ao seu equipamento": bodyweight-only repetitions differ from the full gym (trained and beginner)',
@@ -221,6 +226,19 @@ console.log('=== 8 #120 copy: 23, 24 Teste, 25 beginner');
   console.log(`  25 ${days.length} day(s) × ${eqName}: first session ${p0.durationMinutes} of ${d.strengthMinutes} min, practice ${p0.establishment}, bodyweight ${bw}`);
   if(bw&&short)ok++;}
  check('25 "Sem carga conhecida, a primeira sessão de força é uma prática curta com o peso do corpo": true in every case',ok===n&&n===9,`${ok}/${n}`);}
+
+console.log('=== 9 SSCTR N1: 10 strength minutes (screen 11 allows it)');
+{const a=build({...lucas,strengthMinutes:10},{athleteId:'i101-n1',today:'2026-10-24',start:'2026-10-26'});
+ const {t,answer}=onboard('n1',intake(a,'2026-10-24',false),{asOf:'2026-10-24'});
+ check('10 strength minutes: accepted and enrolled',answer.status==='PROPOSED'&&answer.enrolled!==false,answer.status);
+ const str=t.doc().program.weeks.flatMap(w=>w.sessions).filter(x=>x.sport==='STRENGTH');
+ check('every strength slot of every week is REST_BY_DESIGN with no prescription (the engine prescribes no strength)',str.length>0&&str.every(x=>x.role==='REST_BY_DESIGN'&&x.prescription===null),`${str.length} slots`);
+ console.log('  engine explanation: '+str[0]?.explanation);
+ const prescribed=x=>x.prescription!==null&&x.role!=='REST_BY_DESIGN';
+ const w0=t.doc().program.weeks[0].sessions;
+ check('31/34 counting rule (prescribed, not REST_BY_DESIGN): 4 runs and 0 strength in week 1',w0.filter(x=>x.sport==='RUN'&&prescribed(x)&&x.role!=='WALK').length===4&&w0.filter(x=>x.sport==='STRENGTH'&&prescribed(x)).length===0);
+ const b=build(lucas,{athleteId:'i101-n1b',today:'2026-10-24',start:'2026-10-26'});const l=onboard('n1b',intake(b,'2026-10-24',false),{asOf:'2026-10-24'}).t;
+ check('the same rule with 55 minutes: 3 strength sessions in week 1',l.doc().program.weeks[0].sessions.filter(x=>x.sport==='STRENGTH'&&prescribed(x)).length===3);}
 
 console.log(failures?`\n${failures} FAILED`:'\nall checks passed');
 process.exit(failures?1:0);

@@ -262,7 +262,7 @@ retidas até lá. **Ainda pendentes (fundador/CCP):** D01, D03 (sem prova), D04-
 
 | Decisão | Nó | Implementação |
 |---|---|---|
-| D04 A | `1491:8266` | 04 bloqueia prova antes do início ou a menos de 7 dias dele (5 km, 10 km, meia); maratona é exceção (plano preparatório). Aviso, Continuar desabilitado, "Seguir sem prova por enquanto". **Aberto:** a nota do frame pede que as datas mínima e máxima venham do motor ou do host; até essa porta existir, o Swift repete as duas (7 dias, 16 semanas) |
+| D04 A | `1491:8266` | 04 bloqueia prova antes do início ou a menos de 7 dias dele (5 km, 10 km, meia); maratona é exceção (plano preparatório). Aviso, Continuar desabilitado, "Seguir sem prova por enquanto". **Aberto:** a nota do frame pede que as datas mínima e máxima venham do motor ou do host; até essa porta existir, o Swift aplica as duas. O limite inferior coincide com o do motor para 5 km, 10 km e meia (`event.withinHorizonAndNotImmediate`). O superior **não** coincide em tudo: uma maratona a 112 dias ou mais é bloqueada no Swift, e o motor a aceita como plano preparatório. Bloquear é o lado mais seguro. Os dois limites passam a vir do host quando a #125 entrar (SSCTR N2) |
 | D09 A | `1491:8326`, `1491:8385` | 08 sempre fecha a etapa 1; sem prova: rótulos de 03 e 06, "sem data de prova", sem número de semanas |
 | D19 A | `1491:8444` | 23 com coluna de horas na meia e na maratona; 10 km com minutos acima de 59; trocar a distância limpa a roda; envio em segundos |
 | D21 A | × em 02–29, `838:4011` | × vai direto a `838:3918` (Retomar) com as respostas guardadas; sem folha de confirmação (nada se perde); `838:4219` não é usada |
@@ -327,3 +327,14 @@ Grafia: o Figma escreve "Repmile" nestas frases; o resto do app usa "RepMile". M
 | P3-4 | mais 9 chaves `ob.*` com texto PT nas colunas en/es marcadas PENDING_TRANSLATION |
 | P3-5 | §5, §6, §7 e §8 atualizados |
 | P3-6 | testes com caminhada limitada (`walk(to:limit:)`) |
+
+## 13. Revisão do SSCTR (APPROVE_WITH_CONDITIONS, 30/11)
+
+| Item | Em C |
+|---|---|
+| N1 · 11 com 10 min de força | O motor matricula, mas deixa toda vaga de força como `REST_BY_DESIGN` sem prescrição ("The chosen time cannot hold a supported strength session"; replay §9, captura `lucas10-*`). 31, 33 e 34 agora contam e desenham só sessões com prescrição e fora de `REST_BY_DESIGN`, nos dois esportes (`OnboardingPlanPreview`); com 10 min: "4 corridas", nenhum dia de força |
+| N1 · sem limite no Swift | O mínimo de 11 não sobe no Swift (seria regra do motor na UI). **Seguimento:** o mínimo de minutos do motor vai para o contrato do host (#125/#135) |
+| N1 · cópia | A nota de 25 e a linha de 06 aparecem **antes** do envio, quando não há resposta do motor; escondê-las pela resposta do motor não é possível sem essa porta, e um limite no Swift está proibido. Ficam como estão até o mínimo vir do host (#125/#135). Depois do envio, nenhuma linha de 31/33/34 descreve força que o motor não prescreveu |
+| N1 · aviso de "sem força" | Não existe cópia aprovada para dizer que o plano saiu sem força: nada foi inventado. **Decisão do fundador** |
+| N2 | §9 D04 corrigido: o limite superior do Swift bloqueia a maratona a 112 dias ou mais, que o motor aceita como preparatório |
+| N3 | Replay §6 rotulado pelas semanas conferidas: "mais séries que Geral" e "Geral" nas semanas 1–7 (antes da semana da prova); "sempre sobrando", Manutenção e Força nas semanas 1–8 (semana da prova incluída) |
