@@ -7,8 +7,8 @@ import XCTest
 final class PlanCapturesUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private var lang: String { ProcessInfo.processInfo.environment["REPMILE_LANG"] ?? "pt-BR" }
-    private var textSize: String? { ProcessInfo.processInfo.environment["REPMILE_TEXT_SIZE"] }
+    private var lang: String { ProcessInfo.processInfo.environment["REPMILE_LANG"].flatMap { $0.isEmpty ? nil : $0 } ?? "pt-BR" }
+    private var textSize: String? { ProcessInfo.processInfo.environment["REPMILE_TEXT_SIZE"].flatMap { $0.isEmpty ? nil : $0 } }
     private var tag: String {
         let mode = XCUIDevice.shared.appearance == .dark ? "escuro" : "claro"
         return [lang, mode, textSize.map { $0.replacingOccurrences(of: "UICTContentSizeCategory", with: "") }].compactMap { $0 }.joined(separator: "-")
