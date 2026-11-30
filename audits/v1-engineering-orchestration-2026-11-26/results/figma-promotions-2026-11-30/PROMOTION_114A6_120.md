@@ -50,3 +50,9 @@ Aprovação: #126, comentário 7280256543. Backup na página **1653:3140** (10 c
 - **28:** só uma nota de Dev Mode (o "Teste" não aparece como fonte de ritmo), em 836:3372 e 851:14087.
 - **Condições da 24 com seleção múltipla** ("Normais" exclusivo): linhas 1654:2678 / 1654:2697 / 1654:2716; estado novo com Calor e
   Subida marcados: **1654:2735**.
+
+## Correção da frase da tela 23 (regra do #126: a menor redação condicional verdadeira), 30/11
+O QRE rodou o motor real e mostrou que a frase da tela 23 era falsa em três casos: resultado feito com dor, resultado com mais de ~3 meses
+e maratona. Nova frase: "Com uma prova ou pista recente, feita sem dor, o plano pode começar com faixas de ritmo ao lado do esforço."
+Nós alterados: 836:3024, 1491:8460 e 851:13457. Backup na página **1658:2706**. A nota de Dev Mode cita os motivos do motor; "idade" ali é a
+idade do resultado.
