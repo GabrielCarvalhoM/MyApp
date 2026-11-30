@@ -1,24 +1,25 @@
-# Gates on 530de7e7 (code HEAD of #102; the next commit adds only this evidence)
-guard (orchestration worktree's tools/orchestration/guard.mjs; front C lacks tools/orchestration):
+# Gates on 8081fdc1 (code HEAD of #102 after merging front C 437efd06 and the QRE #131 fixes; the next commit adds only this evidence)
+guard (orchestration worktree's tools/orchestration/guard.mjs):
 guard: branch=claude/v1-ios-swiftui-i102-plan papel=C · SwiftUI base=v1-abc-ready-2026-11-26 head=HEAD
-guard: 423 caminhos alterados · 423 OK · 0 exigem aprovação · 0 proibidos
+guard: 650 caminhos alterados · 650 OK · 0 exigem aprovação · 0 proibidos
 exit 0
 
-swift-size:
-swift-size: 139 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
+swift-size: 147 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
 exit 0
 
-RepMileUI unit tests (unit-tests.txt): Executed 226 tests, with 0 failures (0 unexpected)
-  new: PlanWeekSummaryTests (7), PlanMonthModelTests (3), NotFeeling100SelectionTests (2)
+copy: python3 -I Copy/gen_strings.py → 693 keys x 3 languages; 174 key-locales pending translation (Copy/PENDING_TRANSLATION.txt).
+Keys lost against front C 437efd06 (629), the earlier #102 head cf5771f7 (676) and the base 7932c133 (614): none. Regeneration leaves
+the three Localizable.strings unchanged.
 
-sim.sh all --sim RepMile-C-3 (light, the default; app and runner uninstalled first): exit 0
-sim: tests Passed · 64/64 passed · 0 failed · 0 skipped
-evidence: sim-manifest-all.json (ios/.build/sim-runs/20261130T132447Z)
-  new or changed UI tests: PlanAndSessionTests (11, incl. testPlanAtTheLargestTextSizeDoesNotClip at AccessibilityXXXL),
-  PlanCapturesUITests (3), EligibilityRestUITests and GuidanceLevelUITests (the "Continuar" step; Plano under a hold has no rows)
+RepMileUI unit tests (unit-tests.txt): Executed 249 tests, with 0 failures (0 unexpected)
+  #102: PlanWeekSummaryTests (11, incl. SKIPPED/non-executable with actions-B2-accept-unavailable, done row without exercises,
+  unknown timing, hold time today), PlanMonthModelTests (3), NotFeeling100SelectionTests (3, incl. one read at a time)
 
-Captures (captures/, captures.sh): PlanCapturesUITests on RepMile-C-3, 15 screens × 8 configurations = 120 real simulator screenshots
-(PT-BR, EN, ES in light and dark; PT-BR dark at AccessibilityL and at XXXL), reached by accessibility identifiers, downscaled to
-603 × 1311 (sips -Z 1311). The Debug `-route` argument (#98) was not on this branch, so `sim.sh run` only reaches Hoje
-(sim-run-launch-claro.png); every Plano/session/adaptation capture comes from the XCUITest run. Figma node in each file name.
-No fidelity judgement here: visual-ux-reviewer.
+sim.sh all --sim RepMile-C-3 (pinned by name; light, the default; app and runner uninstalled first; at most two UI suites on the Mac):
+exit 0 · sim: tests Passed · 96/96 passed · 0 failed · 0 skipped · evidence sim-manifest-all.json (ios/.build/sim-runs/20261130T150308Z)
+  #102 UI: PlanAndSessionTests (13: hold on every segment, provisional start disabled, largest text size, not done, month, …),
+  PlanCapturesUITests (3), GuidanceLevelUITests / EligibilityRestUITests (Continuar; held details opened with -route)
+
+Captures (captures/, captures.sh at 8081fdc1, clean tree): 15 screens × 8 configurations = 120 real simulator screenshots
+(PT-BR, EN, ES light and dark; PT-BR dark at AccessibilityL and XXXL), every run 3/3 passed, reached by identifiers and the #98 -route,
+603 × 1311, checksums in captures/SHA256SUMS. EN/ES show PT-BR where the copy is PENDING_TRANSLATION. No fidelity judgement here.
