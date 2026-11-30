@@ -110,11 +110,8 @@ final class PlanAndSessionTests: XCTestCase {
     /// #102 (Figma 31 `645:749`): under a clinical hold the session is "Retido", no steps, no start; the way back is the declaration.
     @MainActor
     func testBlockedSessionDetailShowsNoStepsOrStart() {
-        let app = launch("blocked")
-        let card = app.buttons["today-card-w1-run-d1"]
-        XCTAssertTrue(card.waitForExistence(timeout: 10))
-        card.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["screen-session"].waitForExistence(timeout: 5))
+        let app = launch("blocked", extra: ["-route", "session/w1-run-d1"])   // #98: Hoje under a hold leads with the hold panel (#99)
+        XCTAssertTrue(app.descendants(matching: .any)["screen-session"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["session-held-card"].exists)
         XCTAssertTrue(app.staticTexts["Retido"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["session-steps"].exists)

@@ -10,9 +10,9 @@ final class GuidanceLevelUITests: XCTestCase {
     private static let professional = "Procure uma avaliação profissional"
 
     @MainActor
-    private func launch(_ scenario: String) -> XCUIApplication {
+    private func launch(_ scenario: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"] + extra
         app.launch()
         return app
     }
@@ -85,15 +85,13 @@ final class GuidanceLevelUITests: XCTestCase {
         XCTAssertTrue(el(app, "guidance-urgent").label.contains(Self.urgentTitle))
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plan-session-'")).firstMatch.exists, "no week under a hold")
         attach(app, "73 — Plano sob retenção urgente (598:2705)")
-        app.buttons["tab-today"].tap()
-        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'today-card-'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.tap()
-        XCTAssertTrue(el(app, "screen-session").waitForExistence(timeout: 5))
-        XCTAssertTrue(el(app, "session-urgent").waitForExistence(timeout: 5))
-        XCTAssertTrue(el(app, "guidance-urgent").label.contains(Self.urgentTitle))
-        XCTAssertFalse(app.buttons["session-start"].exists)
-        attach(app, "73 — detalhe da sessão sob retenção urgente")
+        app.terminate()
+        let detail = launch("blocked-urgent", extra: ["-route", "session/w0-run-d1"])   // #98: today's session of the urgent hold
+        XCTAssertTrue(el(detail, "screen-session").waitForExistence(timeout: 10))
+        XCTAssertTrue(el(detail, "session-urgent").waitForExistence(timeout: 5))
+        XCTAssertTrue(el(detail, "guidance-urgent").label.contains(Self.urgentTitle))
+        XCTAssertFalse(detail.buttons["session-start"].exists)
+        attach(detail, "73 — detalhe da sessão sob retenção urgente")
     }
 
     @MainActor

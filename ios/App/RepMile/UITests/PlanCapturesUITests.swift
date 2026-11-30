@@ -15,11 +15,12 @@ final class PlanCapturesUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch(_ scenario: String) -> XCUIApplication {
+    private func launch(_ scenario: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         let locale = ["pt-BR": "pt_BR", "en": "en_US", "es": "es_ES"][lang] ?? "pt_BR"
         app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(\(lang))", "-AppleLocale", locale]
         if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize] }
+        app.launchArguments += extra
         app.launch()
         return app
     }
@@ -73,8 +74,8 @@ final class PlanCapturesUITests: XCTestCase {
         app = launch("blocked")
         app.buttons["tab-plan"].tap()
         _ = reach(app, "plan-paused"); shot(app, "30 598-2705 pausado")
-        app.buttons["tab-today"].tap()
-        reach(app, "today-card-w1-run-d1").tap()
+        app.terminate()
+        app = launch("blocked", extra: ["-route", "session/w1-run-d1"])   // #98: Hoje under a hold leads with the hold panel (#99)
         _ = reach(app, "session-held-card", timeout: 5); shot(app, "31 645-749 retido")
         app.terminate()
 
