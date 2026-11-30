@@ -134,6 +134,22 @@ final class SignalStore {
         return ok
     }
 
+    /// QRE re-check P2 (PR #137): all or nothing. A change that is not on disk when this returns is dropped from memory as well (never
+    /// replayed later by `flush`), and `current` is the file plus the earlier pending changes again. For a mark written BEFORE an operation
+    /// that is then not sent (the onboarding's in-flight marker): replaying it later would assert something that never happened.
+    @discardableResult
+    func updateOrDiscard(_ f: @escaping (inout HostSignals) -> Void) -> Bool {
+        let before = pending
+        var ok = false
+        do { try withLock { ok = self.applyLocked(f) } } catch { return false }
+        if !ok {
+            pending = before
+            reload()
+            if !unreadable { let disk = current; var s = disk; for c in pending { if c.base == disk { c.apply(&s) } else { s = s.tightened(by: c.apply) } }; current = s }
+        }
+        return ok
+    }
+
     /// Reads the file again under the lock and retries a write that failed earlier. Returns whether the signals on disk are the ones in memory.
     @discardableResult
     func flush() -> Bool {

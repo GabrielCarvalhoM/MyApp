@@ -48,6 +48,11 @@ final class OnboardingHostStateTests: XCTestCase {
         let none = await e.host.onboard(Self.clinical(Athlete.answers()), consents: Athlete.all).answer
         XCTAssertEqual(none.error?.code, "PERSISTENCE_FAILURE"); e.host.signals.writeHook = nil
         guard case .failure(let ne) = await e.host.plan(week: nil) else { return XCTFail("enrolled") }; XCTAssertEqual(ne.code, "NOT_ENROLLED")
+        // QRE re-check P2: the marker of an onboarding that was never sent is not replayed later (writes work again): no retention, and a
+        // fresh onboarding enrols.
+        let noneAfter = try await e.host.onboardingRetention().get(); XCTAssertNil(noneAfter, "a marker for nothing sent was replayed")
+        XCTAssertFalse(e.host.signals.current.onboardingInFlight)
+        let fresh = await e.host.onboard(Athlete.answers(), consents: Athlete.all).answer.planOutcome; XCTAssertEqual(fresh, .planCreated)
         // (b) The marker is on disk, the engine answers CLINICAL, the retention write fails, the app is killed: the next process holds it.
         let f = try await HostFixture.make("d24-durable"); defer { TestEnv.cleanup("d24-durable") }
         var n = 0; f.host.signals.writeHook = { n += 1; return n == 1 }
@@ -202,8 +207,11 @@ final class OnboardingHostStateTests: XCTestCase {
         let ids = await healthFacts(f); XCTAssertFalse(ids.isEmpty)
         for k in ["route:w0-run-d1:2026-11-17", "unplanned:2026-11-18"] { _ = try await f.host.saveReportDraft(ReportDraft(key: k, savedAt: Date(), payload: Data("signs".utf8))).get() }
         let file = CoachingHost.draftsFile(TestEnv.rootNoClean("a6-erase"), f.host.tag)
+        // A temporary an earlier writer left behind (it holds the same drafts) goes too.
+        let tmp = file.deletingLastPathComponent().appendingPathComponent(".\(file.lastPathComponent).1.X.tmp"); try Data("signs".utf8).write(to: tmp)
         let erased = await f.host.eraseHealthFacts(eventIds: ids); XCTAssertTrue(erased.answer.ok, "\(erased.answer)")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path)); XCTAssertFalse(f.host.signals.current.draftsErasurePending, "released once the file is gone")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path)); XCTAssertFalse(FileManager.default.fileExists(atPath: tmp.path), "orphan temporary removed")
+        XCTAssertFalse(f.host.signals.current.draftsErasurePending, "released once the file is gone")
         let none = try await f.host.reportDrafts().get(); XCTAssertEqual(none, [])
         let g = try await f.reopen(); let after = try await g.host.reportDrafts().get(); XCTAssertEqual(after, [])
         emit("ccp-onb-2-erase-health-facts", ["drafts": "2 removed with the health facts", "marker": "released", "afterRelaunch": "none"])
@@ -232,10 +240,12 @@ final class OnboardingHostStateTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path)); XCTAssertTrue(f.host.signals.current.draftsErasurePending)
         guard case .failure = await f.host.reportDrafts() else { return XCTFail("a draft the erasure asked to remove was read") }
         guard case .failure = await f.host.saveReportDraft(ReportDraft(key: "new", savedAt: Date(), payload: Data())) else { return XCTFail("written over a pending erasure") }
-        // The next process completes it before anything else.
+        // The next process completes it when it opens, before anything else: checked BEFORE any read (a planted temporary goes too).
+        let tmp = file.deletingLastPathComponent().appendingPathComponent(".\(file.lastPathComponent).1.X.tmp"); try Data("signs".utf8).write(to: tmp)
         let g = try await f.reopen()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "completed on open"); XCTAssertFalse(FileManager.default.fileExists(atPath: tmp.path))
+        XCTAssertFalse(g.host.signals.current.draftsErasurePending, "released on open")
         let after = try await g.host.reportDrafts().get(); XCTAssertEqual(after, [])
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path)); XCTAssertFalse(g.host.signals.current.draftsErasurePending)
         // A process that died right after writing the marker (nothing removed yet) is completed the same way.
         _ = try await g.host.saveReportDraft(ReportDraft(key: "again", savedAt: Date(), payload: Data("x".utf8))).get()
         _ = await g.host.onQueue { g.host.signals.update { $0.draftsErasurePending = true } }

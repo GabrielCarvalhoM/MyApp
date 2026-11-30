@@ -91,6 +91,16 @@ Aplicado: P2-1 (marca durável do onboarding em voo, acima), P3-1 (recusa por re
 (leitura dos rascunhos sob o lock), P3-3 (temporários `.drafts-*.tmp` e conclusão ao abrir; entrega para C), P3-4 (janelas sem limite sem
 bordas; cache), P3-5 (apagamento recusado pelo motor com rascunhos), P3-6 (resíduos abaixo). `Ports.swift` em 348 linhas (≤ 350).
 
-**Resíduos registrados:** (1) reinstalar o app apaga o contêiner e, com ele, a retenção D24 e os rascunhos (o registro do motor também não
+**Re-verificação QRE (@ 1074a069, P2):** a marca de onboarding em voo agora é tudo ou nada (`SignalStore.updateOrDiscard`): se não chega ao
+disco, sai da memória também e nunca é reaplicada depois (antes, `flush` a regravava sem que nada tivesse sido enviado, e a pessoa ficava
+retida como ONBOARDING_UNCONFIRMED para sempre). A escrita da retenção que termina em PERSISTENCE_FAILURE continua reaplicável. Teste (a)
+estendido: com as escritas de volta, nenhuma retenção e um cadastro novo matricula (falha no código anterior: verificado). Também: o
+temporário órfão `.drafts-<tag>.json.1.X.tmp` é apagado no apagamento e ao abrir (conferido antes de qualquer leitura); a conclusão ao abrir
+roda sob o lock dos rascunhos; o teste do cache conta as sondagens (uma por chave) e exige objeto igual e distinto.
+
+**Resíduos registrados:** (0) **Retenção após queda numa resposta que não matricula (para decisão Founder/SSCTR):** se o processo morre entre
+a resposta do motor e a limpeza da marca numa resposta ASK, OUTSIDE_V1_SCOPE ou INVALID_INPUT, a marca fica sem registro e a pessoa é retida
+como ONBOARDING_UNCONFIRMED (falha fechada; o host não sabe qual foi a resposta). Só o apagamento da conta libera. Raro (janela de uma
+escrita), mas bloqueia o cadastro; decidir se a saída da D24 também cobre esse caso. (1) reinstalar o app apaga o contêiner e, com ele, a retenção D24 e os rascunhos (o registro do motor também não
 existe para quem não se matriculou); a retenção por conta depende do backend (#28). (2) A contagem do guard (35 caminhos SHARED) inclui os
 caminhos do PR #121, em que este PR está empilhado.

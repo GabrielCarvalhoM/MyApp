@@ -38,7 +38,7 @@ extension CoachingHost {
             let a = Self.hostFailure(Self.clinicalRetentionCode, "A clinical retention from an earlier onboarding stands on this install; nothing was sent", state: "BLOCKED")
             return Write(answer: a, outcome: outcome(a))
         }
-        return signals.update({ $0.onboardingInFlight = true }) ? nil : notDurable()
+        return signals.updateOrDiscard({ $0.onboardingInFlight = true }) ? nil : notDurable()   // nothing sent → no marker kept
     }
     /// The onboarding's answer resolves the marker: CLINICAL_HUMAN_REQUIRED with no enrolment becomes the retention (never an enrolment); any
     /// other answer clears it. A retention that cannot be made durable answers PERSISTENCE_FAILURE: the marker left on disk keeps it retained.
@@ -61,7 +61,7 @@ extension CoachingHost {
 
     /// On open (QRE P3-3): a health-facts erasure of the drafts left pending is completed, and a stale in-flight marker with a record cleared.
     func settleOnOpen() {
-        drafts.settlePendingErasure()
+        try? drafts.withLock { self.drafts.settlePendingErasure() }
         _ = currentRetention()
     }
 

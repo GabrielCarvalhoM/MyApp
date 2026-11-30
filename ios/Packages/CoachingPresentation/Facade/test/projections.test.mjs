@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {athlete,athleteA,ELIG,addDays,U} from '../../../../../CoachingCore/test/v1int-helpers.mjs';
 import {signsFor,exerciseSignsFor,READINESS_SIGNS,CONDITIONS} from '../../../../../CoachingCore/src/v1-f08.mjs';
-import {loggedEntries,keepsReport,weekPlan,warningSignSet,warningSignSets,timeInZones,timeInZonesForReviewOnly,TIME_IN_ZONE_GATE,raceWindow} from '../app-projections.mjs';
+import {loggedEntries,keepsReport,weekPlan,warningSignSet,warningSignSets,timeInZones,timeInZonesForReviewOnly,TIME_IN_ZONE_GATE,raceWindow,raceWindowProbeCount} from '../app-projections.mjs';
 
 let idSeq=0;const newId=p=>`${p}_${String(++idSeq).padStart(6,'0')}`;
 const RESERVED=['provenance','context','source','sourceHash','canonicalActivityId','athleteId','reportedAt','localDate','fact','inputHashes','parts'];
@@ -139,7 +139,9 @@ test('CCP-ONB-2 raceWindow: read from the frozen intake reader; for every kind i
  const m=raceWindow({kind:'MARATHON',startDate:'2026-11-16'});assert.equal(m.supported,true);assert.equal(m.limited,false);
  assert.ok(m.byWeeks.every(b=>b.minDays===null&&b.maxDays===null&&b.earliestDate===null&&b.latestDate===null),'no edges for an unlimited kind');
  for(const b of m.byWeeks)for(const g of [0,b.weeks*7-1,b.weeks*7+7])assert.equal(enrol('MARATHON',b.weeks,g),'PROPOSED','MARATHON '+b.weeks+'/'+g);
- assert.deepEqual(raceWindow({kind:'10K',startDate:'2026-11-16'}),raceWindow({kind:'10K',startDate:'2026-11-16'}),'cached: the same answer');
+ const p0=raceWindowProbeCount(),first=raceWindow({kind:'10K',startDate:'2027-01-04'}),p1=raceWindowProbeCount(),again=raceWindow({kind:'10K',startDate:'2027-01-04'});
+ assert.equal(p1,p0+1,'a new key probes once');assert.equal(raceWindowProbeCount(),p1,'a cache hit probes nothing');
+ assert.deepEqual(again,first);assert.notEqual(again,first,'a cache hit is an equal, distinct object (a caller cannot change the cache)');
  for(const kind of ['ULTRA','XYZ']){const w=raceWindow({kind,startDate:'2026-11-16'});assert.equal(w.supported,false,kind);assert.notEqual(enrol(kind,16,60),'PROPOSED',kind);}
  assert.equal(raceWindow({kind:'10K',startDate:'nope'}).ok,false);
 });

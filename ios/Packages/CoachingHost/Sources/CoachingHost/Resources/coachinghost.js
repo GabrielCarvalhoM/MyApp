@@ -14808,6 +14808,7 @@ Object.defineProperties(__exports, {
   "keepsReport": { enumerable: true, get: () => keepsReport },
   "loggedEntries": { enumerable: true, get: () => loggedEntries },
   "raceWindow": { enumerable: true, get: () => raceWindow },
+  "raceWindowProbeCount": { enumerable: true, get: () => raceWindowProbeCount },
   "timeInZones": { enumerable: true, get: () => timeInZones },
   "timeInZonesForReviewOnly": { enumerable: true, get: () => timeInZonesForReviewOnly },
   "warningSignSet": { enumerable: true, get: () => warningSignSet },
@@ -14976,12 +14977,16 @@ const isDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFini
 const plusDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
 // QRE P3-4: one probe per kind and start date (the answer only depends on them and on the frozen reader).
 const RACE_WINDOWS=new Map();
+let raceWindowProbes=0;
+/** Tests only: how many times the frozen reader was probed (a cached answer adds none). */
+const raceWindowProbeCount=()=>raceWindowProbes;
 function raceWindow({kind,startDate}={}){
  const key=typeof kind==='string'&&isDay(startDate)?kind+'|'+startDate:null;
  if(key&&RACE_WINDOWS.has(key))return JSON.parse(RACE_WINDOWS.get(key));
  const r=probeRaceWindow({kind,startDate});if(key)RACE_WINDOWS.set(key,JSON.stringify(r));return r;
 }
 function probeRaceWindow({kind,startDate}){
+ raceWindowProbes++;
  if(typeof kind!=='string'||!isDay(startDate))return {ok:false,error:{code:'INVALID_REQUEST',fields:['kind','startDate'].filter(k=>k==='kind'?typeof kind!=='string':!isDay(startDate))}};
  const read=(weeks,gap)=>canonicalizeIntake({version:INTAKE_VERSION,synthetic:true,purpose:'SHADOW_REFERENCE',asOf:startDate,startDate,weeks,
   athlete:{goals:{run:{kind:'RACE',event:{kind,date:plusDays(startDate,gap)}}}}});
