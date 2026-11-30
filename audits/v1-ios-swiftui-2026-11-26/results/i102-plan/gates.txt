@@ -1,0 +1,24 @@
+# Gates on 530de7e7 (code HEAD of #102; the next commit adds only this evidence)
+guard (orchestration worktree's tools/orchestration/guard.mjs; front C lacks tools/orchestration):
+guard: branch=claude/v1-ios-swiftui-i102-plan papel=C · SwiftUI base=v1-abc-ready-2026-11-26 head=HEAD
+guard: 423 caminhos alterados · 423 OK · 0 exigem aprovação · 0 proibidos
+exit 0
+
+swift-size:
+swift-size: 139 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
+exit 0
+
+RepMileUI unit tests (unit-tests.txt): Executed 226 tests, with 0 failures (0 unexpected)
+  new: PlanWeekSummaryTests (7), PlanMonthModelTests (3), NotFeeling100SelectionTests (2)
+
+sim.sh all --sim RepMile-C-3 (light, the default; app and runner uninstalled first): exit 0
+sim: tests Passed · 64/64 passed · 0 failed · 0 skipped
+evidence: sim-manifest-all.json (ios/.build/sim-runs/20261130T132447Z)
+  new or changed UI tests: PlanAndSessionTests (11, incl. testPlanAtTheLargestTextSizeDoesNotClip at AccessibilityXXXL),
+  PlanCapturesUITests (3), EligibilityRestUITests and GuidanceLevelUITests (the "Continuar" step; Plano under a hold has no rows)
+
+Captures (captures/, captures.sh): PlanCapturesUITests on RepMile-C-3, 15 screens × 8 configurations = 120 real simulator screenshots
+(PT-BR, EN, ES in light and dark; PT-BR dark at AccessibilityL and at XXXL), reached by accessibility identifiers, downscaled to
+603 × 1311 (sips -Z 1311). The Debug `-route` argument (#98) was not on this branch, so `sim.sh run` only reaches Hoje
+(sim-run-launch-claro.png); every Plano/session/adaptation capture comes from the XCUITest run. Figma node in each file name.
+No fidelity judgement here: visual-ux-reviewer.
