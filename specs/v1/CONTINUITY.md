@@ -12,16 +12,18 @@ Sem pausa ativa. Última pausa: 26/11 ~18:45 → retomada em 27/11 ~09:30 (check
 
 ## Agora
 
-Checkpoint de 30/11. **Regra 11 (tokens):** no máximo 3 agentes de trabalho e 1 revisor ao mesmo tempo.
+**PAUSADO pelo fundador (30/11, noite).** Na retomada (RETOMAR REPMILE): rodar `decisions.mjs check`; ler os relatos de pausa do #102 e
+do D24 (commits "WIP (pausa)"); manter a regra 11 (no máximo 3 agentes de trabalho e 1 revisor).
 
 | | |
 |---|---|
-| **Founder Decision** | **#125 D24** (saída da retenção no cadastro; recomendada a A, emenda no motor) · **#29** (credencial do quadro: B, PAT só com `project`, ou C). Decisões que chegam pelo `chatgpt-codex-connector` contam (confirmado pelo fundador, 30/11); outro app exige confirmação direta |
-| Integrado / mergeado | #83 (PR #95) na integração · frente C: #98 (#100), #99 (#115), #127 ícone (#130) |
-| Esperando o rótulo do fundador | **#117** (CCP-79: #79/#123/#124, SSCTR e QRE ok) · **#121** (#109 CCP-ONB-1) · **#133** (#29 identidade, QRE MERGE_OK) · #137 (#125 CCP-ONB-2, re-check do QRE em andamento) · #80, #116 |
-| Em andamento | **#101** PR #119: rodada final (#113, #120, #126; suíte e capturas no C-2) · **#102** PR #131: condições do QRE (C-3) · **#122 + #129**: tarefas pequenas da C (INT) |
-| Fila | revisão visual do #101 e do #102 → merge → sync C 4 → #14 · #134 (fluxos do Plano, depois do merge do #102) · #135 CCP-PLAN-1 · #136 · #128 (P3 do motor, depois do #117) · Figma: tokens claros que falham ("5 km", "9 s abaixo", "· Z4") → Founder Decision |
-| Simuladores | C-2 (#101), C-3 (#102), INT (#122/#129), B-HealthKit (testes unitários), C-SwiftUI livre, **RepMile-Fundador só do fundador** |
+| **Founder Decision** | fila vazia. Decididos em 30/11: #125 D24 (direção A mínima), #29 (B: PAT só com `project`), #126, #132. O `chatgpt-codex-connector` conta como decisão do fundador |
+| Frente C, mergeado | #98, #99, #127 (ícone), #122/#129 (#139), **#101 onboarding (#119, e6d45dfb)** |
+| Integração, mergeado | #83 (#95) |
+| Esperando o rótulo do fundador | **#121** (CCP-ONB-1; libera o #135 fase 2 e os itens 4/8/9/11 do #120) · **#117** (CCP-79: #79/#123/#124) · **#133** (#29 identidade; depois os passos do fundador no guia + `prove.mjs`) · **#137** (CCP-ONB-2 + #138) · #80 · #116 |
+| Pausado no meio | **#102** PR #131 (rodada visual final: merge da frente C e7… e testes) · **D24-exit** (emenda AMENDMENT-5 em cima do #117, branch `claude/v1-ios-integration-i125-d24-exit`; parecer do SSCTR em `audits/v1-engineering-orchestration-2026-11-26/results/d24-exit/`) |
+| Próximos | merge do #102 → **sync C 4** (frente C → integração; reescrever `LiveCompositionTests` para o onboarding novo) → #14 e fechar o #66 · exploração "Reavaliar meu retorno" no Figma (D24) · #134 · #135 fase 2 (depois do #121) · #136 · #140 (design) · #141 · #144 (grafia da marca) · #128 (depois do #117) · tokens claros que falham → Founder Decision |
+| Simuladores | C-2 livre, C-3 (#102), C-SwiftUI (D24), INT livre, B-HealthKit livre, **RepMile-Fundador só do fundador** |
 
 ## Branches e worktrees
 
