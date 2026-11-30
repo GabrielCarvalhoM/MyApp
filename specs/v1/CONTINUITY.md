@@ -12,16 +12,16 @@ Sem pausa ativa. Última pausa: 26/11 ~18:45 → retomada em 27/11 ~09:30 (check
 
 ## Agora
 
-Checkpoint de 27/11 (limite de uso).
+Checkpoint de 30/11. **Regra 11 (tokens):** no máximo 3 agentes de trabalho e 1 revisor ao mesmo tempo.
 
 | | |
 |---|---|
-| **Founder Decision** | **#120** (13 textos do onboarding; recomendações no card), **#114 A6** (botões; recomendação B), **#123** (motor: código desconhecido; recomendação A). #124 retirado por engano meu: já coberto pelo #79 (CCP-79 item 2, PR #117). Rodar `decisions.mjs check` na retomada |
-| Figma | Promoções #107/#113/#114 feitas, corrigidas e reverificadas (`audits/v1-engineering-orchestration-2026-11-26/results/figma-promotions-2026-11-27/`). Em andamento (a14e686): 1499:2640, eixo do "Mapa híbrido", reclonar "Seg 9" em 1608:23, conferir os `reactions` do D21, medir branco sobre forca e dourado/verde no claro, apagar as páginas 1128:1126 e 1128:23 |
-| PRs prontos, aguardam o fundador | **#121** (#109 CCP-ONB-1): aguarda o rótulo `governance:approved`. PR #80 e PR #116: aguardam rótulo |
-| Em andamento | **#101** PR #119: condições QRE/SSCTR/visual + nós do #113 + SSCTR CCP-ONB-1; contagem de fixtures 99/100 → 109/110 depois do #121 · **#100/#115**: merge da base (#70, #94), P1 urgente EN/ES · **#79** PR #117 + matriz de 84 casos do #124 · **#83** PR #95 · **#102** Plano |
-| Depois | Merge do #100 e do #115 após a reverificação do QRE → sync C 4 → #14 · implementação SwiftUI de #107/#114 · #87 mitigação · #21, #29, #55, #47 · exploração dos itens do #99 · #122 |
-| Simuladores | INT (#99), C-2 (#83 → #101), C-3 (#102), C-SwiftUI (#79), B-HealthKit (livre), **RepMile-Fundador só do fundador** |
+| **Founder Decision** | **#125 D24** (saída da retenção no cadastro; recomendada a A, emenda no motor) · **#29** (credencial do quadro: B, PAT só com `project`, ou C). Decisões que chegam pelo `chatgpt-codex-connector` contam (confirmado pelo fundador, 30/11); outro app exige confirmação direta |
+| Integrado / mergeado | #83 (PR #95) na integração · frente C: #98 (#100), #99 (#115), #127 ícone (#130) |
+| Esperando o rótulo do fundador | **#117** (CCP-79: #79/#123/#124, SSCTR e QRE ok) · **#121** (#109 CCP-ONB-1) · **#133** (#29 identidade, QRE MERGE_OK) · #137 (#125 CCP-ONB-2, re-check do QRE em andamento) · #80, #116 |
+| Em andamento | **#101** PR #119: rodada final (#113, #120, #126; suíte e capturas no C-2) · **#102** PR #131: condições do QRE (C-3) · **#122 + #129**: tarefas pequenas da C (INT) |
+| Fila | revisão visual do #101 e do #102 → merge → sync C 4 → #14 · #134 (fluxos do Plano, depois do merge do #102) · #135 CCP-PLAN-1 · #136 · #128 (P3 do motor, depois do #117) · Figma: tokens claros que falham ("5 km", "9 s abaixo", "· Z4") → Founder Decision |
+| Simuladores | C-2 (#101), C-3 (#102), INT (#122/#129), B-HealthKit (testes unitários), C-SwiftUI livre, **RepMile-Fundador só do fundador** |
 
 ## Branches e worktrees
 
