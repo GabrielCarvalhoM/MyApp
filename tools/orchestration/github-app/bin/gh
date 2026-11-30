@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // `gh` as the agents' GitHub App (#29). Put this directory first on PATH in a session that opted in (REPMILE_AGENT_IDENTITY=app):
-// every `gh` call gets an installation token in GH_TOKEN (environment only), except Projects v2 calls, which keep the current
-// `gh` login (GitHub gives apps no access to user-owned projects). Without the flag it is a transparent pass-through.
-import { spawnSync } from 'node:child_process';
+// every `gh` call gets the app's installation token in GH_TOKEN (environment only), whatever its arguments say. Board operations
+// go through tools/orchestration/board.mjs, which asks for the board credential explicitly; this shim never does.
+// Without the flag it is a transparent pass-through.
+import { spawn } from 'node:child_process';
 import { accessSync, constants, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,5 +17,12 @@ if (!real) { console.error('gh (app): o gh real não está no PATH'); process.ex
 const args = process.argv.slice(2);
 let env;
 try { env = agentEnv('gh', args, process.env); } catch (e) { console.error(`gh (app): ${e.message}`); process.exit(2); }
-const r = spawnSync(real, args, { stdio: 'inherit', env: env ?? process.env });
-process.exit(r.status ?? 1);
+// Signals sent to the shim are forwarded to gh; a gh killed by a signal ends the shim with the same signal.
+const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGQUIT'];
+const child = spawn(real, args, { stdio: 'inherit', env: env ?? process.env });
+for (const s of SIGNALS) process.on(s, () => child.kill(s));
+child.on('error', (e) => { console.error(`gh (app): ${e.message}`); process.exit(127); });
+child.on('exit', (code, signal) => {
+  if (signal) { for (const s of SIGNALS) process.removeAllListeners(s); process.kill(process.pid, signal); return; }
+  process.exit(code ?? 1);
+});

@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { run, repoRoot, MissingDependency } from './lib/sh.mjs';
-import { labelsFor, loadConfig, findProject, loadFields, listItems, setFieldValue, FIELDS, FLAG_FIELDS, validateValue } from './lib/board.mjs';
+import { labelsFor, loadConfig, findProject, loadFields, listItems, projectCli, setFieldValue, FIELDS, FLAG_FIELDS, validateValue } from './lib/board.mjs';
 import { parseBacklog, renderBody } from './lib/backlog-parse.mjs';
 
 const { values } = parseArgs({ options: { apply: { type: 'boolean', default: false }, file: { type: 'string' }, 'no-board': { type: 'boolean', default: false } } });
@@ -81,7 +81,7 @@ function main() {
     if (!todo.length) continue;
     say(`quadro: #${iss.number} ${it.key} ← ${todo.map(([f, v]) => `${f}=${v}`).join(' · ')}`);
     if (!APPLY) continue;
-    if (!item) item = { itemId: JSON.parse(gh(['project', 'item-add', String(p.number), '--owner', cfg.owner, '--url', iss.url, '--format', 'json'])).id, values: {} };
+    if (!item) item = { itemId: JSON.parse(projectCli(['item-add', String(p.number), '--owner', cfg.owner, '--url', iss.url, '--format', 'json'], { cwd }).out).id, values: {} };
     for (const [f, v] of todo) setFieldValue({ projectId: p.id, itemId: item.itemId, field: fields[f], def: { ...FIELDS[f], name: f }, value: v }, cwd);
   }
 }

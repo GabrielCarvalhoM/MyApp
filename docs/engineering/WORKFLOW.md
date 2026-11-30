@@ -163,10 +163,11 @@ de contrato esportivo congelado, redução de segurança nem ação destrutiva e
   proposta sem informação nova.
 - **Dúvida:** responder na própria issue.
 
-**Identidade dos agentes (#29, opção B, GitHub App):** comentário de agente é o do bot do app (`repmile-agents[bot]`, tipo `Bot`,
-`tools/orchestration/github-app/app.json`) ou, no histórico e na transição, o da conta do fundador **com** `<!-- repmile:agent -->`.
-Um comentário de `Bot` nunca é decisão, com ou sem palavra-chave; o marcador em qualquer outra conta não abre nem registra nada.
-Até a troca (`docs/engineering/GITHUB_APP_SETUP.md` §6), os agentes ainda usam a conta do fundador: todo comentário de agente leva o
+**Identidade dos agentes (#29, opção B, GitHub App):** comentário de agente é o do bot do app (`repmile-agents[bot]`, tipo `Bot`, id
+fixado em `tools/orchestration/github-app/app.json`) ou, antes do corte (`agentMarkerCutover`), o da conta do fundador **com**
+`<!-- repmile:agent -->`. Um comentário de `Bot` nunca é decisão, com ou sem palavra-chave; o marcador em qualquer outra conta, ou
+depois do corte, não abre nem registra nada. Comentário do fundador editado só conta se todo o histórico de edição for dele; publicado
+"via app" é marcado para confirmação. Até a troca (`docs/engineering/GITHUB_APP_SETUP.md` §8), os agentes ainda usam a conta do fundador: todo comentário de agente leva o
 marcador (`decisions.mjs comment`, `board.mjs evidence` e os registros já o põem), agentes nunca comentam numa issue em Founder Decision
 por outro caminho nem começam comentário com APROVADO/AJUSTAR/REJEITADO/DÚVIDA. Depois da troca o marcador continua, por
 compatibilidade. Pausa: a fila fica no GitHub e pode

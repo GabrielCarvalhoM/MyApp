@@ -17,14 +17,18 @@
 //   of its 60-minute life remain. It is never printed, logged, put in argv or in a URL.
 // - The token is requested for this repository only, with the manifest's permissions; a token granted anything beyond them
 //   (administration, workflows, organization…) is refused and never cached.
-// - Board calls (Projects v2) stay on the current `gh` login: GitHub has no installation-token access to user-owned projects
-//   (only organization projects), so they keep today's credentials until the Founder decides the board option (#29 report).
+// - Board calls (Projects v2) run with the board credential only by explicit caller intent (run(..., { identity: 'board' }) from
+//   lib/board.mjs) and only for the allow-listed operations of lib/board-docs.mjs; anything else is refused, never re-routed.
+//   GitHub gives installation tokens no access to user-owned projects, so the board credential is chosen by the Founder
+//   (app.json `boardCredential`: "pat" = a classic PAT with only the `project` scope, in the Keychain; "app" = the board moved to an
+//   organization). Unset: board calls are refused in app mode. There is no fallback to the Founder's `gh` login.
 import { createPrivateKey, sign } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { boardOperationError } from './board-docs.mjs';
 
 export const MODE_ENV = 'REPMILE_AGENT_IDENTITY';
 export const KEY_PATH_ENV = 'REPMILE_GH_APP_KEY_PATH';
@@ -41,8 +45,8 @@ export const appMode = (env = process.env) => env[MODE_ENV] === 'app';
 export function loadAppConfig(env = process.env, path = APP_CONFIG_PATH) {
   const c = JSON.parse(readFileSync(path, 'utf8'));
   const pick = (k, e) => env[e] || c[k] || null;
-  const slug = pick('slug', 'REPMILE_GH_APP_SLUG');
-  return { ...c, slug, botLogin: slug ? `${slug}[bot]` : null, appId: pick('appId', 'REPMILE_GH_APP_ID'),
+  // The identity (slug, bot) comes from the file only; the environment may point token minting at an installation, nothing more.
+  return { ...c, botLogin: c.slug ? `${c.slug}[bot]` : null, appId: pick('appId', 'REPMILE_GH_APP_ID'),
     clientId: pick('clientId', 'REPMILE_GH_APP_CLIENT_ID'), installationId: pick('installationId', 'REPMILE_GH_APP_INSTALLATION_ID') };
 }
 
@@ -168,10 +172,20 @@ export function getTokenSync(env = process.env) {
   return hit.token;
 }
 
-// ---- routing -------------------------------------------------------------------------------------------------------
-// Projects v2 calls: `gh project …` and GraphQL documents that touch a project.
-export const isBoardCall = (args = []) => args[0] === 'project' || (args[0] === 'api' && args[1] === 'graphql' && args.some((a) => /projectv2|projectitems/i.test(a)));
+// ---- board credential ------------------------------------------------------------------------------------------------
+export const BOARD_KEYCHAIN = { service: 'repmile-board-token', account: 'project-pat' };
 
+export function boardToken({ cfg = loadAppConfig(), env = process.env, platform = process.platform, appToken = () => getTokenSync(env),
+  security = (args) => spawnSync('/usr/bin/security', args, { encoding: 'utf8' }) } = {}) {
+  if (cfg.boardCredential === 'app') return appToken();
+  if (cfg.boardCredential !== 'pat') throw new Error('quadro sem credencial no modo app: o fundador escolhe a opção (GITHUB_APP_SETUP.md §0) e `boardCredential` em app.json; nunca o login do gh');
+  if (platform !== 'darwin') throw new Error('o PAT do quadro fica no Keychain do macOS');
+  const r = security(['find-generic-password', '-s', BOARD_KEYCHAIN.service, '-a', BOARD_KEYCHAIN.account, '-w']);
+  if (r.error || r.status !== 0 || !r.stdout.trim()) throw new Error(`PAT do quadro não encontrado no Keychain (serviço ${BOARD_KEYCHAIN.service})`);
+  return r.stdout.trim();
+}
+
+// ---- routing -------------------------------------------------------------------------------------------------------
 const withoutTokens = (env) => Object.fromEntries(Object.entries(env).filter(([k]) => !TOKEN_ENVS.includes(k)));
 
 // Non-secret git configuration for the app identity: only this helper answers for github.com (the empty value resets the helper
@@ -191,11 +205,18 @@ export function gitIdentityEnv(cfg = loadAppConfig(), env = process.env) {
   return out;
 }
 
-// The environment a `gh` / `git` child gets. undefined = inherit (today's behaviour). `token` is injectable for tests.
-export function agentEnv(cmd, args, env = process.env, { token = () => getTokenSync(env), cfg } = {}) {
+// The environment a `gh` / `git` child gets. undefined = inherit (today's behaviour). The board credential is used only when the
+// caller says so (identity 'board') AND the operation is allow-listed; argv contents never select a credential.
+export function agentEnv(cmd, args, env = process.env, { identity, input, token = () => getTokenSync(env), board, cfg } = {}) {
   if (!appMode(env)) return undefined;
   const name = cmd.split('/').pop();
-  if (name === 'gh') return isBoardCall(args) ? withoutTokens(env) : { ...env, GH_TOKEN: token() };
+  if (name === 'gh') {
+    if (identity !== 'board') return { ...withoutTokens(env), GH_TOKEN: token() };
+    const err = boardOperationError(args, input);
+    if (err) throw new Error(`recusado com a credencial do quadro: ${err}`);
+    return { ...withoutTokens(env), GH_TOKEN: (board ?? (() => boardToken({ cfg: cfg ?? loadAppConfig(env), env })))() };
+  }
+  if (identity === 'board') throw new Error(`a credencial do quadro só serve ao gh, não a ${name}`);
   if (name === 'git') return { ...env, ...gitIdentityEnv(cfg ?? loadAppConfig(env), env) };
   return undefined;
 }
@@ -220,7 +241,8 @@ async function main(argv) {
     return 0;
   }
   if (cmd === 'git-credential') {
-    if (rest[0] !== 'get') return 0; // store/erase: nothing is persisted by git
+    if (rest[0] === 'erase') { clearCache(); return 0; } // git rejected the token: mint a fresh one next time
+    if (rest[0] !== 'get') return 0; // store: nothing is persisted by git
     const input = Object.fromEntries(readFileSync(0, 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
     if (input.protocol !== 'https' || input.host !== 'github.com') return 0;
     const t = await getToken();

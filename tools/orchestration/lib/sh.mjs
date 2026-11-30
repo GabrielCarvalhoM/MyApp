@@ -4,8 +4,9 @@
 import { spawnSync } from 'node:child_process';
 import { agentEnv } from './app-token.mjs';
 
-export function run(cmd, args, { cwd, allowFail = false, input } = {}) {
-  const env = agentEnv(cmd, args);
+// identity: 'board' marks an allow-listed Projects v2 call (lib/board.mjs only); without the app flag it changes nothing.
+export function run(cmd, args, { cwd, allowFail = false, input, identity } = {}) {
+  const env = agentEnv(cmd, args, process.env, { identity, input });
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024, ...(env ? { env } : {}) });
   if (r.error) {
     if (r.error.code === 'ENOENT') throw new MissingDependency(cmd);

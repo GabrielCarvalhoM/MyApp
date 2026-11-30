@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Founder-run helper for the agents' GitHub App (#29). docs/engineering/GITHUB_APP_SETUP.md. Agents never run it.
 //
-//   register.mjs create   GitHub App Manifest flow on http://localhost: the Founder confirms on github.com, the private key goes
+//   register.mjs create   GitHub App Manifest flow on http://127.0.0.1: the Founder confirms on github.com, the private key goes
 //                         straight into the macOS Keychain (never to disk, stdout or a log); app id / client id go to app.json.
 //   register.mjs finish   after installing the app: fills installationId and botUserId in app.json and checks the installation
 //                         (this repository only, permissions no wider than the manifest).
@@ -12,7 +12,7 @@ import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { APP_CONFIG_PATH, MANIFEST_PATH, allowedPermissions, appJwt, loadAppConfig, permissionViolations, readPrivateKey, getToken } from '../lib/app-token.mjs';
+import { APP_CONFIG_PATH, MANIFEST_PATH, allowedPermissions, appJwt, decodeKey, loadAppConfig, mintToken, permissionViolations, readPrivateKey } from '../lib/app-token.mjs';
 
 const API = 'https://api.github.com';
 const HEADERS = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'repmile-orchestration' };
@@ -28,16 +28,23 @@ function storeKey(pem, cfg) {
   const r = spawnSync('/usr/bin/security', ['-i'], { encoding: 'utf8',
     input: `add-generic-password -U -s ${cfg.keychainService} -a ${cfg.keychainAccount} -l repmile-github-app-key -T /usr/bin/security -w ${b64}\n` });
   if (r.status !== 0 || /error/i.test(r.stderr ?? '')) throw new Error('não consegui gravar a chave no Keychain');
+  // Read it back: the stored item must decode to the very key GitHub returned.
+  const back = readPrivateKey({ env: {}, cfg });
+  const want = decodeKey(pem);
+  if (back.export({ type: 'pkcs8', format: 'pem' }) !== want.export({ type: 'pkcs8', format: 'pem' })) throw new Error('a chave lida do Keychain difere da recebida');
 }
 
 async function create() {
   const cfg = loadAppConfig({});
   const state = randomBytes(16).toString('hex');
+  // 127.0.0.1, never `localhost` (macOS may resolve it to ::1 first, where another local process could listen and take the code).
   const server = createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://localhost');
     const port = server.address().port;
+    const origin = `127.0.0.1:${port}`;
+    if (req.headers.host !== origin) { res.writeHead(421); return res.end(); }
+    const url = new URL(req.url, `http://${origin}`);
     if (url.pathname === '/') {
-      const manifest = { ...JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')), redirect_url: `http://localhost:${port}/callback` };
+      const manifest = { ...JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')), redirect_url: `http://${origin}/callback` };
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(`<!doctype html><meta charset="utf-8"><title>RepMile agents</title>
 <form action="https://github.com/settings/apps/new?state=${state}" method="post">
@@ -69,27 +76,30 @@ async function create() {
       server.close(); process.exitCode = 1;
     }
   });
-  server.listen(0, '127.0.0.1', () => console.log(`abra no navegador: http://localhost:${server.address().port}/  (válido por 1 hora)`));
+  server.listen(0, '127.0.0.1', () => console.log(`abra no navegador: http://127.0.0.1:${server.address().port}/  (válido por 1 hora)`));
 }
 
+// Every check first; app.json is written last, only when all pass.
 async function finish() {
   const cfg = loadAppConfig({});
   if (!cfg.appId) throw new Error('rode `register.mjs create` primeiro (appId vazio em app.json)');
+  const allowed = allowedPermissions();
   const jwt = appJwt({ iss: cfg.clientId || cfg.appId, key: readPrivateKey({ cfg }) });
   const list = await (await fetch(`${API}/app/installations`, { headers: { ...HEADERS, Authorization: `Bearer ${jwt}` } })).json();
   const inst = Array.isArray(list) ? list.filter((i) => i.account?.login === 'GabrielCarvalhoM') : [];
-  if (inst.length !== 1) throw new Error(`esperava 1 instalação na conta GabrielCarvalhoM, achei ${inst.length}`);
+  if (!Array.isArray(list) || list.length !== 1 || inst.length !== 1) throw new Error(`esperava exatamente 1 instalação, na conta GabrielCarvalhoM; achei ${Array.isArray(list) ? list.length : 0}`);
   const i = inst[0];
   if (i.repository_selection !== 'selected') throw new Error('a instalação tem acesso a todos os repositórios; mude para "Only select repositories" → MyApp');
-  const extra = permissionViolations(i.permissions, allowedPermissions());
+  const extra = permissionViolations(i.permissions, allowed);
   if (extra.length) throw new Error(`a instalação tem permissões além do manifest: ${extra.join(', ')}`);
+  if ((i.events ?? []).length) throw new Error(`a instalação assina eventos (${i.events.join(', ')}); o app não usa webhooks`);
   const bot = await (await fetch(`${API}/users/${encodeURIComponent(`${cfg.slug}[bot]`)}`, { headers: HEADERS })).json();
-  if (bot.type !== 'Bot' || !bot.id) throw new Error(`usuário ${cfg.slug}[bot] não encontrado`);
-  saveConfig({ installationId: i.id, botUserId: bot.id });
-  const t = await getToken({ cfg: { ...cfg, installationId: String(i.id) } });
+  if (bot.type !== 'Bot' || !bot.id || bot.login !== `${cfg.slug}[bot]`) throw new Error(`usuário ${cfg.slug}[bot] não encontrado`);
+  const t = await mintToken({ cfg: { ...cfg, installationId: String(i.id) }, allowed });
   const repos = await (await fetch(`${API}/installation/repositories`, { headers: { ...HEADERS, Authorization: `Bearer ${t.token}` } })).json();
   const names = (repos.repositories ?? []).map((r) => r.full_name);
-  if (names.length !== 1 || names[0] !== `GabrielCarvalhoM/${cfg.repository}`) throw new Error(`a instalação vê ${names.join(', ') || 'nenhum repositório'}; deve ver só GabrielCarvalhoM/${cfg.repository}`);
+  if (repos.total_count !== 1 || names.length !== 1 || names[0] !== `GabrielCarvalhoM/${cfg.repository}`) throw new Error(`a instalação vê ${names.join(', ') || 'nenhum repositório'}; deve ver só GabrielCarvalhoM/${cfg.repository}`);
+  saveConfig({ installationId: i.id, botUserId: bot.id });
   console.log(`instalação ${i.id} ok · bot ${cfg.slug}[bot] (id ${bot.id}) · repositório ${names[0]} · permissões ${Object.entries(i.permissions).map(([k, v]) => `${k}:${v}`).join(', ')}`);
 }
 

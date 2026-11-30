@@ -7,9 +7,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  MANIFEST_PATH, agentEnv, allowedPermissions, appJwt, cacheFile, clearCache, decodeKey, gitIdentityEnv, isBoardCall, loadAppConfig,
+  BOARD_KEYCHAIN, MANIFEST_PATH, agentEnv, allowedPermissions, appJwt, boardToken, cacheFile, clearCache, decodeKey, gitIdentityEnv, loadAppConfig,
   mintToken, permissionViolations, readCache, readPrivateKey, writeCache,
 } from '../lib/app-token.mjs';
+import { BOARD_DOCUMENTS, ITEMS_QUERY, UPDATE_FIELD_OPTIONS, boardOperationError } from '../lib/board-docs.mjs';
 import { run } from '../lib/sh.mjs';
 
 const TOOL = fileURLToPath(new URL('../lib/app-token.mjs', import.meta.url));
@@ -114,18 +115,18 @@ test('token cache: 0600 file in a 0700 directory; reused only with more than 10 
   assert.throws(() => readCache({ file, installationId: '456', now }), /inseguro/);
 });
 
-test('routing: off by default; gh gets GH_TOKEN in the environment; board calls keep the current login; git gets the app helper', () => {
+test('routing: off by default; every gh call gets the app token, whatever argv says; git gets the app helper', () => {
   assert.equal(agentEnv('gh', ['issue', 'list'], {}), undefined);
+  assert.equal(agentEnv('gh', ['project', 'list'], {}, { identity: 'board' }), undefined); // no flag: today's login, board or not
   assert.equal(agentEnv('git', ['push'], { PATH: '/bin' }), undefined);
-  const env = { REPMILE_AGENT_IDENTITY: 'app', PATH: '/bin', GH_TOKEN: 'founder-token' };
+  const env = { REPMILE_AGENT_IDENTITY: 'app', PATH: '/bin', GH_TOKEN: 'founder-token', GITHUB_TOKEN: 'x' };
   const token = () => FAKE;
-  assert.equal(agentEnv('gh', ['pr', 'create', '--fill'], env, { token }).GH_TOKEN, FAKE);
-  assert.equal(agentEnv('/opt/homebrew/bin/gh', ['api', 'repos/x/issues/1/comments'], env, { token }).GH_TOKEN, FAKE);
+  const board = () => assert.fail('the board credential needs explicit board intent');
+  assert.equal(agentEnv('gh', ['pr', 'create', '--fill'], env, { token, board }).GH_TOKEN, FAKE);
+  assert.equal(agentEnv('/opt/homebrew/bin/gh', ['api', 'repos/x/issues/1/comments'], env, { token, board }).GITHUB_TOKEN, undefined);
+  // P1-1: argv that mentions projects never selects the board credential.
   for (const args of [['project', 'item-edit', '--id', 'x'], ['api', 'graphql', '-f', 'query=query{user(login:"a"){projectV2(number:1){id}}}']]) {
-    assert.equal(isBoardCall(args), true);
-    const e = agentEnv('gh', args, env, { token: () => assert.fail('board calls must not mint a token') });
-    assert.equal(e.GH_TOKEN, undefined);
-    assert.equal(e.PATH, '/bin');
+    assert.equal(agentEnv('gh', args, env, { token, board }).GH_TOKEN, FAKE);
   }
   const g = agentEnv('git', ['push', 'origin', 'x'], env, { cfg: { ...cfg, botUserId: null } });
   assert.equal(g.GIT_CONFIG_KEY_0, 'credential.https://github.com.helper');
@@ -133,10 +134,52 @@ test('routing: off by default; gh gets GH_TOKEN in the environment; board calls 
   assert.match(g.GIT_CONFIG_VALUE_1, /app-token\.mjs" git-credential$/);
   assert.equal(g.GIT_AUTHOR_NAME, undefined); // no bot id yet: commit identity unchanged
   assert.equal(agentEnv('node', ['x'], env), undefined);
+  assert.throws(() => agentEnv('git', ['push'], env, { identity: 'board' }), /só serve ao gh/);
   const a = gitIdentityEnv({ ...cfg, botUserId: 900001 }, { GIT_CONFIG_COUNT: '2' });
   assert.equal(a.GIT_CONFIG_COUNT, '6');
   assert.equal(a.GIT_CONFIG_KEY_2, 'credential.https://github.com.helper');
   assert.equal(a.GIT_AUTHOR_EMAIL, '900001+repmile-agents[bot]@users.noreply.github.com');
+});
+
+test('P1-1: the board credential only with explicit intent AND an allow-listed operation; anything else is refused, never re-routed', () => {
+  const env = { REPMILE_AGENT_IDENTITY: 'app', PATH: '/bin', GH_TOKEN: 'founder-token' };
+  const PAT = 'ghp_FAKEboardPAT000000000000000000000000';
+  const o = { identity: 'board', token: () => assert.fail('board calls never use the app token here'), board: () => PAT };
+  const body = (query, variables = {}) => JSON.stringify({ query, variables });
+  assert.equal(agentEnv('gh', ['project', 'item-edit', '--id', 'x'], env, o).GH_TOKEN, PAT);
+  assert.equal(agentEnv('gh', ['api', 'graphql', '--input', '-'], env, { ...o, input: body(ITEMS_QUERY, { owner: 'a', number: 1 }) }).GH_TOKEN, PAT);
+  const refused = [
+    [['project', 'delete', '1'], undefined],
+    [['api', 'graphql', '-f', `query=${ITEMS_QUERY}`], undefined], // documents travel whole on stdin only
+    // A mutation that mentions projectV2 (comment, alias, field) is not an allow-listed document.
+    [['api', 'graphql', '--input', '-'], body('mutation{addLabelsToLabelable(input:{labelableId:"I",labelIds:["L"]}){clientMutationId}} # projectV2')],
+    [['api', 'graphql', '--input', '-'], body(`${UPDATE_FIELD_OPTIONS} mutation x{addComment(input:{subjectId:"I",body:"APROVADO"}){clientMutationId}}`)],
+    [['api', 'graphql', '--input', '-'], JSON.stringify({ query: ITEMS_QUERY, variables: {}, operationName: 'x' })],
+    [['api', 'graphql', '--input', '-'], 'not json'],
+    [['issue', 'edit', '1', '--add-label', 'governance:approved'], undefined],
+    [['api', 'repos/x/y/issues/1/labels', '-f', 'labels[]=governance:approved'], undefined],
+  ];
+  for (const [args, input] of refused) {
+    assert.ok(boardOperationError(args, input), args.join(' '));
+    assert.throws(() => agentEnv('gh', args, env, { ...o, input }), /recusado com a credencial do quadro/, args.join(' '));
+  }
+  assert.ok(BOARD_DOCUMENTS.size >= 8);
+  for (const d of BOARD_DOCUMENTS) assert.doesNotMatch(d, /addLabels|addComment|removeLabels|updateIssue|addPullRequestReview|merge/i);
+});
+
+test('P1-1: board credential — unset means refused (no fallback to the gh login); "pat" reads only the Keychain item', () => {
+  assert.throws(() => boardToken({ cfg: { ...cfg, boardCredential: null } }), /nunca o login do gh/);
+  let asked;
+  assert.equal(boardToken({ cfg: { ...cfg, boardCredential: 'pat' }, platform: 'darwin', security: (a) => { asked = a; return { status: 0, stdout: 'ghp_x\n' }; } }), 'ghp_x');
+  assert.deepEqual(asked, ['find-generic-password', '-s', BOARD_KEYCHAIN.service, '-a', BOARD_KEYCHAIN.account, '-w']);
+  assert.throws(() => boardToken({ cfg: { ...cfg, boardCredential: 'pat' }, platform: 'darwin', security: () => ({ status: 44, stdout: '' }) }), /Keychain/);
+  assert.equal(boardToken({ cfg: { ...cfg, boardCredential: 'app' }, appToken: () => FAKE }), FAKE);
+  const env = { REPMILE_AGENT_IDENTITY: 'app', PATH: '/bin' };
+  assert.throws(() => agentEnv('gh', ['project', 'list'], env, { identity: 'board', cfg: { ...cfg, boardCredential: null } }), /nunca o login do gh/);
+});
+
+test('the agent identity is read from app.json only (no environment override of slug or bot)', () => {
+  assert.equal(loadAppConfig({ REPMILE_GH_APP_SLUG: 'evil' }).botLogin, 'repmile-agents[bot]');
 });
 
 test('sh.mjs: git under the flag sees only the app credential helper; without it, today\'s configuration', () => {
@@ -165,6 +208,15 @@ test('CLI: shell-env exports no secret; git-credential answers only github.com o
   assert.equal(cli(['git-credential', 'store'], { input: 'protocol=https\nhost=github.com\n\n' }).stdout, '');
 });
 
+test('CLI: git-credential erase drops the cached token (git rejected it)', () => {
+  const dir = tmp();
+  const env = { TMPDIR: dir, REPMILE_GH_APP_INSTALLATION_ID: '456' };
+  writeCache({ token: FAKE, expiresAt: Date.now() + 60 * 60_000, installationId: '456' }, cacheFile(env));
+  clearCache('/nonexistent');
+  assert.equal(cli(['git-credential', 'erase'], { env, input: 'protocol=https\nhost=github.com\n\n' }).status, 0);
+  assert.equal(readCache({ file: cacheFile(env), installationId: '456' }), null);
+});
+
 test('CLI: git-credential and the gh shim use the cached token; the token reaches the child only through the environment', () => {
   const dir = tmp();
   const env = { TMPDIR: dir, REPMILE_GH_APP_INSTALLATION_ID: '456' };
@@ -183,6 +235,12 @@ test('CLI: git-credential and the gh shim use the cached token; the token reache
   const on = shim(['issue', 'list'], { REPMILE_AGENT_IDENTITY: 'app' });
   assert.match(on.stdout, new RegExp(`token=${FAKE}`));
   assert.doesNotMatch(on.stdout.split('\n')[0], /ghs_/); // never in argv
-  const board = shim(['project', 'list', '--owner', 'x'], { REPMILE_AGENT_IDENTITY: 'app', GH_TOKEN: 'leaked' });
-  assert.match(board.stdout, /token=none/);
+  // The shim never picks the board credential: a project call gets the app token too (and fails on a user board by design).
+  const board = shim(['project', 'list', '--owner', 'x'], { REPMILE_AGENT_IDENTITY: 'app', GH_TOKEN: 'founder-token' });
+  assert.match(board.stdout, new RegExp(`token=${FAKE}`));
+  // Exit codes and signals pass through.
+  writeFileSync(join(fake, 'gh'), '#!/bin/sh\nexit 3\n', { mode: 0o755 });
+  assert.equal(shim(['x']).status, 3);
+  writeFileSync(join(fake, 'gh'), '#!/bin/sh\nkill -TERM $$\n', { mode: 0o755 });
+  assert.equal(shim(['x']).signal, 'SIGTERM');
 });

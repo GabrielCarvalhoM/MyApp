@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { run } from './sh.mjs';
+import { BOARD_DOCUMENTS, ITEMS_QUERY } from './board-docs.mjs';
 
 export const CONFIG_PATH = fileURLToPath(new URL('../board.json', import.meta.url));
 export const loadConfig = () => JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
@@ -86,6 +87,7 @@ export function validateValue(field, value) {
 }
 
 // ---- GitHub API ------------------------------------------------------------------------------------------------
+// Repository reads and writes (issues, labels): the default identity (the app, when REPMILE_AGENT_IDENTITY=app).
 export function graphql(query, vars = {}, cwd) {
   const args = ['api', 'graphql', '-f', `query=${query}`];
   for (const [k, v] of Object.entries(vars)) args.push(typeof v === 'number' ? '-F' : '-f', `${k}=${v}`);
@@ -94,25 +96,27 @@ export function graphql(query, vars = {}, cwd) {
   return r.data;
 }
 
+// Projects v2 operations: explicit board intent, only allow-listed documents (lib/board-docs.mjs), sent whole on stdin.
+export function boardGraphql(query, vars = {}, cwd) {
+  if (!BOARD_DOCUMENTS.has(query)) throw new Error('documento GraphQL fora da lista do quadro (lib/board-docs.mjs)');
+  const r = JSON.parse(run('gh', ['api', 'graphql', '--input', '-'], { cwd, input: JSON.stringify({ query, variables: vars }), identity: 'board' }).out);
+  if (r.errors) throw new Error(r.errors.map((e) => e.message).join('; '));
+  return r.data;
+}
+
+export const projectCli = (args, { cwd, allowFail } = {}) => run('gh', ['project', ...args], { cwd, allowFail, identity: 'board' });
+
 export function findProject(cfg, cwd) {
-  const list = JSON.parse(run('gh', ['project', 'list', '--owner', cfg.owner, '--format', 'json', '--limit', '100'], { cwd }).out);
+  const list = JSON.parse(projectCli(['list', '--owner', cfg.owner, '--format', 'json', '--limit', '100'], { cwd }).out);
   return list.projects.find((p) => (cfg.number ? p.number === cfg.number : p.title === cfg.title)) ?? null;
 }
 
 export function loadFields(cfg, number, cwd) {
-  const r = JSON.parse(run('gh', ['project', 'field-list', String(number), '--owner', cfg.owner, '--format', 'json', '--limit', '100'], { cwd }).out);
+  const r = JSON.parse(projectCli(['field-list', String(number), '--owner', cfg.owner, '--format', 'json', '--limit', '100'], { cwd }).out);
   const fields = {};
   for (const f of r.fields) fields[f.name] = { id: f.id, type: f.type, options: Object.fromEntries((f.options ?? []).map((o) => [o.name, o.id])) };
   return fields;
 }
-
-const ITEMS_QUERY = `query($owner:String!,$number:Int!,$after:String){user(login:$owner){projectV2(number:$number){id items(first:100,after:$after){
-  pageInfo{hasNextPage endCursor} nodes{id content{__typename ... on Issue{number title url state labels(first:30){nodes{name}}}
-  ... on PullRequest{number title url state} ... on DraftIssue{title}}
-  fieldValues(first:30){nodes{__typename
-    ... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}}
-    ... on ProjectV2ItemFieldTextValue{text field{... on ProjectV2FieldCommon{name}}}
-    ... on ProjectV2ItemFieldDateValue{date field{... on ProjectV2FieldCommon{name}}}}}}}}}}`;
 
 export function listItems(cfg, number, cwd) {
   const items = [];
@@ -120,7 +124,7 @@ export function listItems(cfg, number, cwd) {
   do {
     const vars = { owner: cfg.owner, number };
     if (after) vars.after = after;
-    const p = graphql(ITEMS_QUERY, vars, cwd).user.projectV2;
+    const p = boardGraphql(ITEMS_QUERY, vars, cwd).user.projectV2;
     for (const n of p.items.nodes) {
       const values = {};
       for (const v of n.fieldValues.nodes) if (v.field?.name) values[v.field.name] = v.name ?? v.text ?? v.date;
@@ -133,14 +137,14 @@ export function listItems(cfg, number, cwd) {
 }
 
 export function setFieldValue({ projectId, itemId, field, def, value }, cwd) {
-  const args = ['project', 'item-edit', '--id', itemId, '--project-id', projectId, '--field-id', field.id];
+  const args = ['item-edit', '--id', itemId, '--project-id', projectId, '--field-id', field.id];
   if (def.type === 'SINGLE_SELECT') {
     const opt = field.options[value];
     if (!opt) throw new Error(`a opção "${value}" não existe no quadro para ${def.name ?? 'o campo'}; rode board.mjs setup --apply`);
     args.push('--single-select-option-id', opt);
   } else if (def.type === 'DATE') args.push('--date', value);
   else args.push('--text', value);
-  run('gh', args, { cwd });
+  projectCli(args, { cwd });
 }
 
 // Saved views. The API sets name, layout, filter and visible fields; grouping, sorting and the roadmap's date fields are UI-only
