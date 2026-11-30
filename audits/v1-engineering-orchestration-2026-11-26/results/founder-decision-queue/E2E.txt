@@ -1,0 +1,14 @@
+Teste ponta a ponta da fila Founder Decision, issue #108 (teste; fechada como "not planned"). 2026-11-27.
+1. board.mjs add + decisions.mjs open: card em Founder Decision; link da exploração extraído do corpo (decisions.mjs list).
+2. Comentários "do fundador" simulados (mesma identidade, #29): "Interessante." → UNCLEAR; "AJUSTAR — … $(touch /tmp/repmile-pwned) `…`" → ADJUST.
+   /tmp/repmile-pwned não foi criado: o texto do comentário é dado, nunca executado.
+3. record --verdict APPROVED sobre o "Interessante." → recusado (sem APROVADO e sem --natural/--note).
+   record UNCLEAR e ADJUST → registrados (comentários com marcador de agente + marcador de processado); record repetido → recusado.
+4. "APROVADO — Opção A (teste)." → check detecta APPROVED.
+5. GitHub indisponível (GH_TOKEN inválido): exit 2, nada alterado.
+6. Retomada (processo novo): o mesmo estado é lido da própria issue; record APPROVED --status Backlog → card sai de Founder Decision;
+   check seguinte: 0 em Founder Decision, 0 com resposta nova; status.mjs: "0 aguardando o fundador".
+Limite conhecido: autoria. Os agentes usam a identidade do fundador (#29); o que separa um comentário de agente é o marcador
+<!-- repmile:agent -->, que decisions.mjs e board.mjs sempre põem, e a janela a partir do marcador de abertura. Um comentário de agente
+sem marcador, depois da abertura, seria indistinguível. A correção definitiva é o #29 (identidade própria para os agentes).
+Testes unitários: tools/orchestration/tests/decisions.test.mjs (7 casos), suíte de orquestração 43/43.

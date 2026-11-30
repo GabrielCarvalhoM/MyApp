@@ -28,3 +28,15 @@ no CoachingHost.
 **Escritos pelo executor, para revisão:** a nota do item 4 (a regra de 7 dias como política do plano, INTERIM #87) e a linha de 838:1700.
 **Não ligado no protótipo:** os destinos de "Revisar resposta", "Responder agora" e das duas ações da maratona estão nas notas de Dev
 Mode. **Fora deste escopo:** o padrão A6 no relato avulso, na força (41) e na correção (50), e o EN/ES.
+
+## Verificação independente (visual-ux-reviewer), 30/11: READY_WITH_CONDITIONS
+- Sem P0 nem P1, e nenhuma opção não aprovada vazou. A6, a maratona, os estados novos e as telas 07, 12, 25, 26 e 27 estão OK.
+- **P2 · tela 24, Calor/Subida (1652:2795):** o controle está desenhado como escolha única, mas a opção A aprovada permite Calor e Subida
+  juntos ("Normais" exclui os outros). **Corrigir** antes da implementação: chips de seleção múltipla com "Normais" exclusivo, mais um estado
+  com Calor e Subida marcados.
+- **As duas frases do executor foram conferidas no motor pelo orquestrador:**
+  - nota de 838:1642: `r6-program.mjs:171` diz "If you take part anyway, do not train for 7 days after it, and report those days as a
+    break". É verdadeira.
+  - 838:1700 "com repetições sobrando": o piso de repetições em reserva é ≥ 2 em toda prescrição (`r6-program.mjs:986`). É verdadeira.
+- **P3 para o SwiftUI:** área de toque de 44 pt em "Revisar resposta" e nas duas ações da maratona; a grafia "Repmile" × "RepMile" deve ser
+  conferida na página da marca; a repetição da frase em 1499:2937 e 1499:3095 é opcional.
