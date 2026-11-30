@@ -56,9 +56,11 @@ final class PlanCapturesUITests: XCTestCase {
 
         app = launch("week-done")
         app.buttons["tab-plan"].tap()
-        let row = reach(app, "plan-session-w0-run-d3"); shot(app, "30 592-109 nao feita")
-        row.tap()
-        _ = reach(app, "session-missed", timeout: 5); shot(app, "31 645-807 nao feito")
+        _ = reach(app, "plan-session-w0-run-d3"); shot(app, "30 592-109 nao feita")
+        app.terminate()
+        // #98: the detail by route (at large text sizes the row can sit under the tab bar, where a tap would land on the bar).
+        app = launch("week-done", extra: ["-route", "session/w0-run-d3"])
+        _ = reach(app, "session-missed"); shot(app, "31 645-807 nao feito")
     }
 
     @MainActor

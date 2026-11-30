@@ -34,6 +34,7 @@ for c in "${CONFIGS[@]}"; do
     const fs=require("fs"),path=require("path"),[dir,out]=process.argv.slice(1);
     for (const t of JSON.parse(fs.readFileSync(path.join(dir,"manifest.json"),"utf8")))
       for (const a of t.attachments) {
+        if (!(a.suggestedHumanReadableName||"").startsWith("i102 ")) continue;   // only the named captures, never failure diagnostics
         const name=(a.suggestedHumanReadableName||a.exportedFileName).replace(/_\d+_[0-9A-F-]+(\.png)$/i,"$1").replace(/[:·\/]/g,"-").replace(/\s+/g," ").trim();
         fs.copyFileSync(path.join(dir,a.exportedFileName), path.join(out,name.endsWith(".png")?name:name+".png"));
       }' "$TMP/$c" "$OUTDIR/$c"
