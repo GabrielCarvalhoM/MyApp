@@ -1,10 +1,8 @@
-# Gates on 4a039c03 (code HEAD of #102 after the #131 visual review; the next commit adds only this evidence)
-guard: 771 caminhos alterados · 771 OK · 0 exigem aprovação · 0 proibidos · exit 0
-swift-size: 148 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline · exit 0
-copy: 700 keys x 3 languages; 198 key-locales pending translation (Copy/PENDING_TRANSLATION.txt); keys lost: origin/claude/v1-ios-swiftui (629) lost []; 5b9fccba (693) lost []. Regeneration leaves the strings unchanged.
-RepMileUI unit tests (unit-tests.txt): Executed 255 tests, with 0 failures (0 unexpected); new: MetricGrid columns, chart ticks.
-sim.sh all --sim RepMile-C-3 (app and runner uninstalled first): exit 0 · 97/97 passed · 0 failed · 0 skipped · sim-manifest-all.json
-  (ios/.build/sim-runs/20261130T180034Z); new UI test: testSessionMetricsAtTheLargestTextSizeAreOneColumnAndOnScreen (AccessibilityXXXL).
-Captures (captures/, captures.sh at 4a039c03 on a clean code tree): 20 screens × 8 configurations = 160 real simulator screenshots,
-including below the fold (Semana, Fases, session detail, Pausado and Retido with the declare buttons); every run 3/3 passed;
-603 × 1311; captures/SHA256SUMS. No fidelity judgement here.
+# WIP (pausa) · gates on a02e2ebd (merge of front C e6d45dfb into #102 with the re-review P3 fixes)
+guard: 1570 caminhos alterados · 1570 OK · 0 exigem aprovação · 0 proibidos · exit 0
+swift-size: 174 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline (warnings: RepMileShell 327, OnboardingViewModelTests 324)
+copy: 964 keys x 3 languages, union of #102 and #101, generator clean.
+RepMileUI unit tests: Executed 298 tests, with 0 failures (unit-tests.txt).
+sim.sh all --sim RepMile-C-3 (app and runner uninstalled first): exit 0 · 105/105 passed · 0 skipped · sim-manifest-all.json (20261130T195332Z).
+Captures at a02e2ebd: 7 configurations complete (23 screens each, 3/3 passed). NOT DONE: escuro-pt-BR-xxxl had 1 failed capture test
+(19 of 23 screenshots; cause not examined, the run was paused). SHA256SUMS covers the 180 files present. Rerun that configuration.
