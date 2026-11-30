@@ -31,6 +31,9 @@ final class OnboardingViewModel {
     private(set) var step: OnboardingStep
     var sheet: Sheet?
     var draft = OnboardingDraft()
+    /// Founder #120 items 5 and 6: a question opened from 29 or from an engine outcome returns to 29 when answered, never through the
+    /// rest of the onboarding (only a question the change newly opened is asked on the way).
+    private(set) var returnTo: OnboardingStep?
     /// Debug captures only (`-onboardingPhase buildingProgress`): the rows of 30 already done. Always nil in release.
     private(set) var debugBuildingShown: Int?
 
@@ -113,7 +116,20 @@ final class OnboardingViewModel {
     private func advance() {
         let f = flow
         guard let i = f.firstIndex(of: step), f.indices.contains(i + 1) else { return }
-        step = f[i + 1]; persist()
+        if let target = returnTo {
+            let open = f[(i + 1)...].first { !$0.isRespiro && !draft.answered($0) && $0 != target }
+            step = open ?? target
+            if open == nil { returnTo = nil }
+        } else {
+            step = f[i + 1]
+        }
+        persist()
+    }
+
+    /// #120 item 5: "Revisar resposta" on 29 opens the question behind the first hold (`holdStep`), then comes back to 29.
+    func reviewHold() {
+        guard phase == .form, step == .dataUse, let h = holds.first else { return }
+        returnTo = .dataUse; step = Self.holdStep(for: h, in: flow); persist()
     }
 
     func back() {
@@ -159,7 +175,10 @@ final class OnboardingViewModel {
         }
     }
     /// "Recomeçar": the unsent answers are erased from this iPhone.
-    func restart() { guard phase == .resume else { return }; store.erase(); draft = OnboardingDraft(); step = .opening; phase = .form }
+    func restart() {
+        guard phase == .resume else { return }
+        store.erase(); draft = OnboardingDraft(); step = .opening; returnTo = nil; phase = .form
+    }
     func persist() {
         guard phase == .form || phase == .building else { return }
         store.save(OnboardingSaved(draft: draft, step: step, profile: store.load()?.profile))
@@ -199,6 +218,7 @@ final class OnboardingViewModel {
         guard case .outcome(let o) = phase, o != .heldForSafety else { return }
         phase = .form
         step = Self.reviewStep(for: o, in: flow)
+        returnTo = step == .dataUse ? nil : .dataUse   // #120 item 6: "Responder agora" comes back to 29
         persist()
     }
 

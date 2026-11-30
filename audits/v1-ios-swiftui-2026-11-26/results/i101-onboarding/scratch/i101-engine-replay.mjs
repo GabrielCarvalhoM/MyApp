@@ -5,6 +5,7 @@
 // 2. The personas held by an open decision (Rafa and Marina: no plan length without a race, D03) are replayed ONLY to show what the held field
 //    changes: with `weeks` given as the engine's own default (12, an assumption marked here, never sent by the app) they are accepted.
 // 3. The safety and scope outcomes the onboarding maps (clinical sign, age outside 18–80, race under 7 days) and the D02 encodings.
+// 7. Founder #120 item 10 B: a "Teste" result is not sent (no anchor, never MANUAL); the request is accepted and nothing is calibrated.
 // 6. D22 (#113): the 06 per-aim lines against the strength the engine prescribes for each aim (Lucas, weeks 2, 4, 7).
 // 4. Copy checks the screens rely on: the week-1 strength of a never-trained athlete (25 Marina note), the full-gym preset.
 import fs from 'node:fs';
@@ -29,7 +30,7 @@ function build(d,{athleteId,today,start,weeksOverride=null}){
  else if(startRunning&&d.runStart==='stopped')recent=d.recentRunDaysChoice===0?{longestRunMinutes:0,runDaysPerWeek:0,runMinutesPerWeek:0,strengthDaysPerWeek:sd}:null;
  else recent={longestRunMinutes:d.longestRunMinutes,runDaysPerWeek:d.recentRunDays,runMinutesPerWeek:d.recentRunMinutes,strengthDaysPerWeek:sd};
  const KIND={officialRace:'RACE_RESULT',track:'TIME_TRIAL'},MEAS={officialRace:'OFFICIAL',track:'TRACK'};
- const anchors=d.hasResult?[{date:d.resultDay,distance:d.resultDistance,kind:KIND[d.resultMeasure],measurement:MEAS[d.resultMeasure],rpe:d.resultEffort,seconds:(['HALF_MARATHON','MARATHON'].includes(d.resultDistance)?d.resultHours*3600:0)+d.resultMinutes*60+d.resultSeconds,tolerated:d.resultTolerated}]:[];
+ const anchors=d.hasResult&&d.resultMeasure!=='test'?[{date:d.resultDay,distance:d.resultDistance,kind:KIND[d.resultMeasure],measurement:MEAS[d.resultMeasure],rpe:d.resultEffort,seconds:(['HALF_MARATHON','MARATHON'].includes(d.resultDistance)?d.resultHours*3600:0)+d.resultMinutes*60+d.resultSeconds,tolerated:d.resultTolerated}]:[];
  const race=d.runAim?.race;
  const run=race?{event:{date:d.raceDay,kind:race},kind:'RACE'}:{kind:{startRunning:'GENERAL',regularity:'REGULAR',performance:'PERFORMANCE'}[d.runAim?.noRace]};
  const weeks=race?planWeeks(start,d.raceDay):weeksOverride;
@@ -159,6 +160,16 @@ console.log('=== 6 D22: the 06 line of each strength aim against the engine (Luc
  console.log('  note for SSCTR: against Força the weekly total is equal and the extra sets go to smaller muscles (PUSH/PULL 6 vs 8)');
  check('Geral "o corpo todo": lower body, core and upper body every week',all('GENERAL',w=>['LOWER','CORE','UPPER'].every(r=>w.regions.has(r))));
  check('Manutenção "o suficiente para manter": HOLD mode and never more sets than Geral',all('MAINTAIN',w=>w.modes.has('HOLD')&&w.modes.size===1)&&i3.every(i=>M.MAINTAIN[i].total<=M.GENERAL[i].total));}
+
+console.log('=== 7 #120 item 10 B: Lucas with a "Teste" result');
+{const d={...lucas,resultMeasure:'test'};const a=build(d,{athleteId:'i101-teste',today:'2026-10-24',start:'2026-10-26'});
+ check('no anchor is sent, and no MANUAL measurement',a.athlete.performanceAnchors.length===0&&!JSON.stringify(a).includes('MANUAL'));
+ const {t,answer}=onboard('teste',intake(a,'2026-10-24',false),{asOf:'2026-10-24'});
+ check('accepted by the engine (the onboarding is not held)',answer.status==='PROPOSED',answer.status);
+ const off={...lucas,hasResult:false};const b=build(off,{athleteId:'i101-teste-none',today:'2026-10-24',start:'2026-10-26'});
+ const r2=onboard('teste-none',intake(b,'2026-10-24',false),{asOf:'2026-10-24'});
+ const strip=x=>JSON.stringify(x.t.doc().program.weeks.map(w=>w.sessions.filter(s=>s.sport==='RUN').map(s=>s.prescription)));
+ check('the plan is the same as with no result at all (nothing calibrated by the Teste)',strip({t})===strip(r2));}
 
 console.log(failures?`\n${failures} FAILED`:'\nall checks passed');
 process.exit(failures?1:0);

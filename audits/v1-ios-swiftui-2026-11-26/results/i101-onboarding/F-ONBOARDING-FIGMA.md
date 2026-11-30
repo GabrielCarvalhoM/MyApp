@@ -260,3 +260,19 @@ retidas até lá. **Ainda pendentes (fundador/CCP):** D01, D03 (sem prova), D04-
 | D14 B | `867:2288` | "O plano conta com barra e anilhas, rack, banco, halteres e máquinas." |
 | D18 conta B | `1491:8743` | sem serviço de conta (`OBBuild.accountAvailable = false`), 32 é a variante alpha local: "Continuar neste iPhone" → 33 |
 | D18 assinatura A | `1491:8865` | 33 build de teste: selo, "a definir", nenhuma oferta, nada comprado; "Continuar no teste, sem cobrança" ou × → 34. "Termos de uso" e "Privacidade" sem link (não há documento) |
+
+---
+
+## 10. Founder #120 (comentário 7230738460), aplicação em C
+
+A cópia aprovada vai primeiro ao Figma canônico (promoção em curso). Até os nós chegarem, as frases falsas seguem escondidas pelas chaves
+de §8 e nenhuma frase nova é escrita no app.
+
+| Item | Estado em C |
+|---|---|
+| 5 envio retido (29) | **Navegação pronta:** `reviewHold()` abre a pergunta da retenção (`holdStep`: D05 → 02, D03 → 03, D12 → 21b, D02 → 27) e, respondida, Continuar volta direto a 29 (`returnTo`); só uma pergunta que a mudança abriu é feita no caminho. Motivo e botão "Revisar resposta" na tela: aguardam o nó |
+| 6 resposta ausente (30 / `838:4011`) | **Navegação pronta:** a pergunta nomeada pelo motor abre direto e volta a 29 sem repetir o onboarding. "Responder agora" e a pergunta exata na tela: aguardam o nó |
+| 10 "Teste" | **B aplicado:** a medida "Teste" não retém mais o envio (D20 removida); o resultado não vai ao motor (sem âncora, nunca MANUAL) e fica no perfil local (`testResult`); a promessa de faixas de ritmo segue escondida. Replay §7: aceito, e o plano é o mesmo de quem não tem resultado |
+| 11 Calor / Subida | aguarda #121 (o contrato atual não tem condições) e o nó |
+| 12 empate em Equilíbrio | só quando o motor pedir; nenhuma mudança de contrato sem o orquestrador |
+| 1, 2, 3, 4, 7, 8, 9, 13 | cópia: aguardam os nós; as chaves de §8 seguem desligadas |

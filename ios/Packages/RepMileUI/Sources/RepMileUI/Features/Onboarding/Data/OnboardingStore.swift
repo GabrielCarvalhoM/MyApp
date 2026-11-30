@@ -24,11 +24,17 @@ struct OnboardingProfile: Codable, Equatable, Sendable {
     var goalMinutes: Int?
     var goalSeconds: Int?
     var resultConditions: ResultConditions?
+    /// #120 item 10 B: a "Teste" result is not sent (its method is unknown to the contract); it is kept here, used by nothing.
+    var testResult: LocalResult?
+    struct LocalResult: Codable, Equatable, Sendable { var distance: RaceDistance; var seconds: Int; var day: String }
 
     init(_ d: OnboardingDraft) {
         name = d.name.trimmingCharacters(in: .whitespacesAndNewlines); heightCm = d.heightCm; weightKg = d.weightKg
         runPlaces = RunPlace.allCases.filter(d.runPlaces.contains); runDevice = d.runDevice
         goalMinutes = d.goalMinutes; goalSeconds = d.goalSeconds; resultConditions = d.resultConditions
+        if d.hasResult == true, d.resultMeasure == .test, let r = d.resultDistance, let s = d.resultTotalSeconds, let day = d.resultDay {
+            testResult = LocalResult(distance: r, seconds: s, day: day)
+        }
     }
 }
 

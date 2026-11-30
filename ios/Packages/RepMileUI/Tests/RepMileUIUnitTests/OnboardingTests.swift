@@ -120,9 +120,18 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(d.holds, [.noRaceWeeks], "D03: no plan length without a race")
         d = Self.lucas(); d.toggleCare(.pregnancyOrPostpartum)
         XCTAssertEqual(d.holds, [.pregnancyCode], "D02: the item is shown, its encoding waits")
-        d = Self.lucas(); d.resultMeasure = .test
-        XCTAssertEqual(d.holds, [.testMeasure], "D20")
-        for h in [BuildHold.singleSport, .noRaceWeeks, .pregnancyCode, .testMeasure, .beginnerRecent] { XCTAssertFalse(h.rawValue.isEmpty) }
+        for h in BuildHold.allCases { XCTAssertFalse(h.rawValue.isEmpty) }
+    }
+
+    /// Founder #120 item 10 B: "Teste" no longer holds the onboarding; it sends no anchor (no MANUAL default) and is kept locally.
+    func testATestResultIsNotSentAndStaysLocal() throws {
+        var d = Self.lucas(); d.resultMeasure = .test
+        XCTAssertTrue(d.holds.isEmpty)
+        guard case .ready(let a) = d.build(athleteId: "a", today: "2026-10-24", startDate: "2026-10-26") else { return XCTFail("not built") }
+        XCTAssertEqual(a.athlete.performanceAnchors, [])
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(a), as: UTF8.self).contains("MANUAL"))
+        XCTAssertEqual(OnboardingProfile(d).testResult, .init(distance: .fiveK, seconds: 21 * 60 + 48, day: d.resultDay!))
+        XCTAssertNil(OnboardingProfile(Self.lucas()).testResult, "an official result is sent, not kept aside")
     }
 
     /// SSCTR 27/11 (D06, D12, D13).

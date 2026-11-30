@@ -14,8 +14,6 @@ enum BuildHold: String, CaseIterable, Sendable {
     /// One item, "Gestação atual ou parto nos últimos 12 meses": never encoded as PREGNANCY or POSTPARTUM, either would be a false record
     /// (Founder #110). Held until CCP-ONB-1 (#109) carries a combined or unspecified condition.
     case pregnancyCode = "D02"
-    /// 24 "Teste": no evidence kind and measurement decided.
-    case testMeasure = "D20"
 }
 
 enum IntakeBuild: Equatable, Sendable {
@@ -65,7 +63,6 @@ extension OnboardingDraft {
         if runs, runAim?.race == nil { h.append(.noRaceWeeks) }
         if runAim == .noRace(.startRunning), runStart == .stopped, let r = recentRunDaysChoice, r != .none { h.append(.beginnerRecent) }
         if care.contains(.pregnancyOrPostpartum) { h.append(.pregnancyCode) }
-        if hasResult == true, resultMeasure == .test { h.append(.testMeasure) }
         return h
     }
 
@@ -110,7 +107,10 @@ extension OnboardingDraft {
         // "Nunca corri" is not asked for a result (23 is not in its flow): no anchor, truthfully.
         guard hasResult == true else { return hasResult == false || runStart == .never ? [] : nil }
         guard let d = resultDistance, let total = resultTotalSeconds, let day = resultDay, let measure = resultMeasure,
-              let kind = measure.kind, let effort = resultEffort, let tolerated = resultTolerated else { return nil }
+              let effort = resultEffort, let tolerated = resultTolerated else { return nil }
+        // Founder #120 item 10 B: a "Teste" whose method the contract cannot carry calibrates nothing. It is not sent (no MANUAL default,
+        // SSCTR on CCP-ONB-1) and stays in the local profile; the onboarding is not held.
+        guard let kind = measure.kind else { return [] }
         return [PerformanceAnchor(kind: kind, distance: d.rawValue, seconds: Double(total), date: day, measurement: measure.measurement,
                                   rpe: Double(effort), tolerated: tolerated)]
     }
