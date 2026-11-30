@@ -202,3 +202,12 @@ plano. Nenhuma captura do motor tem essa linha, então as capturas não mudam (o
 - "Responder" em `645:1407`: não há fluxo para responder a pergunta do motor (o ASK de `eligibility.currentAssessment`; a pergunta em
   si é K16) nem folha de proposta do #99 que sirva aqui. Fica o início desativado e a linha "Prévia…"; registrado em **FD-8** (e K16).
 - Rótulo do gráfico: `645:807` escreve "Aquecimento", `645:1407` "Aquec."; o app usa "Aquec." nos dois.
+
+### 7.4 Re-revisão visual (READY_WITH_CONDITIONS)
+- Capturas abaixo da dobra com rolagem real (`645:1407`, `645:807`; o teste confirma que a grade saiu da tela) e `843:1631` assentada
+  depois da animação. "Por que este treino" e "Coordenação com a força" não existem no app (K14), então não aparecem abaixo da dobra.
+- Fases: semanas espalhadas no grupo (sem vão sem data quando o nome da fase é mais largo); rolagem até "Polimento" e "Semana da prova"
+  confirmada no teste (o motor dá TAPER e RACE_WEEK separados; "Polimento e prova" é o rótulo do frame).
+- Pausado: os dois "Declarar prontidão…" com o mesmo respiro de 16 pt e quebra de linha em texto grande.
+- Gráfico: o total do eixo fica a 8 pt da borda em qualquer tamanho.
+- Histórico: linha do resultado em "Qua 11 nov" (`531:1630`); Hoje segue "Quinta · 12 nov" (`572:675`).

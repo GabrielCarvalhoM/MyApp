@@ -160,6 +160,12 @@ extension Fmt {
         let month = f.shortStandaloneMonthSymbols[calendar.component(.month, from: d) - 1].replacingOccurrences(of: ".", with: "")
         return dayNumber(s) + " " + month.lowercased(with: locale)
     }
+    /// "Qua 12 nov" (Figma 50 `531:1630`); English "Wed Nov 12".
+    static func weekdayDayMonth(_ s: String) -> String {
+        guard let d = day(s) else { return "" }
+        if locale.language.languageCode?.identifier == "en" { return formatted(d, "EEE MMM d") }
+        return weekdayShort(s) + " " + dayMonthShort(s)
+    }
     /// "novembro", "November" (stand-alone month name in the app's language).
     static func monthName(_ s: String) -> String {
         guard let d = day(s) else { return "" }

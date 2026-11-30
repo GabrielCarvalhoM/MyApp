@@ -59,10 +59,14 @@ struct StructureChart: View {
             GeometryReader { g in
                 let w = g.size.width - gutter, minutes = total / 60
                 let ticks = Self.ticks(totalMinutes: minutes)
-                ForEach(Array(ticks.enumerated()), id: \.offset) { i, t in
-                    Text(i == ticks.count - 1 ? L.f("common.minutes", Fmt.minutes(t)) : Fmt.minutes(t)).rmText(.tab, RM.Palette.textoTerciario)
-                        .fixedSize()
-                        .position(x: gutter + w * CGFloat(min(1, t / minutes)) - (i == ticks.count - 1 ? 16 : 0), y: 7)
+                ForEach(Array(ticks.dropLast().enumerated()), id: \.offset) { _, t in
+                    Text(Fmt.minutes(t)).rmText(.tab, RM.Palette.textoTerciario).fixedSize()
+                        .position(x: gutter + w * CGFloat(min(1, t / minutes)), y: 7)
+                }
+                // The total ("45 min") ends at the axis's end, inset from the edge at every text size.
+                if let last = ticks.last {
+                    Text(L.f("common.minutes", Fmt.minutes(last))).rmText(.tab, RM.Palette.textoTerciario).fixedSize()
+                        .frame(width: g.size.width - 8, alignment: .trailing).position(x: (g.size.width - 8) / 2, y: 7)
                 }
             }
             .frame(height: 14)

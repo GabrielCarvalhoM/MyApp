@@ -181,6 +181,12 @@ final class PlanWeekSummaryTests: XCTestCase {
         XCTAssertEqual(PlanRowDetail.done(wed, entries.entries.first { $0.sessionId == "w0-str-d2" }!), "27 min")
     }
 
+    /// History's result line (Figma 50 `531:1630` "Qua 12 nov") and the long date (Hoje `572:675` "Quinta · 12 nov").
+    func testHistoryAndLongDatesReadLikeTheFigma() {
+        XCTAssertEqual(Fmt.weekdayDayMonth("2026-11-11"), "Qua 11 nov")
+        XCTAssertEqual(Fmt.longDay("2026-11-12"), "Quinta · 12 nov")
+    }
+
     func testWeekRangeReadsLikeTheFigma() {
         XCTAssertEqual(Fmt.weekRange("2026-11-16"), "16 a 22 de novembro")
         XCTAssertEqual(Fmt.weekRange("2026-11-30"), "30 nov a 6 dez")

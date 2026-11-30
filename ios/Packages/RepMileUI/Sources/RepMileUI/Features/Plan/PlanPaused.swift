@@ -74,8 +74,17 @@ struct PlanPausedView: View {
                             RMIconView(sport.icon, size: 16).foregroundStyle(RM.Palette.textoSecundario)
                             Text(L.t("plan.paused.held." + sport.rawValue)).rmText(.subtitulo, RM.Palette.textoSecundario)
                         }
-                        SecondaryPillButton(L.t("plan.paused.declare." + sport.rawValue), action: openReadiness)
-                            .accessibilityIdentifier("plan-paused-declare-\(sport.rawValue)")
+                        // Both declarations the same: 16 pt inside, wrapping at large text sizes instead of truncating.
+                        Button(action: openReadiness) {
+                            Text(L.t("plan.paused.declare." + sport.rawValue)).rmText(.rotulo)
+                                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 16).padding(.vertical, 12)
+                                .frame(maxWidth: .infinity, minHeight: 46)
+                                .background(RM.Palette.fundoElevado2, in: Capsule())
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(PressableStyle())
+                        .accessibilityIdentifier("plan-paused-declare-\(sport.rawValue)")
                     }
                     .padding(16)
                     .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))

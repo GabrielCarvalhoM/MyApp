@@ -41,7 +41,14 @@ struct PhasesChart: View {
                 HStack(alignment: .top, spacing: 8) {
                     ForEach(Array(groups.enumerated()), id: \.offset) { _, g in
                         VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 6) { ForEach(g.entries, id: \.index) { column($0, maxRun: maxRun, maxSets: maxSets) } }
+                            // The weeks spread over the group's width (a phase name wider than its weeks never leaves a slot without a date).
+                            HStack(spacing: 0) {
+                                ForEach(Array(g.entries.enumerated()), id: \.element.index) { i, e in
+                                    if i > 0 { Spacer(minLength: 6) }
+                                    column(e, maxRun: maxRun, maxSets: maxSets)
+                                }
+                            }
+                            .frame(minWidth: CGFloat(g.entries.count) * 40 - 6, maxWidth: .infinity)
                             Capsule().fill(g.entries.contains { $0.index == current } ? RM.Palette.textoPrimario : RM.Palette.fundoTrilho).frame(height: 2)
                             Text(g.name).rmText(.tab, g.entries.contains { $0.index == current } ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
                                 .lineLimit(1).fixedSize()

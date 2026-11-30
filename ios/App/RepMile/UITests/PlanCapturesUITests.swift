@@ -29,6 +29,19 @@ final class PlanCapturesUITests: XCTestCase {
     private func shot(_ app: XCUIApplication, _ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = "i102 \(name) · \(tag)"; a.lifetime = .keepAlways; add(a)
     }
+    /// Lets an animation or a scroll come to rest before a capture (the screenshot must show the settled state).
+    private func settle() { Thread.sleep(forTimeInterval: 1.0) }
+
+    /// Scrolls until `id` is no longer on screen (a real scroll: the capture after it differs from the top).
+    @MainActor
+    private func scrollPast(_ app: XCUIApplication, _ id: String) {
+        let e = el(app, id)
+        var tries = 0
+        while e.exists && e.isHittable && tries < 6 { app.swipeUp(); tries += 1 }
+        XCTAssertFalse(e.exists && e.isHittable, "\(id) scrolled away")
+        settle()
+    }
+
     @MainActor
     private func reach(_ app: XCUIApplication, _ id: String, timeout: TimeInterval = 10) -> XCUIElement {
         let e = el(app, id)
@@ -43,7 +56,12 @@ final class PlanCapturesUITests: XCTestCase {
         app.buttons["tab-plan"].tap()
         _ = reach(app, "plan-summary"); shot(app, "30 509-115 semana")
         _ = reach(app, "plan-move-hint"); shot(app, "30 509-115 semana (abaixo da dobra)")
-        _ = reach(app, "plan-phases"); shot(app, "30 509-115 semana (fases)")
+        let phases = reach(app, "plan-phases"); shot(app, "30 509-115 semana (fases)")
+        // The phase row scrolls: its last phases (Polimento, Semana da prova) are reached by a real horizontal scroll.
+        phases.swipeLeft(); phases.swipeLeft()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@ OR label == %@ OR label == %@", "Polimento", "Taper", "Afinamiento")).firstMatch
+                        .waitForExistence(timeout: 3))
+        settle(); shot(app, "30 509-115 semana (fases, fim)")
         app.terminate()
         app = launch("today")
         app.buttons["tab-plan"].tap()
@@ -67,6 +85,7 @@ final class PlanCapturesUITests: XCTestCase {
         // #98: the detail by route (at large text sizes the row can sit under the tab bar, where a tap would land on the bar).
         app = launch("week-done", extra: ["-route", "session/w0-run-d3"])
         _ = reach(app, "session-missed"); shot(app, "31 645-807 nao feito")
+        scrollPast(app, "session-metric-0"); shot(app, "31 645-807 nao feito (abaixo da dobra)")
     }
 
     @MainActor
@@ -93,7 +112,8 @@ final class PlanCapturesUITests: XCTestCase {
         app.buttons["tab-plan"].tap()
         reach(app, "plan-session-w0-run-d6").tap()
         _ = reach(app, "session-provisional", timeout: 5); shot(app, "31 645-1407 provisoria")
-        _ = reach(app, "session-steps"); shot(app, "31 645-1407 provisoria (abaixo da dobra)")
+        scrollPast(app, "session-metric-0"); shot(app, "31 645-1407 provisoria (abaixo da dobra)")
+        app.swipeUp(); app.swipeUp(); settle(); shot(app, "31 645-1407 provisoria (fim)")
     }
 
     @MainActor
@@ -103,7 +123,9 @@ final class PlanCapturesUITests: XCTestCase {
         _ = reach(app, "sheet-changes", timeout: 5); shot(app, "72 805-2 algo mudou")
         app.buttons["changes-not-feeling"].tap()
         _ = reach(app, "flow-not-feeling-100", timeout: 5)
-        app.buttons["condition-UNUSUAL_FATIGUE"].tap(); shot(app, "72 843-1631 o que esta acontecendo")
+        app.buttons["condition-UNUSUAL_FATIGUE"].tap()
+        XCTAssertTrue(app.buttons["condition-UNUSUAL_FATIGUE"].isSelected)
+        settle(); shot(app, "72 843-1631 o que esta acontecendo")   // settled: the selected disc after the tap animation
         app.buttons["condition-MINOR_DISCOMFORT"].tap()
         app.buttons["nf-continue"].tap()
         _ = reach(app, "signs-9", timeout: 5)

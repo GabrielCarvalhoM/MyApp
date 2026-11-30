@@ -23,7 +23,7 @@ struct HistoryDetail: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(Fmt.longDay(entry.date)).rmText(.detalhe, RM.Palette.textoSecundario)
+                    Text(Fmt.weekdayDayMonth(entry.date)).rmText(.detalhe, RM.Palette.textoSecundario)   // Figma 531:1630 "Qua 12 nov"
                     if entry.unplannedMerge { StateBanner(tone: .milestone, icon: .marco, title: title, message: L.t("history.merged")) }
                     Text(L.t("history.voices")).rmText(.micro, RM.Palette.textoTerciario)
                     ForEach(Array(entry.voices.enumerated()), id: \.offset) { _, v in voice(v) }
