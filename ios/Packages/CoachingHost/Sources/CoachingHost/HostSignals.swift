@@ -17,27 +17,35 @@ struct HostSignals: Codable, Equatable {
     /// A18a (ii) and handoff 5.4: an answer asked for the warning signs (`warningSignScreen` REQUIRED, or `missingInputs` naming warning signs).
     /// Released only by the answer to a request that carries sign answers or a screen (QRE-A-05), never by an unrelated report.
     var warningSignsAsked = false
+    /// CCP-ONB-2 D24: an onboarding the engine answered CLINICAL_HUMAN_REQUIRED (`enrolled: false`, nothing recorded). While set, `onboard`
+    /// sends nothing (CLINICAL_RETENTION). Released only by the account erasure (no engine path for a readiness declaration without a record).
+    var onboardingRetention: Retention? = nil
+    struct Retention: Codable, Equatable { let since: String }
 
     enum Scope: String, Codable, Equatable { case outsideV1Scope = "OUTSIDE_V1_SCOPE", clinicalHumanRequired = "CLINICAL_HUMAN_REQUIRED" }
     /// `change` applied, keeping every signal at least as strict as it is now (a set signal stays set; a scope is replaced, never cleared).
     func tightened(by change: (inout HostSignals) -> Void) -> HostSignals {
         var n = self; change(&n)
         return HostSignals(screenRequiredAfterErasure: screenRequiredAfterErasure || n.screenRequiredAfterErasure, scope: n.scope ?? scope,
-                           pendingIntake: pendingIntake || n.pendingIntake, warningSignsAsked: warningSignsAsked || n.warningSignsAsked)
+                           pendingIntake: pendingIntake || n.pendingIntake, warningSignsAsked: warningSignsAsked || n.warningSignsAsked,
+                           onboardingRetention: n.onboardingRetention ?? onboardingRetention)
     }
     /// In memory only, while the file cannot be read (QRE-A-08: never written to disk as a fact).
     static let failClosed = HostSignals(screenRequiredAfterErasure: true, scope: nil, pendingIntake: true, warningSignsAsked: true)
 
-    init(screenRequiredAfterErasure: Bool = false, scope: Scope? = nil, pendingIntake: Bool = false, warningSignsAsked: Bool = false) {
+    init(screenRequiredAfterErasure: Bool = false, scope: Scope? = nil, pendingIntake: Bool = false, warningSignsAsked: Bool = false,
+         onboardingRetention: Retention? = nil) {
         self.screenRequiredAfterErasure = screenRequiredAfterErasure; self.scope = scope; self.pendingIntake = pendingIntake; self.warningSignsAsked = warningSignsAsked
+        self.onboardingRetention = onboardingRetention
     }
-    enum CodingKeys: String, CodingKey { case screenRequiredAfterErasure, scope, pendingIntake, warningSignsAsked }
+    enum CodingKeys: String, CodingKey { case screenRequiredAfterErasure, scope, pendingIntake, warningSignsAsked, onboardingRetention }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         screenRequiredAfterErasure = try c.decodeIfPresent(Bool.self, forKey: .screenRequiredAfterErasure) ?? false
         scope = try c.decodeIfPresent(Scope.self, forKey: .scope)
         pendingIntake = try c.decodeIfPresent(Bool.self, forKey: .pendingIntake) ?? false
         warningSignsAsked = try c.decodeIfPresent(Bool.self, forKey: .warningSignsAsked) ?? false
+        onboardingRetention = try c.decodeIfPresent(Retention.self, forKey: .onboardingRetention)
     }
 }
 

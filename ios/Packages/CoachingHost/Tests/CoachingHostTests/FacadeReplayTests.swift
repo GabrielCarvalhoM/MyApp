@@ -32,8 +32,8 @@ final class FacadeReplayTests: XCTestCase {
         try q.sync {
             rt.install("__chstore", store.jsMembers())
             _ = try rt.evaluate("globalThis.__chIdSeq = 0; globalThis.__fixBytes = (o, s) => { const v = JSON.parse(o); for (const k of JSON.parse(s)) delete v[k]; return JSON.stringify(v, null, 1) + '\\n'; };"
-                                + "globalThis.__wrap = (k, o) => JSON.stringify({ok: true, projections: 'RM-APP-PROJECTIONS-2', [k]: JSON.parse(o)}, null, 1) + '\\n';"
-                                + "globalThis.__sets = a => JSON.stringify({ok: true, projections: 'RM-APP-PROJECTIONS-2', sets: JSON.parse(a).map(x => JSON.parse(x))}, null, 1) + '\\n';")
+                                + "globalThis.__wrap = (k, o) => JSON.stringify({ok: true, projections: 'RM-APP-PROJECTIONS-3', [k]: JSON.parse(o)}, null, 1) + '\\n';"
+                                + "globalThis.__sets = a => JSON.stringify({ok: true, projections: 'RM-APP-PROJECTIONS-3', sets: JSON.parse(a).map(x => JSON.parse(x))}, null, 1) + '\\n';")
             for c in script.calls { outs.append(try rt.call(c.fn, c.a.map(\.any))) }
         }
         let wall = Date().timeIntervalSince(t0)

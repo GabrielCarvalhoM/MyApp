@@ -6,6 +6,8 @@ import IntegrationContracts
 extension CoachingHost {
     static func clockFile(_ root: URL, _ tag: String) -> URL { root.appendingPathComponent("clock-\(tag).json") }
     static func signalsFile(_ root: URL, _ tag: String) -> URL { root.appendingPathComponent("signals-\(tag).json") }
+    /// CCP-ONB-2 (#114 A6): the athlete's unsent report drafts (`HostDrafts.swift`); a side file like the signals, erased with the account.
+    static func draftsFile(_ root: URL, _ tag: String) -> URL { root.appendingPathComponent("drafts-\(tag).json") }
 
     /// Whether the custody must see a tombstone for this host's athlete now (the store adapter's `tombstoneOf`). Only this host's own tag.
     var fencedOnQueue: Bool { !servingErasure && fence.state(tag) != nil }
@@ -62,7 +64,7 @@ extension CoachingHost {
             var ok = store.eraseFiles(tag: t)
             let st = keychain.delete(KeychainAnchor.account(tag: t)); ok = ok && (st == errSecSuccess || st == errSecItemNotFound)
             if t == tag { signals.erase(); clock.erase() }
-            for u in [Self.signalsFile(root, t), Self.clockFile(root, t)] { try? FileManager.default.removeItem(at: u); if FileManager.default.fileExists(atPath: u.path) { ok = false } }
+            for u in [Self.signalsFile(root, t), Self.clockFile(root, t), Self.draftsFile(root, t)] { try? FileManager.default.removeItem(at: u); if FileManager.default.fileExists(atPath: u.path) { ok = false } }
             // #49 P3-1: a side file's temporary left by a writer that died mid-write (`AtomicFile`) holds the same data; it goes too. A live
             // writer in another process then fails its rename and writes nothing, which an erased athlete needs. Unlistable: not complete.
             if let names = store.names() {
@@ -90,7 +92,7 @@ extension CoachingHost {
 
     /// `AtomicFile`'s temporary of this athlete's signals or clock file: `.<file name>.<pid>.<uuid>.tmp`.
     static func isSideTemporary(_ name: String, tag t: String) -> Bool {
-        name.hasSuffix(".tmp") && (name.hasPrefix(".signals-\(t).json.") || name.hasPrefix(".clock-\(t).json."))
+        name.hasSuffix(".tmp") && (name.hasPrefix(".signals-\(t).json.") || name.hasPrefix(".clock-\(t).json.") || name.hasPrefix(".drafts-\(t).json."))
     }
 
     /// Completes every erasure left REQUESTED (read again from disk: another instance or process may have started or finished one).

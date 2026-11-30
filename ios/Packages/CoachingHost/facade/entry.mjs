@@ -16,7 +16,7 @@ import {stateOfError} from '../../../../CoachingCore/src/boundary/views.mjs';
 import {telemetryOf} from '../../../../CoachingCore/src/boundary/inventory.mjs';
 import {memoryStore} from '../../../../CoachingCore/src/boundary/store.mjs';
 import {repertoireAuthority} from '../../../../CoachingCore/src/r7b-repertoire.mjs';
-import {loggedEntries,keepsReport,weekPlan,warningSignSet,timeInZones,PROJECTIONS_VERSION} from '../../CoachingPresentation/Facade/app-projections.mjs';
+import {loggedEntries,keepsReport,weekPlan,warningSignSet,timeInZones,raceWindow,PROJECTIONS_VERSION} from '../../CoachingPresentation/Facade/app-projections.mjs';
 import {pendingWeek,PENDING_WEEK_VERSION} from './pending-week.mjs';
 
 export const FACADE_VERSION='RM-COACHINGHOST-FACADE-1';
@@ -112,6 +112,8 @@ export const api=Object.freeze({
  weekPlan:(nowMs)=>withClock(nowMs,()=>{const o=H.it.read({actor:H.actor});if(!o.ok)return {ok:false,error:o.error,state:stateOfError(o.error)};
   const v=H.api.plan({actor:H.actor});return {ok:true,projections:PROJECTIONS_VERSION,...weekPlan(o.doc,{today:v.ok?v.view.today:null})};}),
  warningSignSet:(argsJSON)=>out(warningSignSet(parse(argsJSON).condition)),
+ /** CCP-ONB-2 D04: the race dates the frozen intake reader accepts (shared projection; no record read, no rule here). */
+ raceWindow:(argsJSON)=>{const a=parse(argsJSON);return out({projections:PROJECTIONS_VERSION,...raceWindow({kind:a.kind,startDate:a.startDate})});},
  /** Mission 6.3: the engine's classifier over the current five-zone reading, behind the shared gate (enabled:false until SSCTR C10). */
  timeInZones:(argsJSON,nowMs)=>withClock(nowMs,()=>{const a=parse(argsJSON),p=H.it.presentation({actor:H.actor});
   if(!p.ok)return {status:'UNAVAILABLE',reason:p.error?.code??'NO_RECORD',fromAverageHeartRate:false};

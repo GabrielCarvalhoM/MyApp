@@ -1,0 +1,109 @@
+import Foundation
+import IntegrationContracts
+import CoachingPresentation
+
+// CCP-ONB-2 (#125): the host-held onboarding and report states of CoachingPresentation/OnboardingHostState.swift.
+// - D24: the clinical outcome of an onboarding, kept in the athlete's signals file (durable, fail closed, erased with the account).
+// - D04: the race window, read from the frozen intake reader through the shared facade (`raceWindow`).
+// - #114 A6: the athlete's unsent report drafts, a side file of their own (`drafts-<tag>.json`), atomic writes under the athlete's lock.
+// Nothing here calls the engine to enrol, decide or record: no engine state is invented.
+
+extension CoachingHost {
+    static let clinicalRetentionCode = "CLINICAL_RETENTION"
+    static let retentionReleasedBy: [Code] = ["ACCOUNT_ERASURE"]
+
+    // MARK: D24 clinical retention
+
+    /// On the engine queue, before an intake is encoded: the retention (or a signals file that cannot be read) sends nothing.
+    func retentionRefusal() -> Write? {
+        signals.flush()
+        if signals.unreadable {
+            let a = Self.hostFailure(HostCode.hostUnavailable, "The safety state of this install cannot be read now; nothing was sent")
+            return Write(answer: a, outcome: outcome(a))
+        }
+        guard signals.current.onboardingRetention != nil else { return nil }
+        let a = Self.hostFailure(Self.clinicalRetentionCode, "A clinical retention from an earlier onboarding stands on this install; nothing was sent", state: "BLOCKED")
+        return Write(answer: a, outcome: outcome(a))
+    }
+    /// After an onboarding answer: CLINICAL_HUMAN_REQUIRED with no enrolment is kept as the retention (never as an enrolment).
+    func retainIfClinical(_ answer: BoundaryAnswer, since day: String) {
+        guard answer.planOutcome == .clinicalHumanRequired, answer.enrolled != true else { return }
+        signals.update { $0.onboardingRetention = HostSignals.Retention(since: day) }
+    }
+
+    public func onboardingRetention() async -> Result<OnboardingRetention?, BoundaryError> {
+        await onQueue {
+            self.signals.flush()
+            if self.signals.unreadable { return .failure(BoundaryError(code: Code(raw: HostCode.hostUnavailable))) }
+            return .success(self.signals.current.onboardingRetention.map {
+                OnboardingRetention(status: "CLINICAL_HUMAN_REQUIRED", since: $0.since, releasedBy: Self.retentionReleasedBy)
+            })
+        }
+    }
+
+    // MARK: D04 race window
+
+    public func raceWindow(kind: String, startDate: String) async -> Result<RaceWindow, BoundaryError> {
+        let a = await onQueue { self.perform("raceWindow", [("kind", JSONText.string(kind)), ("startDate", JSONText.string(startDate))], clockRule: .read) }
+        return Self.result(a, RaceWindow.self)
+    }
+
+    // MARK: #114 A6 report drafts
+
+    public func reportDrafts() async -> Result<[ReportDraft], BoundaryError> {
+        await onQueue { self.drafts.read().map { $0.sorted { $0.key < $1.key } } }
+    }
+    public func saveReportDraft(_ draft: ReportDraft) async -> Result<Void, BoundaryError> {
+        await onQueue {
+            guard Self.validKey(draft.key) else { return .failure(BoundaryError(code: "INVALID_REQUEST", field: "key")) }
+            guard draft.payload.count <= ReportDraft.maxPayloadBytes else { return .failure(BoundaryError(code: "LIMIT_EXCEEDED", field: "payload")) }
+            return self.drafts.change { list in
+                if let i = list.firstIndex(where: { $0.key == draft.key }) { list[i] = draft; return nil }
+                guard list.count < ReportDraft.maxDrafts else { return BoundaryError(code: "LIMIT_EXCEEDED", field: "drafts") }   // never drop another
+                list.append(draft); return nil
+            }
+        }
+    }
+    public func discardReportDraft(key: String) async -> Result<Void, BoundaryError> {
+        await onQueue { self.drafts.change { list in list.removeAll { $0.key == key }; return nil } }
+    }
+    static func validKey(_ k: String) -> Bool {
+        !k.isEmpty && k.count <= ReportDraft.maxKeyLength && !k.unicodeScalars.contains { $0.value < 0x20 }
+    }
+}
+
+/// The drafts file of one athlete. Read again under the athlete's lock before every change (another process may have written); an unreadable
+/// file is never overwritten (fail closed: reads and writes answer RECORD_UNAVAILABLE); nothing is written for an erased athlete.
+final class DraftStore {
+    let file: URL
+    var withLock: (() throws -> Result<Void, BoundaryError>) throws -> Result<Void, BoundaryError> = { try $0() }
+    var erased: () -> Bool = { false }
+    /// Tests only: returns false to make the next write fail.
+    var writeHook: (() -> Bool)?
+    private struct Disk: Codable { var version = 1; var drafts: [ReportDraft] }
+    static let unavailable = BoundaryError(code: "RECORD_UNAVAILABLE")
+
+    init(file: URL) { self.file = file }
+
+    func read() -> Result<[ReportDraft], BoundaryError> {
+        guard FileManager.default.fileExists(atPath: file.path) else { return .success([]) }
+        guard let d = try? Data(contentsOf: file), let disk = try? JSONDecoder().decode(Disk.self, from: d), disk.version == 1 else { return .failure(Self.unavailable) }
+        return .success(disk.drafts)
+    }
+    /// `f` edits the list (or refuses with an error); the result is on disk when this returns `.success`.
+    func change(_ f: @escaping (inout [ReportDraft]) -> BoundaryError?) -> Result<Void, BoundaryError> {
+        do {
+            return try withLock {
+                if self.erased() { return .failure(BoundaryError(code: "GONE")) }
+                guard case .success(var list) = self.read() else { return .failure(Self.unavailable) }
+                if let e = f(&list) { return .failure(e) }
+                if self.writeHook?() == false { return .failure(BoundaryError(code: "PERSISTENCE_FAILURE")) }
+                if list.isEmpty { try? FileManager.default.removeItem(at: self.file); return FileManager.default.fileExists(atPath: self.file.path) ? .failure(BoundaryError(code: "PERSISTENCE_FAILURE")) : .success(()) }
+                guard let d = try? JSONEncoder().encode(Disk(drafts: list)) else { return .failure(BoundaryError(code: "PERSISTENCE_FAILURE")) }
+                do { try AtomicFile.write(d, to: self.file) } catch { return .failure(BoundaryError(code: "PERSISTENCE_FAILURE")) }
+                if self.erased() { try? FileManager.default.removeItem(at: self.file); return .failure(BoundaryError(code: "GONE")) }
+                return .success(())
+            }
+        } catch { return .failure(BoundaryError(code: Code(raw: HostCode.hostUnavailable))) }
+    }
+}

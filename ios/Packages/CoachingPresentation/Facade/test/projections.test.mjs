@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {athlete,athleteA,ELIG,addDays,U} from '../../../../../CoachingCore/test/v1int-helpers.mjs';
 import {signsFor,exerciseSignsFor,READINESS_SIGNS,CONDITIONS} from '../../../../../CoachingCore/src/v1-f08.mjs';
-import {loggedEntries,keepsReport,weekPlan,warningSignSet,warningSignSets,timeInZones,timeInZonesForReviewOnly,TIME_IN_ZONE_GATE} from '../app-projections.mjs';
+import {loggedEntries,keepsReport,weekPlan,warningSignSet,warningSignSets,timeInZones,timeInZonesForReviewOnly,TIME_IN_ZONE_GATE,raceWindow} from '../app-projections.mjs';
 
 let idSeq=0;const newId=p=>`${p}_${String(++idSeq).padStart(6,'0')}`;
 const RESERVED=['provenance','context','source','sourceHash','canonicalActivityId','athleteId','reportedAt','localDate','fact','inputHashes','parts'];
@@ -119,4 +119,19 @@ test('special population: the engine reads the key at enroll and restart; the ke
  t.set('2026-11-20','10:00');const r=athleteA({weeks:8,id:'p-sp-dropped'});r.asOf='2026-11-20';r.startDate='2026-11-23';r.athlete.eligibility.assessedAt='2026-11-20';r.athlete.specialPopulation=['POSTPARTUM'];
  const a=t.api.restart({actor:t.actor,intake:r,expectedVersion:t.version()});assert.equal(a.status,'UNSUPPORTED');
  assert.equal(t.api.plan({actor:t.actor}).view.state,'VALID_PLAN');
+});
+
+test('CCP-ONB-2 raceWindow: read from the frozen intake reader; its bounds are the boundary\'s own (D04)',()=>{
+ const w=raceWindow({kind:'10K',startDate:'2026-11-16'});
+ assert.equal(w.ok,true);assert.equal(w.limited,true);assert.deepEqual(w.planWeeks,[4,8,12,16]);
+ for(const b of w.byWeeks){
+  const enrol=(gap,id)=>{const t=athlete({newId,id,weeks:b.weeks}),i=athleteA({weeks:b.weeks,id});i.weeks=b.weeks;
+   i.athlete.goals.run={kind:'RACE',event:{kind:'10K',date:new Date(Date.parse('2026-11-16T00:00:00Z')+gap*864e5).toISOString().slice(0,10)}};
+   return t.it.enroll({actor:t.actor,intake:i,consents:{COACHING:true}});};
+  assert.equal(enrol(b.minDays,'rw-min-'+b.weeks).status,'PROPOSED');assert.equal(enrol(b.maxDays,'rw-max-'+b.weeks).status,'PROPOSED');
+  assert.equal(enrol(b.minDays-1,'rw-below-'+b.weeks).status,'INVALID_INPUT');assert.equal(enrol(b.maxDays+1,'rw-above-'+b.weeks).status,'INVALID_INPUT');
+ }
+ assert.equal(raceWindow({kind:'MARATHON',startDate:'2026-11-16'}).limited,false);
+ assert.equal(raceWindow({kind:'ULTRA',startDate:'2026-11-16'}).supported,false);
+ assert.equal(raceWindow({kind:'10K',startDate:'nope'}).ok,false);
 });

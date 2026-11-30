@@ -95,6 +95,7 @@ extension CoachingHost: CoachingWriting {
         let intake = intake(answers, learning: consents.learning)
         await settleOwedPurge(nil)          // #49 review P2-2: an owed purge B can take now never refuses this enrolment
         return await write {
+            if let held = self.retentionRefusal() { return held }      // CCP-ONB-2 D24: nothing is sent while a clinical retention stands
             guard let i = try? JSONText.encode(intake), let c = try? JSONText.encode(consents) else { return self.invalid() }
             return self.underAthleteLock {
             // CCP-A-04 (Security R1 F1, code review R1 #1/#5c): the enrolment's checks and its seal run under the athlete's lock and then the
@@ -119,7 +120,7 @@ extension CoachingHost: CoachingWriting {
             } catch NativeStore.StoreError.io { a = Self.hostFailure(HostCode.hostUnavailable, "The record cannot be opened now") } catch {}
             var w = Write(answer: a, outcome: self.outcome(a))
             if a.ok {
-                self.afterIntake(w.outcome.answer)
+                self.afterIntake(w.outcome.answer); self.retainIfClinical(w.outcome.answer, since: intake.asOf)
                 // enroll (contract §4.2): only when a record now exists (a refusal by scope enrols nothing).
                 if w.outcome.answer.planOutcome == .planCreated { w.signalConditions = true }
             }

@@ -3,9 +3,9 @@ import Foundation
 /// The version of this shared contract (types, ports, facade projections, fixtures). A change is a coordinated change by the integration mission
 /// (PARALLEL_IMPLEMENTATION_CONTRACT §11); a front that needs one writes a proposal and keeps a local adapter meanwhile.
 public enum CoachingContract {
-    public static let version = "RM-ABC-CONTRACT-2"
+    public static let version = "RM-ABC-CONTRACT-3"
     /// The app-facade projections this contract decodes (`Facade/app-projections.mjs PROJECTIONS_VERSION`).
-    public static let projections = "RM-APP-PROJECTIONS-2"
+    public static let projections = "RM-APP-PROJECTIONS-3"
     /// The engine the fixtures were captured from: REPMILE-COACHINGCORE-V1-FIVE-ZONE-AMENDMENT-2, bundle d087ad51.
     public static let engineRecord = "REPMILE-COACHINGCORE-V1-FIVE-ZONE-AMENDMENT-2"
 }
@@ -58,6 +58,10 @@ public protocol CoachingReading: AnyObject, Sendable {
     func warningSignSet(condition: String) async -> Result<WarningSignQuestionSet, BoundaryError>
     func startability(sessionId: String) async -> Startability
     func pendingReports() async -> PendingReports
+    /// CCP-ONB-2 (OnboardingHostState.swift; defaults answer NOT_SUPPORTED).
+    func raceWindow(kind: String, startDate: String) async -> Result<RaceWindow, BoundaryError>
+    func onboardingRetention() async -> Result<OnboardingRetention?, BoundaryError>
+    func reportDrafts() async -> Result<[ReportDraft], BoundaryError>
 }
 
 /// The answer of a write, with what the record now keeps of the reports it named (A computes `kept` with the facade's `keepsReport` right after
@@ -87,6 +91,9 @@ public protocol CoachingWriting: AnyObject, Sendable {
     func setConsent(_ purpose: ConsentPurpose, granted: Bool) async -> WriteOutcome
     func eraseHealthFacts(eventIds: [String]) async -> WriteOutcome
     func eraseAccount() async -> WriteOutcome
+    /// CCP-ONB-2 (OnboardingHostState.swift; defaults answer NOT_SUPPORTED).
+    func saveReportDraft(_ draft: ReportDraft) async -> Result<Void, BoundaryError>
+    func discardReportDraft(key: String) async -> Result<Void, BoundaryError>
     /// Reachable only from the RECORD_LOST / RECORD_ROLLED_BACK screen.
     func acknowledgeRecordLoss() async -> WriteOutcome
 }
