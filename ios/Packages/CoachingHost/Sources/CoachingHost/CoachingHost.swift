@@ -154,6 +154,7 @@ public final class CoachingHost: @unchecked Sendable {
             // CCP-A-04 F4: an erasure left REQUESTED (a process death, a failed removal) is completed before anything else runs.
             self.fenceScanUnknown = true
             self.completePendingErasures()
+            self.settleOnOpen()          // CCP-ONB-2 QRE P3-3: a pending drafts erasure completes; a stale onboarding marker resolves
             self.runtime = try EngineRuntime(queue: self.queue, keys: self.keys, exposeModules: exposeModules, testMode: testMode)
             self.runtime.install("__chstore", self.store.jsMembers(fenced: { [weak self] in self?.fencedOnQueue ?? true }))
             self.runtime.install("__chanchor", self.anchor.jsMembers())

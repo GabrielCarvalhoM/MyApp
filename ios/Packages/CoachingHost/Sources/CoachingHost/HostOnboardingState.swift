@@ -14,31 +14,55 @@ extension CoachingHost {
 
     // MARK: D24 clinical retention
 
-    /// On the engine queue, before an intake is encoded: the retention (or a signals file that cannot be read) sends nothing.
-    func retentionRefusal() -> Write? {
+    /// Whether this athlete has a record on this install (an enrolment happened).
+    var hasOwnRecord: Bool { FileManager.default.fileExists(atPath: store.file(athleteId).path) }
+
+    /// The retention as it stands now: the kept clinical outcome, or (QRE P2-1) an onboarding that was sent and never resolved with no record
+    /// on this install — fail closed, held as retained. A stale in-flight marker WITH a record (the enrolment happened) is cleared.
+    func currentRetention() -> HostSignals.Retention?? {
         signals.flush()
-        if signals.unreadable {
+        if signals.unreadable { return .none }
+        if signals.current.onboardingInFlight, hasOwnRecord { signals.update { $0.onboardingInFlight = false } }
+        if let r = signals.current.onboardingRetention { return .some(r) }
+        return .some(signals.current.onboardingInFlight ? HostSignals.Retention(since: nil) : nil)
+    }
+
+    /// Under the athlete's lock, just before the onboarding is sent (QRE P3-1): a retention (or unreadable signals) sends nothing; otherwise
+    /// the durable "onboarding in flight" marker is written first (QRE P2-1, as restart's `pendingIntake`), or nothing is sent.
+    func onboardingMark() -> Write? {
+        guard let r = currentRetention() else {
             let a = Self.hostFailure(HostCode.hostUnavailable, "The safety state of this install cannot be read now; nothing was sent")
             return Write(answer: a, outcome: outcome(a))
         }
-        guard signals.current.onboardingRetention != nil else { return nil }
-        let a = Self.hostFailure(Self.clinicalRetentionCode, "A clinical retention from an earlier onboarding stands on this install; nothing was sent", state: "BLOCKED")
-        return Write(answer: a, outcome: outcome(a))
+        if r != nil {
+            let a = Self.hostFailure(Self.clinicalRetentionCode, "A clinical retention from an earlier onboarding stands on this install; nothing was sent", state: "BLOCKED")
+            return Write(answer: a, outcome: outcome(a))
+        }
+        return signals.update({ $0.onboardingInFlight = true }) ? nil : notDurable()
     }
-    /// After an onboarding answer: CLINICAL_HUMAN_REQUIRED with no enrolment is kept as the retention (never as an enrolment).
-    func retainIfClinical(_ answer: BoundaryAnswer, since day: String) {
-        guard answer.planOutcome == .clinicalHumanRequired, answer.enrolled != true else { return }
-        signals.update { $0.onboardingRetention = HostSignals.Retention(since: day) }
+    /// The onboarding's answer resolves the marker: CLINICAL_HUMAN_REQUIRED with no enrolment becomes the retention (never an enrolment); any
+    /// other answer clears it. A retention that cannot be made durable answers PERSISTENCE_FAILURE: the marker left on disk keeps it retained.
+    func resolveOnboarding(_ answer: BoundaryAnswer?, since day: String) -> Write? {
+        let clinical = answer?.planOutcome == .clinicalHumanRequired && answer?.enrolled != true
+        let ok = signals.update { if clinical { $0.onboardingRetention = HostSignals.Retention(since: day) }; $0.onboardingInFlight = false }
+        guard clinical, !ok else { return nil }
+        let a = Self.hostFailure("PERSISTENCE_FAILURE", "The clinical outcome could not be saved on this device; the onboarding stays retained", state: "BLOCKED")
+        return Write(answer: a, outcome: outcome(a))
     }
 
     public func onboardingRetention() async -> Result<OnboardingRetention?, BoundaryError> {
         await onQueue {
-            self.signals.flush()
-            if self.signals.unreadable { return .failure(BoundaryError(code: Code(raw: HostCode.hostUnavailable))) }
-            return .success(self.signals.current.onboardingRetention.map {
-                OnboardingRetention(status: "CLINICAL_HUMAN_REQUIRED", since: $0.since, releasedBy: Self.retentionReleasedBy)
+            guard let r = self.currentRetention() else { return .failure(BoundaryError(code: Code(raw: HostCode.hostUnavailable))) }
+            return .success(r.map {
+                OnboardingRetention(status: $0.since == nil ? "ONBOARDING_UNCONFIRMED" : "CLINICAL_HUMAN_REQUIRED", since: $0.since, releasedBy: Self.retentionReleasedBy)
             })
         }
+    }
+
+    /// On open (QRE P3-3): a health-facts erasure of the drafts left pending is completed, and a stale in-flight marker with a record cleared.
+    func settleOnOpen() {
+        drafts.settlePendingErasure()
+        _ = currentRetention()
     }
 
     // MARK: D04 race window
@@ -51,7 +75,7 @@ extension CoachingHost {
     // MARK: #114 A6 report drafts
 
     public func reportDrafts() async -> Result<[ReportDraft], BoundaryError> {
-        await onQueue { self.drafts.read().map { $0.sorted { $0.key < $1.key } } }
+        await onQueue { self.drafts.readLocked().map { $0.sorted { $0.key < $1.key } } }
     }
     public func saveReportDraft(_ draft: ReportDraft) async -> Result<Void, BoundaryError> {
         await onQueue {
@@ -76,7 +100,8 @@ extension CoachingHost {
 /// file is never overwritten (fail closed: reads and writes answer RECORD_UNAVAILABLE); nothing is written for an erased athlete.
 final class DraftStore {
     let file: URL
-    var withLock: (() throws -> Result<Void, BoundaryError>) throws -> Result<Void, BoundaryError> = { try $0() }
+    /// The athlete's lock (the host's `NativeStore.withLock`, re-entrant on the engine queue).
+    var withLock: (() throws -> Void) throws -> Void = { try $0() }
     var erased: () -> Bool = { false }
     /// Tests only: returns false to make the next write fail.
     var writeHook: (() -> Bool)?
@@ -99,8 +124,19 @@ final class DraftStore {
         guard let pending = erasurePending() else { return false }      // unknown: nothing is read and nothing is removed
         guard pending else { return true }
         if removeHook?() != false { try? FileManager.default.removeItem(at: file) }
-        guard !FileManager.default.fileExists(atPath: file.path) else { return false }
+        // QRE P3-3: a temporary a writer left (it holds the same drafts) goes too; a folder that cannot be listed leaves the erasure pending.
+        let dir = file.deletingLastPathComponent(), prefix = ".\(file.lastPathComponent)."
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return false }
+        for n in names where n.hasPrefix(prefix) && n.hasSuffix(".tmp") { try? FileManager.default.removeItem(at: dir.appendingPathComponent(n)) }
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: dir.path))?.contains { $0.hasPrefix(prefix) && $0.hasSuffix(".tmp") } ?? true
+        guard !FileManager.default.fileExists(atPath: file.path), !left else { return false }
         releaseErasure(); return true
+    }
+    /// `read` under the athlete's lock (QRE P3-2: the erasure's completion and the read see one state of the file).
+    func readLocked() -> Result<[ReportDraft], BoundaryError> {
+        var r: Result<[ReportDraft], BoundaryError> = .failure(Self.unavailable)
+        do { try withLock { r = self.read() } } catch { return .failure(BoundaryError(code: Code(raw: HostCode.hostUnavailable))) }
+        return r
     }
     func read() -> Result<[ReportDraft], BoundaryError> {
         guard settlePendingErasure() else { return .failure(Self.unavailable) }      // never read drafts an erasure asked to remove
@@ -110,8 +146,9 @@ final class DraftStore {
     }
     /// `f` edits the list (or refuses with an error); the result is on disk when this returns `.success`.
     func change(_ f: @escaping (inout [ReportDraft]) -> BoundaryError?) -> Result<Void, BoundaryError> {
+        var out: Result<Void, BoundaryError> = .failure(Self.unavailable)
         do {
-            return try withLock {
+            try withLock { out = {
                 if self.erased() { return .failure(BoundaryError(code: "GONE")) }
                 guard case .success(var list) = self.read() else { return .failure(Self.unavailable) }
                 if let e = f(&list) { return .failure(e) }
@@ -121,7 +158,8 @@ final class DraftStore {
                 do { try AtomicFile.write(d, to: self.file) } catch { return .failure(BoundaryError(code: "PERSISTENCE_FAILURE")) }
                 if self.erased() { try? FileManager.default.removeItem(at: self.file); return .failure(BoundaryError(code: "GONE")) }
                 return .success(())
-            }
+            }() }
         } catch { return .failure(BoundaryError(code: Code(raw: HostCode.hostUnavailable))) }
+        return out
     }
 }

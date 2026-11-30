@@ -158,7 +158,14 @@ function timeInZonesOf(readings,series,{durationSeconds=null,enabled=false}={}){
 const PROBE_MAX_WEEKS=60;
 const isDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'));
 const plusDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+// QRE P3-4: one probe per kind and start date (the answer only depends on them and on the frozen reader).
+const RACE_WINDOWS=new Map();
 export function raceWindow({kind,startDate}={}){
+ const key=typeof kind==='string'&&isDay(startDate)?kind+'|'+startDate:null;
+ if(key&&RACE_WINDOWS.has(key))return JSON.parse(RACE_WINDOWS.get(key));
+ const r=probeRaceWindow({kind,startDate});if(key)RACE_WINDOWS.set(key,JSON.stringify(r));return r;
+}
+function probeRaceWindow({kind,startDate}){
  if(typeof kind!=='string'||!isDay(startDate))return {ok:false,error:{code:'INVALID_REQUEST',fields:['kind','startDate'].filter(k=>k==='kind'?typeof kind!=='string':!isDay(startDate))}};
  const read=(weeks,gap)=>canonicalizeIntake({version:INTAKE_VERSION,synthetic:true,purpose:'SHADOW_REFERENCE',asOf:startDate,startDate,weeks,
   athlete:{goals:{run:{kind:'RACE',event:{kind,date:plusDays(startDate,gap)}}}}});
@@ -166,8 +173,10 @@ export function raceWindow({kind,startDate}={}){
  if(first.errors.includes('event.supported10KOrHalfMarathon')||first.scope==='EVENT_DISTANCE_OUTSIDE_V1')return {ok:true,kind,startDate,supported:false,limited:false,planWeeks:[],byWeeks:[]};
  const planWeeks=[];for(let w=1;w<=PROBE_MAX_WEEKS;w++)if(!read(w,0).errors.includes('weeks.4/8/12/16'))planWeeks.push(w);
  const byWeeks=planWeeks.map(weeks=>{const ok=[];let refused=false;for(let g=0;g<=(weeks+2)*7;g++){if(read(weeks,g).errors.includes('event.withinHorizonAndNotImmediate'))refused=true;else ok.push(g);}
-  return {weeks,limited:refused,minDays:ok.length?ok[0]:null,maxDays:ok.length?ok.at(-1):null,earliestDate:ok.length?plusDays(startDate,ok[0]):null,latestDate:ok.length?plusDays(startDate,ok.at(-1)):null};});
- const limited=byWeeks.some(b=>b.limited),lim=byWeeks.filter(b=>b.minDays!==null);
+  // QRE P3-4: a window the engine does not limit has no edges (the probe's own range is never reported as one).
+  if(!refused||!ok.length)return {weeks,limited:refused,minDays:null,maxDays:null,earliestDate:null,latestDate:null};
+  return {weeks,limited:true,minDays:ok[0],maxDays:ok.at(-1),earliestDate:plusDays(startDate,ok[0]),latestDate:plusDays(startDate,ok.at(-1))};});
+ const limited=byWeeks.some(b=>b.limited),lim=byWeeks.filter(b=>b.limited&&b.minDays!==null);
  return {ok:true,kind,startDate,supported:true,limited,planWeeks,byWeeks,
   minDays:limited&&lim.length?Math.min(...lim.map(b=>b.minDays)):null,maxDays:limited&&lim.length?Math.max(...lim.map(b=>b.maxDays)):null,
   earliestDate:limited&&lim.length?plusDays(startDate,Math.min(...lim.map(b=>b.minDays))):null,latestDate:limited&&lim.length?plusDays(startDate,Math.max(...lim.map(b=>b.maxDays))):null};

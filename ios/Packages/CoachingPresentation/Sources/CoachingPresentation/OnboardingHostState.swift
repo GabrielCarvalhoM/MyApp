@@ -36,12 +36,13 @@ public struct RaceWindowForWeeks: Decodable, Equatable, Sendable {
 /// Kept across relaunches; erased with the account. `releasedBy` names what releases it on this install today: the account erasure only —
 /// the engine has no readiness declaration for an athlete without a record (CCP-ONB-2 §D24; decision pending, never invented here).
 public struct OnboardingRetention: Decodable, Equatable, Sendable {
-    /// CLINICAL_HUMAN_REQUIRED.
+    /// CLINICAL_HUMAN_REQUIRED (the engine's answer, kept), or ONBOARDING_UNCONFIRMED (QRE P2-1: an onboarding was sent and its answer was
+    /// never resolved on this install, and no record exists: held as retained, fail closed). The UI shows "Hoje · retido" for both.
     public let status: Code
-    /// The plan-local day of the engine's answer.
-    public let since: String
+    /// The plan-local day of the engine's answer; nil for ONBOARDING_UNCONFIRMED.
+    public let since: String?
     public let releasedBy: [Code]
-    public init(status: Code, since: String, releasedBy: [Code]) { self.status = status; self.since = since; self.releasedBy = releasedBy }
+    public init(status: Code, since: String?, releasedBy: [Code]) { self.status = status; self.since = since; self.releasedBy = releasedBy }
 }
 
 /// #114 A6: a report the athlete started and did not send (left by ‹, the app closed, the urgent route shown). The host keeps it durably per

@@ -137,7 +137,9 @@ test('CCP-ONB-2 raceWindow: read from the frozen intake reader; for every kind i
   }
  }
  const m=raceWindow({kind:'MARATHON',startDate:'2026-11-16'});assert.equal(m.supported,true);assert.equal(m.limited,false);
- for(const b of m.byWeeks)for(const g of [b.minDays,b.maxDays])assert.equal(enrol('MARATHON',b.weeks,g),'PROPOSED','MARATHON '+b.weeks+'/'+g);
+ assert.ok(m.byWeeks.every(b=>b.minDays===null&&b.maxDays===null&&b.earliestDate===null&&b.latestDate===null),'no edges for an unlimited kind');
+ for(const b of m.byWeeks)for(const g of [0,b.weeks*7-1,b.weeks*7+7])assert.equal(enrol('MARATHON',b.weeks,g),'PROPOSED','MARATHON '+b.weeks+'/'+g);
+ assert.deepEqual(raceWindow({kind:'10K',startDate:'2026-11-16'}),raceWindow({kind:'10K',startDate:'2026-11-16'}),'cached: the same answer');
  for(const kind of ['ULTRA','XYZ']){const w=raceWindow({kind,startDate:'2026-11-16'});assert.equal(w.supported,false,kind);assert.notEqual(enrol(kind,16,60),'PROPOSED',kind);}
  assert.equal(raceWindow({kind:'10K',startDate:'nope'}).ok,false);
 });

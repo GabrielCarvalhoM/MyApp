@@ -39,6 +39,40 @@ final class OnboardingHostStateTests: XCTestCase {
         emit("ccp-onb-2-d24", ["first": "CLINICAL_HUMAN_REQUIRED/enrolled=false", "resend": "CLINICAL_RETENTION (nothing sent)", "afterRelaunch": "retained", "afterErasure": "signals file removed"])
     }
 
+    /// QRE P2-1: the in-flight marker is on disk before the onboarding is sent; a lost retention write or a process death never lets a
+    /// changed draft enrol afterwards.
+    func testTheRetentionSurvivesAFailedWriteAndAProcessDeath() async throws {
+        // (a) The marker cannot be written: nothing is sent.
+        let e = try await HostFixture.make("d24-nomark"); defer { TestEnv.cleanup("d24-nomark") }
+        e.host.signals.writeHook = { false }
+        let none = await e.host.onboard(Self.clinical(Athlete.answers()), consents: Athlete.all).answer
+        XCTAssertEqual(none.error?.code, "PERSISTENCE_FAILURE"); e.host.signals.writeHook = nil
+        guard case .failure(let ne) = await e.host.plan(week: nil) else { return XCTFail("enrolled") }; XCTAssertEqual(ne.code, "NOT_ENROLLED")
+        // (b) The marker is on disk, the engine answers CLINICAL, the retention write fails, the app is killed: the next process holds it.
+        let f = try await HostFixture.make("d24-durable"); defer { TestEnv.cleanup("d24-durable") }
+        var n = 0; f.host.signals.writeHook = { n += 1; return n == 1 }
+        let o = await f.host.onboard(Self.clinical(Athlete.answers()), consents: Athlete.all).answer
+        XCTAssertEqual(o.error?.code, "PERSISTENCE_FAILURE", "never reported as saved")
+        let g = try await f.reopen()
+        let r = try await g.host.onboardingRetention().get(); XCTAssertEqual(r?.status, "ONBOARDING_UNCONFIRMED"); XCTAssertNil(r?.since)
+        let changed = await g.host.onboard(Athlete.answers(), consents: Athlete.all).answer; XCTAssertEqual(changed.error?.code, "CLINICAL_RETENTION")
+        guard case .failure(let ge) = await g.host.plan(week: nil) else { return XCTFail("a changed draft enrolled") }; XCTAssertEqual(ge.code, "NOT_ENROLLED")
+        // (c) Killed right after the marker, before any answer: the same.
+        let h = try await HostFixture.make("d24-killed"); defer { TestEnv.cleanup("d24-killed") }
+        _ = await h.host.onQueue { h.host.signals.update { $0.onboardingInFlight = true } }
+        let k = try await h.reopen()
+        let kr = try await k.host.onboardingRetention().get(); XCTAssertEqual(kr?.status, "ONBOARDING_UNCONFIRMED")
+        let ko = await k.host.onboard(Athlete.answers(), consents: Athlete.all).answer; XCTAssertEqual(ko.error?.code, "CLINICAL_RETENTION")
+        // (d) A marker left beside a record (the enrolment happened, then the process died): cleared on open, never a retention.
+        let m = try await HostFixture.make("d24-enrolled"); defer { TestEnv.cleanup("d24-enrolled") }
+        _ = await m.host.onboard(Athlete.answers(), consents: Athlete.all)
+        _ = await m.host.onQueue { m.host.signals.update { $0.onboardingInFlight = true } }
+        let mm = try await m.reopen()
+        let mr = try await mm.host.onboardingRetention().get(); XCTAssertNil(mr); XCTAssertFalse(mm.host.signals.current.onboardingInFlight)
+        emit("ccp-onb-2-d24-durability", ["markerNotWritten": "nothing sent", "retentionWriteFailed": "PERSISTENCE_FAILURE; next process: ONBOARDING_UNCONFIRMED, changed draft refused",
+                                          "killedAfterMarker": "ONBOARDING_UNCONFIRMED, refused", "markerWithRecord": "cleared"])
+    }
+
     func testAnUnreadableSignalsFileSendsNothing() async throws {
         let f = try await HostFixture.make("d24-unreadable"); defer { TestEnv.cleanup("d24-unreadable") }
         try Data("not json".utf8).write(to: CoachingHost.signalsFile(TestEnv.rootNoClean("d24-unreadable"), f.host.tag))
@@ -173,6 +207,17 @@ final class OnboardingHostStateTests: XCTestCase {
         let none = try await f.host.reportDrafts().get(); XCTAssertEqual(none, [])
         let g = try await f.reopen(); let after = try await g.host.reportDrafts().get(); XCTAssertEqual(after, [])
         emit("ccp-onb-2-erase-health-facts", ["drafts": "2 removed with the health facts", "marker": "released", "afterRelaunch": "none"])
+    }
+
+    /// QRE P3-5: the engine refuses the erasure (unknown ids); the drafts are gone anyway (the athlete's act; privacy first).
+    func testARefusedErasureStillTakesTheDrafts() async throws {
+        let f = try await HostFixture.make("a6-erase-refused"); defer { TestEnv.cleanup("a6-erase-refused") }
+        _ = await f.host.onboard(Athlete.answers(), consents: Athlete.all)
+        _ = try await f.host.saveReportDraft(ReportDraft(key: "route:x", savedAt: Date(), payload: Data("signs".utf8))).get()
+        let refused = await f.host.eraseHealthFacts(eventIds: ["no-such-event"])
+        XCTAssertEqual(refused.answer.error?.code, "NOT_FOUND")
+        let none = try await f.host.reportDrafts().get(); XCTAssertEqual(none, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: CoachingHost.draftsFile(TestEnv.rootNoClean("a6-erase-refused"), f.host.tag).path))
     }
 
     func testAFailureBetweenTheErasureStepsNeverLeavesADraftReadable() async throws {

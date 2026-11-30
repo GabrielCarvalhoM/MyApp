@@ -23,7 +23,11 @@ struct HostSignals: Codable, Equatable {
     /// CCP-ONB-2 (SEC, #125): an `eraseHealthFacts` asked for every report draft to go (their payload may hold sign answers). Set durably with
     /// the erasure's own signal before anything is removed; cleared only once the drafts file is gone. While set, no draft is ever read.
     var draftsErasurePending = false
-    struct Retention: Codable, Equatable { let since: String }
+    /// `since` nil: an onboarding sent and never resolved (no answer kept, no record): held as retained (fail closed, QRE P2-1).
+    struct Retention: Codable, Equatable { let since: String? }
+    /// QRE P2-1: an onboarding is in flight. Written before it is sent, resolved from its answer; found set with no record on this install,
+    /// it reads as a retention (fail closed); with a record (the enrolment happened) it is cleared.
+    var onboardingInFlight = false
 
     enum Scope: String, Codable, Equatable { case outsideV1Scope = "OUTSIDE_V1_SCOPE", clinicalHumanRequired = "CLINICAL_HUMAN_REQUIRED" }
     /// `change` applied, keeping every signal at least as strict as it is now (a set signal stays set; a scope is replaced, never cleared).
@@ -32,17 +36,17 @@ struct HostSignals: Codable, Equatable {
         return HostSignals(screenRequiredAfterErasure: screenRequiredAfterErasure || n.screenRequiredAfterErasure, scope: n.scope ?? scope,
                            pendingIntake: pendingIntake || n.pendingIntake, warningSignsAsked: warningSignsAsked || n.warningSignsAsked,
                            onboardingRetention: n.onboardingRetention ?? onboardingRetention,
-                           draftsErasurePending: draftsErasurePending || n.draftsErasurePending)
+                           draftsErasurePending: draftsErasurePending || n.draftsErasurePending, onboardingInFlight: onboardingInFlight || n.onboardingInFlight)
     }
     /// In memory only, while the file cannot be read (QRE-A-08: never written to disk as a fact).
     static let failClosed = HostSignals(screenRequiredAfterErasure: true, scope: nil, pendingIntake: true, warningSignsAsked: true)
 
     init(screenRequiredAfterErasure: Bool = false, scope: Scope? = nil, pendingIntake: Bool = false, warningSignsAsked: Bool = false,
-         onboardingRetention: Retention? = nil, draftsErasurePending: Bool = false) {
+         onboardingRetention: Retention? = nil, draftsErasurePending: Bool = false, onboardingInFlight: Bool = false) {
         self.screenRequiredAfterErasure = screenRequiredAfterErasure; self.scope = scope; self.pendingIntake = pendingIntake; self.warningSignsAsked = warningSignsAsked
-        self.onboardingRetention = onboardingRetention; self.draftsErasurePending = draftsErasurePending
+        self.onboardingRetention = onboardingRetention; self.draftsErasurePending = draftsErasurePending; self.onboardingInFlight = onboardingInFlight
     }
-    enum CodingKeys: String, CodingKey { case screenRequiredAfterErasure, scope, pendingIntake, warningSignsAsked, onboardingRetention, draftsErasurePending }
+    enum CodingKeys: String, CodingKey { case screenRequiredAfterErasure, scope, pendingIntake, warningSignsAsked, onboardingRetention, draftsErasurePending, onboardingInFlight }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         screenRequiredAfterErasure = try c.decodeIfPresent(Bool.self, forKey: .screenRequiredAfterErasure) ?? false
@@ -51,6 +55,7 @@ struct HostSignals: Codable, Equatable {
         warningSignsAsked = try c.decodeIfPresent(Bool.self, forKey: .warningSignsAsked) ?? false
         onboardingRetention = try c.decodeIfPresent(Retention.self, forKey: .onboardingRetention)
         draftsErasurePending = try c.decodeIfPresent(Bool.self, forKey: .draftsErasurePending) ?? false
+        onboardingInFlight = try c.decodeIfPresent(Bool.self, forKey: .onboardingInFlight) ?? false
     }
 }
 
