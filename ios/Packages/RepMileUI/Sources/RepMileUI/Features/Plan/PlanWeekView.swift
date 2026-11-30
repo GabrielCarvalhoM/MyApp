@@ -5,6 +5,7 @@ import SwiftUI
 /// reading (current `509:115`, past `592:820`, ahead `592:480`), "Dia a dia", the footnote and the phases card.
 struct PlanWeekView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var weekIndex: Int?
     var openSession: (PlannedSession) -> Void
     var cantThisDay: (PlannedSession) -> Void
@@ -55,7 +56,15 @@ struct PlanWeekView: View {
             RoundNavButton(icon: .chevronEsquerda, label: L.t("plan.week.prev"), enabled: current > 0) { weekIndex = current - 1 }.accessibilityIdentifier("plan-week-prev")
             Spacer()
             VStack(spacing: 2) {
-                Text([L.f("plan.week.title", "\(current + 1)", "\(total)"), L.code("phase", entry?.phase)].compactMap { $0 }.joined(separator: " · ")).rmText(.subtitulo)
+                // "Semana 3 de 8 · Construção"; when it does not fit one line, the phase goes under it without the "·".
+                let title = L.f("plan.week.title", "\(current + 1)", "\(total)"), phase = L.code("phase", entry?.phase)
+                ViewThatFits(in: .horizontal) {
+                    Text([title, phase].compactMap { $0 }.joined(separator: " · ")).rmText(.subtitulo).lineLimit(1).fixedSize()
+                    VStack(spacing: 0) {
+                        Text(title).rmText(.subtitulo)
+                        if let phase { Text(phase).rmText(.subtitulo) }
+                    }
+                }
                 if let w = week { Text(Fmt.weekRange(w.startDate)).rmText(.detalhe, RM.Palette.textoSecundario) }
             }
             .multilineTextAlignment(.center)
@@ -86,14 +95,17 @@ struct PlanWeekView: View {
                                 : L.f("plan.strength.minutes", Fmt.minutes(s.strengthDoneMinutes), Fmt.minutes(s.strengthPlannedMinutes)))
             }
             // `509:149`: the ring beside its reading; at large text sizes (no Figma frame for Plano) the reading goes under the ring.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 20) { ring; readings.fixedSize() ; Spacer(minLength: 0) }
+            // `509:149` / `592:480`: the reading beside the ring (it wraps there if it must); under the ring only at accessibility sizes.
+            if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 16) { ring.frame(maxWidth: .infinity); readings }
+            } else {
+                HStack(spacing: 20) { ring; readings.frame(maxWidth: .infinity, alignment: .leading) }
             }
             VStack(spacing: 8) {
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline) { timeLabel(ahead); Spacer(); timeValue(s, ahead: ahead) }
+                    HStack(alignment: .firstTextBaseline) { timeLabel(ahead); Spacer(minLength: 8); timeValue(s, ahead: ahead) }
                     VStack(alignment: .leading, spacing: 2) { timeLabel(ahead); timeValue(s, ahead: ahead) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
@@ -143,6 +155,7 @@ extension Fmt {
     /// "26 out", "1 nov" (day and the short stand-alone month, as the Figma week ranges).
     static func dayMonthShort(_ s: String) -> String {
         guard let d = day(s) else { return "" }
+        if locale.language.languageCode?.identifier == "en" { return formatted(d, "MMM d") }   // "Nov 12"
         let f = DateFormatter(); f.calendar = calendar; f.timeZone = utc; f.locale = locale
         let month = f.shortStandaloneMonthSymbols[calendar.component(.month, from: d) - 1].replacingOccurrences(of: ".", with: "")
         return dayNumber(s) + " " + month.lowercased(with: locale)

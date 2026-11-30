@@ -9,6 +9,7 @@ struct PlanPausedView: View {
     let plan: PlanView
     let guidance: ClinicalGuidance?
     let openReadiness: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The way back under "Como voltar": one card per sport the engine holds, or (when the view names none) the single declaration Hoje
     /// offers. Never no way back (QRE #131 P3-2).
@@ -31,14 +32,19 @@ struct PlanPausedView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ZStack {
-                Capsule().stroke(RM.Palette.fundoTrilho, lineWidth: 16).frame(width: 190, height: 130)
-                Capsule().stroke(RM.Palette.fundoElevado2, lineWidth: 14).frame(width: 150, height: 90)
-                VStack(spacing: 2) {
-                    Text(L.t("plan.paused.ring")).rmText(.rotulo)
-                    if held.count == 2 { Text(L.t("plan.paused.ring.both")).rmText(.detalhe, RM.Palette.textoSecundario) }
+            // `598:2705`: the caption inside the empty track; at accessibility sizes it goes under the track, whole (§6).
+            let caption = VStack(spacing: 2) {
+                Text(L.t("plan.paused.ring")).rmText(.rotulo)
+                if held.count == 2 { Text(L.t("plan.paused.ring.both")).rmText(.detalhe, RM.Palette.textoSecundario) }
+            }
+            .multilineTextAlignment(.center)
+            VStack(spacing: 12) {
+                ZStack {
+                    Capsule().stroke(RM.Palette.fundoTrilho, lineWidth: 16).frame(width: 190, height: 130)
+                    Capsule().stroke(RM.Palette.fundoElevado2, lineWidth: 14).frame(width: 150, height: 90)
+                    if !typeSize.isAccessibilitySize { caption.lineLimit(1).minimumScaleFactor(0.5).frame(width: 120, height: 58) }
                 }
-                .lineLimit(1).minimumScaleFactor(0.3).frame(width: 120, height: 58)
+                if typeSize.isAccessibilitySize { caption.fixedSize(horizontal: false, vertical: true) }
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 56)

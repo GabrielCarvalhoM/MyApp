@@ -185,3 +185,20 @@ Um relato não concluído **com minutos** (corrida parada aos 12 min) é parcial
 Plano e o detalhe mostram "Não feita" / "Não feito" só para relato não concluído **sem minutos**; com minutos, a linha mostra os minutos
 registrados, sem rótulo, sem ✓ e sem ✗, e não conta como feita. A regra lê só os campos do registro (`completed`, `minutes`), nunca o
 plano. Nenhuma captura do motor tem essa linha, então as capturas não mudam (o teste deriva a linha, ver o comentário).
+
+### 7.3 Revisão visual do PR #131 (NOT_READY, um P1) e o que mudou
+- P1 · grade de métricas do treino (`645:1407`, `645:807`): 3 colunas no padrão, 2 em XXXL, 1 nos tamanhos de acessibilidade; valor
+  prescrito nunca truncado nem reduzido; rótulo não quebra no meio da palavra. Teste de UI em AccessibilityXXXL.
+- P2: leitura "previstos" ao lado do anel no tamanho padrão (`592:480`; embaixo só em acessibilidade); gráfico de esforço com "forte"/
+  "leve", eixo de minutos (0, marcas redondas, total) e "Aquec." / parte principal ("3 × 5 min" ou "Contínuo · 35 min") / "Desaq.", sem
+  o vão acima; rodapé de início opaco; faixa arredondada na semana atual do Mês (`596:1403`); Fases com o planejado esmaecido e o feito
+  (do registro) sólido por cima, sem barra onde o plano não tem número (`592:820`); legenda da pausa abaixo do anel em acessibilidade;
+  Sim/Não com 44 pt de área de toque.
+- P3: linha do tempo da semana alinhada; título da semana quebra sem o "·"; Fases com todos os nomes inteiros (rolagem) e uma linha
+  única por fase; faixa opaca sob a barra de status do Plano; legenda do Mês como o frame e o longão mais alto; "‹ Hoje" / "‹ Plano"
+  com rótulo de VoiceOver; data longa "Quinta · 12 nov" (sem "-feira", sem "de"; inglês "Thursday · Nov 12"); etiqueta da modalidade
+  neutra sob retenção (`645:749`); dias fora das semanas do plano sem marca; volta com chevron em `805:354`.
+- Marcado como o Figma já estava: o disco de escolhido em `843:1631` usa `agora` / `agora/sobre` (branco com check escuro no escuro).
+- "Responder" em `645:1407`: não há fluxo para responder a pergunta do motor (o ASK de `eligibility.currentAssessment`; a pergunta em
+  si é K16) nem folha de proposta do #99 que sirva aqui. Fica o início desativado e a linha "Prévia…"; registrado em **FD-8** (e K16).
+- Rótulo do gráfico: `645:807` escreve "Aquecimento", `645:1407` "Aquec."; o app usa "Aquec." nos dois.

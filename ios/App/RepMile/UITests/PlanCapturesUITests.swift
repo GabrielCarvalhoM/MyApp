@@ -42,6 +42,12 @@ final class PlanCapturesUITests: XCTestCase {
         var app = launch("today")
         app.buttons["tab-plan"].tap()
         _ = reach(app, "plan-summary"); shot(app, "30 509-115 semana")
+        _ = reach(app, "plan-move-hint"); shot(app, "30 509-115 semana (abaixo da dobra)")
+        _ = reach(app, "plan-phases"); shot(app, "30 509-115 semana (fases)")
+        app.terminate()
+        app = launch("today")
+        app.buttons["tab-plan"].tap()
+        _ = reach(app, "plan-summary")
         app.buttons["plan-week-next"].tap()
         _ = reach(app, "plan-week-ahead", timeout: 5); shot(app, "30 592-480 semana provisoria")
         app.terminate()
@@ -76,15 +82,18 @@ final class PlanCapturesUITests: XCTestCase {
         app = launch("blocked")
         app.buttons["tab-plan"].tap()
         _ = reach(app, "plan-paused"); shot(app, "30 598-2705 pausado")
+        _ = reach(app, "plan-paused-declare-STRENGTH"); shot(app, "30 598-2705 pausado (como voltar)")
         app.terminate()
         app = launch("blocked", extra: ["-route", "session/w1-run-d1"])   // #98: Hoje under a hold leads with the hold panel (#99)
         _ = reach(app, "session-held-card", timeout: 5); shot(app, "31 645-749 retido")
+        _ = reach(app, "session-held-declare"); shot(app, "31 645-749 retido (declarar)")
         app.terminate()
 
         app = launch("needs-input")
         app.buttons["tab-plan"].tap()
         reach(app, "plan-session-w0-run-d6").tap()
         _ = reach(app, "session-provisional", timeout: 5); shot(app, "31 645-1407 provisoria")
+        _ = reach(app, "session-steps"); shot(app, "31 645-1407 provisoria (abaixo da dobra)")
     }
 
     @MainActor

@@ -243,4 +243,24 @@ final class PlanAndSessionTests: XCTestCase {
         XCTAssertLessThanOrEqual(row.frame.maxX, screen.maxX + 1, "the row's text stays on screen")
         attach(app, "Plano — texto acessível XXXL (dia a dia)")
     }
+
+    /// #131 visual review P1 (Figma 31 `645:1407`, `645:807`): at AccessibilityXXXL the metric grid is one column and every prescribed value
+    /// stays whole on screen (never truncated nor scaled away).
+    @MainActor
+    func testSessionMetricsAtTheLargestTextSizeAreOneColumnAndOnScreen() {
+        for (scenario, id) in [("needs-input", "w0-run-d6"), ("week-done", "w0-run-d3")] {
+            let app = launch(scenario, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                                               "-route", "session/\(id)"])
+            XCTAssertTrue(app.descendants(matching: .any)["screen-session"].waitForExistence(timeout: 10))
+            let screen = app.windows.firstMatch.frame
+            let metrics = (0..<6).map { app.descendants(matching: .any)["session-metric-\($0)"] }.filter { $0.exists }
+            XCTAssertGreaterThanOrEqual(metrics.count, 2, scenario)
+            for m in metrics {
+                XCTAssertEqual(m.frame.minX, metrics[0].frame.minX, accuracy: 1, "one column (\(scenario))")
+                XCTAssertLessThanOrEqual(m.frame.maxX, screen.maxX + 1, "\(m.label) stays on screen (\(scenario))")
+            }
+            attach(app, "Treino planejado — métricas em AccessibilityXXXL (\(scenario))")
+            app.terminate()
+        }
+    }
 }

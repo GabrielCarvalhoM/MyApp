@@ -12,6 +12,9 @@ struct SessionDetailView: View {
     var onCantThisDay: (PlannedSession) -> Void = { _ in }
     /// The readiness declaration, the only way back from a hold: required, so a held session never shows a silent button (QRE #131 P2-6).
     let onReadiness: () -> Void
+    /// The tab the detail was opened from ("‹ Hoje", "‹ Plano"; Figma 31 navigation).
+    let backTitle: String
+    @Environment(\.dismiss) private var dismiss
 
     private var sport: Sport { Sport(code: session.sport.raw) ?? .run }
     private var startability: Startability { model.startability(of: session) }
@@ -55,6 +58,17 @@ struct SessionDetailView: View {
         .safeAreaInset(edge: .bottom) { startBar }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { dismiss() } label: {
+                    HStack(spacing: 4) { RMIconView(.chevronEsquerda, size: 18); Text(backTitle).rmText(.subtitulo) }
+                        .foregroundStyle(RM.Palette.textoPrimario)
+                }
+                .accessibilityLabel(L.f("common.backTo", backTitle))
+                .accessibilityIdentifier("session-back")
+            }
+        }
         .toolbarBackground(RM.Palette.fundoApp, for: .navigationBar)
     }
 
@@ -62,13 +76,14 @@ struct SessionDetailView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // `645:749`: under a hold the sport label is neutral.
             HStack(spacing: 6) {
                 RMIconView(sport.icon, size: 14)
-                Text(TodayContent.title(session)).rmText(.rotulo, sport.color)
+                Text(TodayContent.title(session)).rmText(.rotulo, held ? RM.Palette.textoSecundario : sport.color)
             }
-            .foregroundStyle(sport.color)
+            .foregroundStyle(held ? RM.Palette.textoSecundario : sport.color)
             .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(sport.soft, in: Capsule())
+            .background(held ? RM.Palette.fundoElevado2 : sport.soft, in: Capsule())
             .modifier(StateChips(chips: chips))
             if held {
                 Text(L.t("session.held.title")).rmText(.numeroXL, RM.Palette.textoSecundario).accessibilityIdentifier("session-held")
@@ -130,7 +145,7 @@ struct SessionDetailView: View {
             }
         }
         .padding(.horizontal, RM.Space.gutter).padding(.top, 8).padding(.bottom, 8)
-        .background(RM.Palette.fundoApp.opacity(entry == nil && !paused ? 0.96 : 0))
+        .background(entry == nil && !paused ? RM.Palette.fundoApp : .clear)   // opaque: the caption never sits over content
     }
 }
 
@@ -138,18 +153,22 @@ extension String {
     var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
 
-/// The 3 × 2 (or fewer, closing without gaps) metric grid of a session header.
+/// The 3 × 2 (or fewer, closing without gaps) metric grid of a session header. At accessibility text sizes one column (no Figma frame):
+/// a prescribed value is never truncated nor scaled down, and a label never breaks inside a word.
 struct MetricGrid: View {
     struct Item: Hashable { let value: String; let label: String }
     let items: [Item]
+    @Environment(\.dynamicTypeSize) private var typeSize
+    static func columns(for size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 1 : size >= .xxxLarge ? 2 : 3 }
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], alignment: .leading, spacing: 16) {
-            ForEach(items, id: \.self) { i in
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .topLeading), count: Self.columns(for: typeSize)), alignment: .leading, spacing: 16) {
+            ForEach(Array(items.enumerated()), id: \.element) { n, i in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(i.value).rmText(.numeroS).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(i.value).rmText(.numeroS).fixedSize(horizontal: false, vertical: true)
                     Text(i.label).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("session-metric-\(n)")
             }
         }
     }

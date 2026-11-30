@@ -254,7 +254,8 @@ struct AppTabs: View {
         case .session(let id, let date):
             if let s = (model.plan?.week?.sessions ?? []).first(where: { $0.id == id && $0.date == date })
                 ?? model.weeks.flatMap(\.sessions).first(where: { $0.id == id && $0.date == date }) {
-                SessionDetailView(session: s, onStart: start, onCantThisDay: { sheet = .moving($0) }, onReadiness: { sheet = .readiness })
+                SessionDetailView(session: s, onStart: start, onCantThisDay: { sheet = .moving($0) }, onReadiness: { sheet = .readiness },
+                                  backTitle: L.t(tab == .plan ? "tab.plan" : "tab.today"))
             }
         }
     }

@@ -55,6 +55,11 @@ struct PlanScreen: View {
         }
         .scrollIndicators(.hidden)
         .background(alignment: .top) { RMGlow(color: RM.Palette.luzNeutra) }
+        // An opaque strip under the status bar: scrolled content never shows through it.
+        .overlay(alignment: .top) {
+            Color.clear.frame(height: 0).background(RM.Palette.fundoApp.ignoresSafeArea(edges: .top))
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
         .background(RM.Palette.fundoApp.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("screen-plan")

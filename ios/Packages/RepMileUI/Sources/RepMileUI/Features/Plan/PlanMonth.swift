@@ -42,7 +42,11 @@ struct PlanMonthView: View {
             .accessibilityHidden(true)
             VStack(spacing: 14) {
                 ForEach(m.rows, id: \.self) { row in
+                    // `596:1403`: the current week's row on a rounded band.
                     HStack(spacing: 0) { ForEach(row, id: \.self) { d in cell(d, inMonth: m.isInMonth(d)) } }
+                        .padding(.vertical, 6)
+                        .background(row.contains(today) ? RM.Palette.fundoElevado : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .accessibilityIdentifier(row.contains(today) ? "plan-month-current-week" : "")
                 }
             }
             .padding(.top, 14)
@@ -62,10 +66,15 @@ struct PlanMonthView: View {
             Text(Fmt.dayNumber(d)).rmText(.rotulo, d == today ? RM.Palette.agoraSobre : inMonth ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
                 .lineLimit(1).minimumScaleFactor(0.4)
                 .frame(width: 28, height: 28).background(d == today ? RM.Palette.agora : .clear, in: Circle())
+            // Days outside the plan's weeks carry no mark at all (never a rest dash: nothing was planned there).
             VStack(spacing: 2) {
-                markRow(run, color: race ? RM.Palette.marco : RM.Palette.corrida, width: 6, height: race ? 24 : 12, done: done).frame(height: race ? 24 : 12, alignment: .bottom)
-                Rectangle().fill(RM.Palette.linhaBase).frame(width: 12, height: 1)
-                markRow(strength, color: RM.Palette.forca, width: 6, height: 8, done: done).frame(height: 8, alignment: .top)
+                if inPlan(d) {
+                    markRow(run, color: race ? RM.Palette.marco : RM.Palette.corrida, width: 6, height: race ? 24 : nil, done: done).frame(height: 24, alignment: .bottom)
+                    Rectangle().fill(RM.Palette.linhaBase).frame(width: 12, height: 1)
+                    markRow(strength, color: RM.Palette.forca, width: 6, height: 8, done: done).frame(height: 8, alignment: .top)
+                } else {
+                    Color.clear.frame(width: 12, height: 35)
+                }
             }
         }
         .frame(maxWidth: .infinity)
@@ -74,28 +83,36 @@ struct PlanMonthView: View {
         .accessibilityLabel(Fmt.weekdayName(d) + " " + Fmt.dayNumber(d) + (sessions.isEmpty ? "" : ", " + sessions.map { TodayContent.title($0) }.joined(separator: ", ")))
     }
 
-    private func markRow(_ rows: [PlannedSession], color: Color, width: CGFloat, height: CGFloat, done: @escaping (PlannedSession) -> Bool) -> some View {
+    private func inPlan(_ d: String) -> Bool {
+        guard let first = weeks.map(\.startDate).min(), let last = weeks.map(\.startDate).max(), let l = Fmt.day(last),
+              let end = Fmt.calendar.date(byAdding: .day, value: 6, to: l) else { return false }
+        return d >= first && d <= Fmt.dayString(end)
+    }
+
+    /// `height` nil: by the session's duration (the long run is taller), 8 to 20 pt.
+    private func markRow(_ rows: [PlannedSession], color: Color, width: CGFloat, height: CGFloat?, done: @escaping (PlannedSession) -> Bool) -> some View {
         HStack(spacing: 2) {
             ForEach(rows, id: \.id) { s in
                 RoundedRectangle(cornerRadius: 2, style: .continuous).fill(done(s) ? color : .clear)
                     .overlay(RoundedRectangle(cornerRadius: 2, style: .continuous).strokeBorder(done(s) ? .clear : color, lineWidth: 1.5))
-                    .frame(width: width, height: height)
+                    .frame(width: width, height: height ?? CGFloat(min(20, max(8, (s.prescription?.durationMinutes ?? 30) / 4))))
             }
         }
     }
 
     private var legend: some View {
         HStack(spacing: 14) {
-            item(L.t("family.RUN")) { Circle().fill(RM.Palette.corrida) }
-            item(L.t("family.STRENGTH")) { Circle().fill(RM.Palette.forca) }
-            item(L.t("plan.legend.done")) { Circle().fill(RM.Palette.textoSecundario) }
-            item(L.t("plan.legend.planned")) { Capsule().strokeBorder(RM.Palette.textoSecundario, lineWidth: 1.5) }
-            item(L.t("plan.legend.race")) { Capsule().fill(RM.Palette.marco) }
+            // `596:1812` legend: run a dot, strength a block, done solid, planned an outline, the race a tall pill.
+            item(L.t("family.RUN")) { Circle().fill(RM.Palette.corrida).frame(width: 8, height: 8) }
+            item(L.t("family.STRENGTH")) { RoundedRectangle(cornerRadius: 2).fill(RM.Palette.forca).frame(width: 8, height: 8) }
+            item(L.t("plan.legend.done")) { RoundedRectangle(cornerRadius: 2).fill(RM.Palette.textoSecundario).frame(width: 8, height: 8) }
+            item(L.t("plan.legend.planned")) { Capsule().strokeBorder(RM.Palette.textoSecundario, lineWidth: 1.5).frame(width: 7, height: 12) }
+            item(L.t("plan.legend.race")) { Capsule().fill(RM.Palette.marco).frame(width: 7, height: 12) }
         }
         .accessibilityElement(children: .combine)
     }
     private func item<S: View>(_ t: String, @ViewBuilder _ shape: () -> S) -> some View {
-        HStack(spacing: 5) { shape().frame(width: 7, height: 10); Text(t).rmText(.tab, RM.Palette.textoSecundario) }
+        HStack(spacing: 5) { shape(); Text(t).rmText(.tab, RM.Palette.textoSecundario) }
     }
 }
 

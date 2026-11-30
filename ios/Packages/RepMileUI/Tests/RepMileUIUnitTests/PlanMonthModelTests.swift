@@ -31,4 +31,18 @@ final class PlanMonthModelTests: XCTestCase {
     func testAMonthTheWeeksDoNotTouchHasNoWeeksLine() {
         XCTAssertNil(PlanMonthModel(weeks: weeks, today: "2026-11-22", weekPlan: entries, offset: 6).subtitle)
     }
+
+    /// #131 visual review P1: three columns at standard sizes, two at XXXL, one at accessibility sizes.
+    func testMetricGridColumns() {
+        XCTAssertEqual(MetricGrid.columns(for: .large), 3)
+        XCTAssertEqual(MetricGrid.columns(for: .xxxLarge), 2)
+        XCTAssertEqual(MetricGrid.columns(for: .accessibility1), 1)
+        XCTAssertEqual(MetricGrid.columns(for: .accessibility5), 1)
+    }
+
+    /// The chart's minute axis (Figma `645:807` "0 10 20 34 min", `645:1407` "0 15 30 45 min").
+    func testChartTicks() {
+        XCTAssertEqual(StructureChart.ticks(totalMinutes: 34), [0, 10, 20, 34])
+        XCTAssertEqual(StructureChart.ticks(totalMinutes: 45), [0, 15, 30, 45])
+    }
 }

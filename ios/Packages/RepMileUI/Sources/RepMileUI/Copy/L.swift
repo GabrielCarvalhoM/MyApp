@@ -40,16 +40,20 @@ enum Fmt {
         let f = DateFormatter(); f.calendar = calendar; f.timeZone = utc; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
         return f.string(from: d)
     }
-    private static func formatted(_ d: Date, _ template: String) -> String {
+    static func formatted(_ d: Date, _ template: String) -> String {
         let f = DateFormatter(); f.calendar = calendar; f.timeZone = utc; f.locale = locale
         f.setLocalizedDateFormatFromTemplate(template)
         return f.string(from: d).replacingOccurrences(of: ".", with: "")
     }
-    /// "Domingo · 22 nov"
+    /// "Quinta · 12 nov" (Figma form: the weekday without "-feira", the short date; English "Thursday · Nov 12").
     static func longDay(_ s: String) -> String {
+        guard day(s) != nil else { return "" }
+        return weekdayLong(s) + " · " + dayMonthShort(s)
+    }
+    /// "Quinta", "Domingo", "Thursday": the weekday name, "-feira" dropped in Portuguese, first letter capitalised.
+    static func weekdayLong(_ s: String) -> String {
         guard let d = day(s) else { return "" }
-        let wd = formatted(d, "EEEE").capitalized(with: locale)
-        return wd + " · " + formatted(d, "d MMM")
+        return formatted(d, "EEEE").replacingOccurrences(of: "-feira", with: "").capitalizedFirst
     }
     /// "Qui", "Thu".
     static func weekdayShort(_ s: String) -> String { day(s).map { formatted($0, "EEE").capitalized(with: locale) } ?? "" }

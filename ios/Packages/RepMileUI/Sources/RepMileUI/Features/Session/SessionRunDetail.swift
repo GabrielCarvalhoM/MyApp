@@ -19,7 +19,7 @@ struct SessionRunDetail: View {
         MetricGrid(items: runMetrics(p, main: main, steps: steps)).padding(.top, 20)
         if let notice { notice.padding(.top, 20) }
         if !steps.isEmpty {
-            StructureChart(steps: steps).padding(.top, 24)
+            StructureChart(steps: steps).padding(.top, 16)
             Text(L.f("session.steps", Fmt.minutes(steps.reduce(0) { $0 + ($1.step.target.seconds ?? 0) } / 60))).rmText(.micro, RM.Palette.textoTerciario).padding(.top, 24)
             VStack(spacing: 4) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { i, s in StepRow(index: i + 1, step: s.step, repeats: s.repeats, highlighted: s.step.kind.raw == main?.kind.raw) }
@@ -79,29 +79,6 @@ struct SessionRunDetail: View {
                     .rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-}
-
-/// "Gráfico de estrutura": each step's width by its time, height by its RPE (display only).
-struct StructureChart: View {
-    let steps: [(step: RunStep, repeats: Int)]
-    var body: some View {
-        let expanded = steps.flatMap { s in Array(repeating: s.step, count: max(1, s.repeats)) }
-        let total = max(1, expanded.reduce(0) { $0 + ($1.target.seconds ?? 60) })
-        GeometryReader { g in
-            HStack(alignment: .bottom, spacing: 2) {
-                ForEach(Array(expanded.enumerated()), id: \.offset) { _, s in
-                    let rpe = s.intensity?.rpe?.last ?? 3
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(["WARMUP", "COOLDOWN", "RECOVERY"].contains(s.kind.raw) ? RM.Palette.corridaPrevisto : RM.Palette.corridaCheio)
-                        .frame(width: max(4, (g.size.width - CGFloat(expanded.count) * 2) * CGFloat((s.target.seconds ?? 60) / total)),
-                               height: 18 + 50 * CGFloat(rpe / 10))
-                }
-            }
-            .frame(maxHeight: .infinity, alignment: .bottom)
-        }
-        .frame(height: 72)
-        .accessibilityHidden(true)
     }
 }
 

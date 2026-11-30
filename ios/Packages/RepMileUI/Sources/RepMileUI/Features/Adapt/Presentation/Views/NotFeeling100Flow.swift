@@ -23,7 +23,17 @@ struct NotFeeling100Flow: View {
             }
             .background(RM.Palette.fundoApp.ignoresSafeArea())
             .navigationTitle(L.t("nf.title")).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { RMIconView(.fechar, size: 18) }.accessibilityLabel(L.t("common.close")) } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    // `805:354`: the kept result goes back with a chevron; the questions close with ✕.
+                    if case .outcome(.kept) = viewModel.phase {
+                        Button { dismiss() } label: { RMIconView(.chevronEsquerda, size: 18) }.accessibilityLabel(L.t("common.back"))
+                            .accessibilityIdentifier("nf-back-kept")
+                    } else {
+                        Button { dismiss() } label: { RMIconView(.fechar, size: 18) }.accessibilityLabel(L.t("common.close"))
+                    }
+                }
+            }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("flow-not-feeling-100")
     }
