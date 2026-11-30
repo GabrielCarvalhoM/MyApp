@@ -1,25 +1,17 @@
-# Gates on 8081fdc1 (code HEAD of #102 after merging front C 437efd06 and the QRE #131 fixes; the next commit adds only this evidence)
-guard (orchestration worktree's tools/orchestration/guard.mjs):
-guard: branch=claude/v1-ios-swiftui-i102-plan papel=C · SwiftUI base=v1-abc-ready-2026-11-26 head=HEAD
-guard: 650 caminhos alterados · 650 OK · 0 exigem aprovação · 0 proibidos
-exit 0
+# Gates on c084c308 (code HEAD of #102 after the QRE #131 re-check items; the next commit adds only this evidence)
+guard: 770 caminhos alterados · 770 OK · 0 exigem aprovação · 0 proibidos · exit 0
+swift-size: 147 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline · exit 0
+copy: gen_strings.py → 693 keys x 3 languages; 184 key-locales pending translation (Copy/PENDING_TRANSLATION.txt); regeneration leaves
+the three Localizable.strings unchanged; keys lost against front C 437efd06 (629) and the previous #102 head 4d05cb6d (693): none.
 
-swift-size: 147 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
-exit 0
+RepMileUI unit tests (unit-tests.txt): Executed 252 tests, with 0 failures (0 unexpected)
+  new in this round: PlanWeekSummaryTests.testAHoldAlwaysHasAWayBack, testAPastSessionWithoutARecordNeverLooksUpcoming,
+  testShortDatePerLocale (pt "Qui, 12 nov", es "Jue, 12 nov", en "Thu, Nov 12"); the B2 SKIPPED test now with a weekPlan.
 
-copy: python3 -I Copy/gen_strings.py → 693 keys x 3 languages; 174 key-locales pending translation (Copy/PENDING_TRANSLATION.txt).
-Keys lost against front C 437efd06 (629), the earlier #102 head cf5771f7 (676) and the base 7932c133 (614): none. Regeneration leaves
-the three Localizable.strings unchanged.
+sim.sh all --sim RepMile-C-3 (pinned by name; app and runner uninstalled first; at most two UI suites on the Mac):
+exit 0 · sim: tests Passed · 96/96 passed · 0 failed · 0 skipped · evidence sim-manifest-all.json (ios/.build/sim-runs/20261130T155458Z)
 
-RepMileUI unit tests (unit-tests.txt): Executed 249 tests, with 0 failures (0 unexpected)
-  #102: PlanWeekSummaryTests (11, incl. SKIPPED/non-executable with actions-B2-accept-unavailable, done row without exercises,
-  unknown timing, hold time today), PlanMonthModelTests (3), NotFeeling100SelectionTests (3, incl. one read at a time)
-
-sim.sh all --sim RepMile-C-3 (pinned by name; light, the default; app and runner uninstalled first; at most two UI suites on the Mac):
-exit 0 · sim: tests Passed · 96/96 passed · 0 failed · 0 skipped · evidence sim-manifest-all.json (ios/.build/sim-runs/20261130T150308Z)
-  #102 UI: PlanAndSessionTests (13: hold on every segment, provisional start disabled, largest text size, not done, month, …),
-  PlanCapturesUITests (3), GuidanceLevelUITests / EligibilityRestUITests (Continuar; held details opened with -route)
-
-Captures (captures/, captures.sh at 8081fdc1, clean tree): 15 screens × 8 configurations = 120 real simulator screenshots
-(PT-BR, EN, ES light and dark; PT-BR dark at AccessibilityL and XXXL), every run 3/3 passed, reached by identifiers and the #98 -route,
-603 × 1311, checksums in captures/SHA256SUMS. EN/ES show PT-BR where the copy is PENDING_TRANSLATION. No fidelity judgement here.
+Captures (captures/, captures.sh at c084c308; all 3 capture tests re-run in every configuration, a superset of the states touched):
+15 screens × 8 configurations = 120 real simulator screenshots (PT-BR, EN, ES light and dark; PT-BR dark AccessibilityL and XXXL),
+every run 3/3 passed, 603 × 1311, checksums in captures/SHA256SUMS. EN/ES show PT-BR where the copy is PENDING_TRANSLATION.
+No fidelity judgement here.
