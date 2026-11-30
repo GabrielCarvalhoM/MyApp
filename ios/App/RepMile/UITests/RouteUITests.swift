@@ -70,6 +70,21 @@ final class RouteUITests: XCTestCase {
         XCTAssertTrue(app.buttons["open-profile"].isHittable, "Hoje opens at the top again")
     }
 
+    /// Hoje opened scrolled to the race card (the phase-track captures of #122): the whole card is on screen, above the tab bar (the
+    /// scroll stops at the end of Hoje, so the card need not reach the top).
+    @MainActor
+    func testTodayRaceScrollsToTheRaceCard() {
+        let app = launch("today/race", scenario: "blocked")
+        let card = element(app, "today-race")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let tabTop = app.buttons["tab-today"].frame.minY
+        let deadline = Date().addingTimeInterval(5)
+        while card.frame.maxY > tabTop && Date() < deadline { usleep(200_000) }
+        XCTAssertGreaterThan(card.frame.minY, 0, "the card's top is on screen")
+        XCTAssertLessThan(card.frame.maxY, tabTop, "the card's bottom (the phase track) is above the tab bar")
+        attach(app, "-route today/race (blocked)")
+    }
+
     @MainActor
     func testPlanOpensTheWeek() {
         assertTab("plan", tab: "plan", screen: "screen-plan")

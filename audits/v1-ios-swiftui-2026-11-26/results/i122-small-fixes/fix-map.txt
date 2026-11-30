@@ -1,0 +1,39 @@
+# #122 + #129: each item → the Figma node → what changed → the test that pins it
+# Figma 90oyvXHxxBQAvr1netov7S, read-only (create_session; get_metadata page 551:6 "20 · Hoje" and 551:19 "83 · Idiomas, texto grande e
+# stress"; get_design_context 576:1455; get_screenshot 508:184, 576:1455). No use_figma. Fidelity is judged by the visual-ux-reviewer.
+
+#122 · phase track of Hoje's race card ("Fases até a prova · o branco é a semana de agora")
+- Figma: 519:1101 (week 3 of 8), race week 576:1455 / 576:1668, large text 889:605, EN 887:118, ES 887:853. All are one 8-week plan:
+  7 dots + the flag, three names (Construção, Específico, Polimento), one row.
+- The race week is the flag, not a dot (Figma: "semana 3 de 8" = 7 dots + flag; in race week every dot is done and the flag is lit,
+  576:1468 "Hoje é a prova", a 22-pt circle in marco at 12% = marco/suave). Applied only when the plan's last week is RACE_WEEK; otherwise
+  every week stays a dot and the flag follows (nothing assumed).                                PhaseTrackGeometry.init
+- A phase's dots are joined; phases are apart (Figma: lines 6→92 and 135→221, none between phases). Line 2 pt (was 1.5), done dots
+  8 pt (were 7), current 12 pt, future 7 pt; dot centres 6 + i·(w−12)/(slots−1) = 6, 49, … 264, flag 307 on 313 pt.
+- Names centred under their phase's dots (Figma: Construção x 20, Específico x 152.5: reproduced exactly), clamped inside the track.
+- Only the current phase's name is texto/primario; the others texto/terciario (Figma 576:1476: in race week the earlier phases are
+  terciario). Before: past phases were primario.
+- No overlap (#122): a name that would come closer than 8 pt to the previous one on its row goes to the next free row; rows stack.
+  A name wider than the track wraps inside it. The Figma case keeps one row.               PhaseTrackGeometry.labelFrames, PhaseLabelsLayout
+- Debug route `today/race` (Hoje scrolled to the race card) for the captures; `today/week` unchanged (TodayAnchor replaces the Bool).
+  tests: PhaseTrackTests.testTheFigmaEightWeekTrack (Figma centres, flag 307, one row, x 20 / 152.5),
+         testTheRaceWeekLightsTheFlag, testWithoutARaceWeekEveryWeekIsADot,
+         testTheEngineTwelveWeekPlanDoesNotOverlap (P-week-plan, the #122 case, 4 text sizes × 4 widths),
+         testNoPlanLengthOrTextSizeOverlaps (4…16 weeks × densest and block plans × pt-BR/en/es × 3 text sizes × 4 widths);
+         DebugRouteTests (parse + landing of today/race); RouteUITests.testTodayRaceScrollsToTheRaceCard.
+  captures: captures/ (12 conditions: blocked = 12-week plan in week 2, today = week 1; light/dark pt_BR, accessibility-large light/dark,
+            dark en_US and es_ES), index in captures-index.txt.
+
+#129 · P3 of the #99 re-review
+1. HoldPanel.copyKeys stays explicit; HoldTodayTests.testTheLayoutKeysAreEveryHoldKeyOfTheCopyTable checks it equals every `hold.*` key
+   of Copy/copy.psv plus today.hero.urgent.interim, today.hero.held, today.signal (and no duplicates).
+2. HoldTodayTests.today() passes holdLayout: true: no dependence on the machine's language.
+3. Captures ran from a clean tree (capture.sh refuses a dirty one and writes under the gitignored ios/.build/, copying into captures/ only
+   at the end): every manifest records uncommittedFiles: 0, and so does sim-all-manifest.json.
+
+Accepted differences / for the visual-ux-reviewer
+- Several rows of names (12-week plan: two rows at default size, three at accessibility-large) have no Figma frame: the Figma only draws
+  the 8-week case. This is the smallest change that removes the overlap without hiding a phase; another treatment is a design decision.
+- Figma Polimento sits at x 256.2 (between its dot and the flag); here it is centred under its dot (x 239 on 313 pt).
+- Out of scope, not changed: at accessibility-large the phase title above the track wraps mid-word ("Construçã/o") beside "semana 2 de 12"
+  (TodayView raceCard header HStack); see captures/*/dark-pt_BR-accessibility-large.

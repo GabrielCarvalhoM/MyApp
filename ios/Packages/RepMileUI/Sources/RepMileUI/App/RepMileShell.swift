@@ -109,8 +109,8 @@ struct AppTabs: View {
     @State private var afterDismiss: (() -> Void)?
     @State private var runLaunch: Launch?
     @State private var planSegment: PlanScreen.Segment = .week
-    /// Set only by the Debug `-route today/week` (#98).
-    @State private var todayScrollToWeek = false
+    /// Set only by the Debug `-route today/week` (#98) or `today/race` (#122).
+    @State private var todayScrollTo: TodayAnchor?
     #if DEBUG
     /// `-route <destination>` (#98, Debug only): applied once, after a resumed recording had its say.
     var debugRoute: DebugRoute?
@@ -154,8 +154,8 @@ struct AppTabs: View {
                                   openSession: { todayPath.append(.session($0.id, $0.date)) },
                                   startSession: start,
                                   openChanges: { sheet = .changes },
-                                  openReadiness: { sheet = .readiness }, scrollToWeek: todayScrollToWeek,
-                                  scrolledToWeek: { todayScrollToWeek = false })
+                                  openReadiness: { sheet = .readiness }, scrollTo: todayScrollTo,
+                                  scrolled: { todayScrollTo = nil })
                             .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .toolbar(.hidden, for: .navigationBar)
                             .background(RM.Palette.fundoApp)
@@ -220,7 +220,7 @@ struct AppTabs: View {
     private func apply(_ route: DebugRoute) {
         guard runLaunch == nil, sheet == nil, DebugRoute.claim() else { return }   // a resumed recording comes first; once per process
         let landing = route.landing(current: model.plan?.week?.sessions ?? [], weeks: model.weeks)
-        planSegment = landing.planSegment; todayScrollToWeek = landing.todayScrollToWeek
+        planSegment = landing.planSegment; todayScrollTo = landing.todayScrollTo
         todayPath = landing.todayPath; planPath = landing.planPath; tab = landing.tab
         switch route {
         case .run:
