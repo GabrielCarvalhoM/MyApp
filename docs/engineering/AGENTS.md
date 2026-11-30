@@ -47,6 +47,21 @@ pelo orquestrador, não pelo revisor.
    commit de WIP publicado.
 10. **Independência ≠ aprovação humana:** os agentes usam a identidade GitHub do fundador (#29). A revisão de um agente é revisão de
    contexto independente, nunca aprovação humana ou de code owner.
+11. **Uso consciente de tokens (fundador, 30/11; plano Max 5x).** O objetivo é que todo agente e toda tarefa iniciados terminem sem
+   serem interrompidos pelo limite de 5 horas, sem perder qualidade. Paralelismo é permitido quando foi pensado, nunca por padrão.
+   - **Teto de concorrência:** no máximo **3 agentes de trabalho** (implementação, integração, Figma) mais **1 revisor** ao mesmo
+     tempo. Um agente novo só começa quando outro terminou.
+   - **Antes de lançar,** estimar o custo e ver o que já está rodando. Se não houver folga para concluir, enfileirar no quadro em vez
+     de lançar.
+   - **Preferir retomar** um agente que já tem o contexto (SendMessage) a abrir um novo. Preferir ferramenta determinística (scripts,
+     `git`, `node`) a agente quando der.
+   - **Briefs curtos e de escopo fechado.** Revisor recebe só o delta e o que precisa conferir. Revisões independentes continuam
+     obrigatórias (gates de qualidade), mas proporcionais ao risco, sem re-verificação redundante.
+   - **Relatórios curtos:** resultado, evidência (caminhos) e pendências, sem repetir o que já foi relatado.
+   - **Chamadas ao GitHub poucas e agrupadas.** Logs e transcrições inteiras não entram no contexto.
+   - **Perto do limite:** não iniciar nada novo, deixar os agentes em andamento chegarem a um ponto seguro e gravar o checkpoint
+     ([WORKFLOW §7](WORKFLOW.md#7-pausa-segura-e-retomada)).
+   - Economizar tokens nunca justifica pular teste, revisão, evidência ou gate.
 
 ## Verificar que os agentes estão disponíveis
 
