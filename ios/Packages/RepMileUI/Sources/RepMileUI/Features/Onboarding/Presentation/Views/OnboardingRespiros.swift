@@ -68,6 +68,7 @@ extension OnboardingFormView {
                 ZStack(alignment: .leading) {
                     Rectangle().fill(RM.Palette.textoTerciario).frame(height: 1)
                     Circle().fill(RM.Palette.agora).frame(width: 12, height: 12).overlay(Circle().stroke(RM.Palette.fundoApp, lineWidth: 3))
+                        .background(Circle().fill(RM.Palette.agora.opacity(0.35)).frame(width: 30, height: 30).blur(radius: 8))
                 }
                 HStack {
                     Text(L.f("ob.goalDone.today", OBText.weekdayDayMonth(short: vm.today))).rmText(.detalhe, RM.Palette.textoPrimario)
@@ -87,6 +88,7 @@ extension OnboardingFormView {
                 Rectangle().fill(RM.Palette.textoTerciario).frame(height: 1)
                 HStack(spacing: 0) {
                     Circle().fill(RM.Palette.agora).frame(width: 12, height: 12).overlay(Circle().stroke(RM.Palette.fundoApp, lineWidth: 3))
+                        .background(Circle().fill(RM.Palette.agora.opacity(0.35)).frame(width: 30, height: 30).blur(radius: 8))
                     ForEach(1..<weeks, id: \.self) { _ in Spacer(); Rectangle().fill(RM.Palette.textoSecundario).frame(width: 1, height: 12) }
                     Spacer()
                     Circle().fill(RM.Palette.marco).frame(width: 14, height: 14)

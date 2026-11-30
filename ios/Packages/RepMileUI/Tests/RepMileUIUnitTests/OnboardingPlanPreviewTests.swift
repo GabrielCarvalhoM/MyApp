@@ -54,6 +54,7 @@ final class OnboardingPlanPreviewTests: XCTestCase {
         XCTAssertEqual(p.longRunDay, 5)
         XCTAssertEqual(p.weekLine, L.f("ob.ready.week1", OBText.counts(runs: 4, strength: 3), OBText.onDay("2026-10-26")))
         XCTAssertTrue(p.cards.first?.detail?.contains("21:48") == true, p.cards.first?.detail ?? "nil")
+        XCTAssertEqual(p.raceDay, "2026-12-20", "33 reads the race day from the record (runForecast.event)")
     }
 
     /// SSCTR N1: with 10 strength minutes the real engine enrols Lucas but leaves every strength slot REST_BY_DESIGN with no prescription

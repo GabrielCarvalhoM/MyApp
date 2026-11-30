@@ -93,7 +93,8 @@ struct OnboardingOutcomeView: View {
             frame(art: .ghost, eyebrow: nil, title: "ob.outside.title",
                   body: scope == .specialPopulation ? [L.t("ob.outside.body")] : scope == .age ? [L.t("ob.outside.age.body")] : [],
                   note: scope == .age || scope == .specialPopulation ? L.t("ob.outside.note") : nil, id: "ob-outside") {
-                OBPrimaryButton(title: L.t("ob.outside.ok"), enabled: false, id: "ob-outside-ok") {}
+                // `1651:2613` draws "Entendi" enabled for the age variant: it goes to Retomar (838:3918), the draft kept.
+                OBPrimaryButton(title: L.t("ob.outside.ok"), enabled: scope == .age, id: "ob-outside-ok", action: leave)
                 OBSecondaryButton(title: L.t("ob.outside.review"), id: "ob-review", action: review)
             }
         case .heldForSafety:
@@ -142,6 +143,8 @@ struct OnboardingOutcomeView: View {
             .scrollIndicators(.hidden).obScrollAnchor()
             VStack(spacing: 10) { actions() }.padding(.horizontal, RM.Space.gutter).padding(.vertical, 8)
         }
+        // Visual review: scrolled content never runs under the status bar (an opaque band over the top safe area).
+        .overlay(alignment: .top) { Color.clear.frame(height: 0).background(RM.Palette.fundoApp.ignoresSafeArea(edges: .top)) }
         .accessibilityElement(children: .contain).accessibilityIdentifier(id)
     }
 }

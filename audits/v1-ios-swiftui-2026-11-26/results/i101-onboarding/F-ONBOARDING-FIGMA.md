@@ -338,3 +338,15 @@ Grafia: o Figma escreve "Repmile" nestas frases; o resto do app usa "RepMile". M
 | N1 · aviso de "sem força" | Não existe cópia aprovada para dizer que o plano saiu sem força: nada foi inventado. **Decisão do fundador** |
 | N2 | §9 D04 corrigido: o limite superior do Swift bloqueia a maratona a 112 dias ou mais, que o motor aceita como preparatório |
 | N3 | Replay §6 rotulado pelas semanas conferidas: "mais séries que Geral" e "Geral" nas semanas 1–7 (antes da semana da prova); "sempre sobrando", Manutenção e Força nas semanas 1–8 (semana da prova incluída) |
+
+## 14. Revisão visual final (READY_WITH_CONDITIONS, 30/11)
+
+| Item | Em C |
+|---|---|
+| P2 · 31 em texto grande | em tamanhos de acessibilidade o valor do cartão fica embaixo do rótulo ("Capacidade" não quebra no meio); teste de UI em AccessibilityL confere que o valor está abaixo do rótulo |
+| "Entendi" da idade (`1651:2613`) | habilitado, vai a Retomar (`838:3918`) com o rascunho, como o ×; "Declarar" do retido segue como está (D24) |
+| Cor das notas | todas as camadas "Para que serve" e "Nota" da página 10 são `texto/terciario` (conferido nó a nó); só a linha de 06 (`851:2413`) é `texto/secundario`, agora com essa cor |
+| 33 data da prova | lida do registro (`runForecast.event.date`), a mesma fonte de 31/34 |
+| Retido rolado | faixa opaca sobre a área segura do topo; "treinar · declarar" com espaços não separáveis |
+| 32 alpha | "Continuar com a Apple" desabilitado mantém o contorno |
+| Opcional | brilho atrás do ponto "hoje" em 08; 27b sem mudança |

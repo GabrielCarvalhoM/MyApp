@@ -21,6 +21,8 @@ struct OnboardingPlanPreview: Equatable {
     /// "4 corridas e 3 de força" (33 build de teste) and the plan's length in weeks.
     var weekCounts: String?
     var weeks: Int?
+    /// The race day of the record (`runForecast.event`), the one source for 33 like the period of 31/34.
+    var raceDay: String?
     var weekRange: String?
     var cards: [Card] = []
     var preparatory = false
@@ -70,6 +72,7 @@ struct OnboardingPlanPreview: Equatable {
             weekLine = L.f("ob.ready.week1", OBText.counts(runs: runs, strength: lifts), OBText.onDay(s))
         }
         cards = Self.cards(presentation?.readings?.runCalibration, race: race)
+        raceDay = presentation?.readings?.runForecast?.event?.date
     }
 
     private static func add(_ n: Int, to day: String) -> String? {

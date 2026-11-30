@@ -123,4 +123,20 @@ final class OnboardingReturnTests: XCTestCase {
         XCTAssertNil(m.heldReason)
         XCTAssertTrue(m.buildable)
     }
+
+    /// `1651:2613` "Entendi" leaves the age outcome for Retomar with the draft kept; the clinical hold never leaves (D24, SSCTR C4).
+    func testUnderstoodLeavesTheAgeOutcomeForResume() async throws {
+        let base = "Outside the V1 coaching population or event scope: "
+        let m = atDataUse(OnboardingTests.lucas(), writer: ScriptedOnboardWriter(try Safety.answer(#"{"ok":true,"status":"UNSUPPORTED","enrolled":false,"reason":""# + base + #"POPULATION_OUTSIDE_V1_AGE_RANGE"}"#)))
+        await m.submit()
+        XCTAssertEqual(m.phase, .outcome(.outsideScope(.age)))
+        m.leaveToResume()
+        XCTAssertEqual(m.phase, .resume)
+        XCTAssertEqual(m.draft, OnboardingTests.lucas())
+        var d = OnboardingTests.lucas(); d.toggleCare(.persistentPain)
+        let h = atDataUse(d)
+        await h.submit()
+        h.leaveToResume()
+        XCTAssertEqual(h.phase, .outcome(.heldForSafety), "the clinical hold has no way back to the form")
+    }
 }

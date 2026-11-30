@@ -3,6 +3,7 @@ import SwiftUI
 /// 31 Plano pronto (`837:1144` and its variants), 32 Salvar o plano (`837:1323`) and 34 Primeira semana (`837:1239`), from what the engine
 /// answered after the write (`OnboardingPlanPreview`). 33 Assinar is held (D18: no price is approved and no billing exists).
 struct OnboardingPlanReadyView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let preview: OnboardingPlanPreview
     let save: () -> Void
     let seePlan: () -> Void
@@ -30,16 +31,7 @@ struct OnboardingPlanReadyView: View {
                         OBGroup {
                             ForEach(Array(preview.cards.enumerated()), id: \.offset) { i, c in
                                 if i > 0 { RMDivider() }
-                                HStack(alignment: .center, spacing: 14) {
-                                    icon(c.icon)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(c.title).rmText(.subtitulo).fixedSize(horizontal: false, vertical: true)
-                                        if let d = c.detail { Text(d).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    if let v = c.value { Text(v).rmText(c.icon == .clock ? .rotulo : .numeroS, c.icon == .clock ? RM.Palette.textoTerciario : RM.Palette.textoPrimario) }
-                                }
-                                .padding(.vertical, 14).accessibilityElement(children: .combine)
+                                card(c, index: i)
                             }
                         }
                         .padding(.top, 20)
@@ -55,6 +47,28 @@ struct OnboardingPlanReadyView: View {
             .padding(.horizontal, RM.Space.gutter).padding(.bottom, 8)
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("ob-ready")
+    }
+
+    /// Visual review P2: at accessibility sizes the value stacks under the label, so a word like "Capacidade" is never broken mid-word by the
+    /// value's column; the label then reads first and the value as its own element (asserted by the UI test at accessibility size).
+    @ViewBuilder private func card(_ c: OnboardingPlanPreview.Card, index i: Int) -> some View {
+        let text = VStack(alignment: .leading, spacing: 3) {
+            Text(c.title).rmText(.subtitulo).fixedSize(horizontal: false, vertical: true)
+            if let d = c.detail { Text(d).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        let value = c.value.map { Text($0).rmText(c.icon == .clock ? .rotulo : .numeroS, c.icon == .clock ? RM.Palette.textoTerciario : RM.Palette.textoPrimario) }
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 14) { icon(c.icon); text }
+                    .accessibilityElement(children: .combine).accessibilityIdentifier("ob-card-text-\(i)")
+                if let value { value.fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("ob-card-value-\(i)") }
+            }
+            .padding(.vertical, 14)
+        } else {
+            HStack(alignment: .center, spacing: 14) { icon(c.icon); text; value }
+                .padding(.vertical, 14).accessibilityElement(children: .combine)
+        }
     }
 
     private func icon(_ i: OnboardingPlanPreview.Card.Icon) -> some View {

@@ -19,7 +19,7 @@ struct OnboardingAlphaAccountSheet: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text(L.t("ob.alpha.unavailable")).rmText(.micro, RM.Palette.textoTerciario)
-                    OBPrimaryButton(title: L.t("ob.account.apple"), enabled: false, height: 56, id: "ob-account-apple") {}
+                    OBPrimaryButton(title: L.t("ob.account.apple"), enabled: false, outlinedWhenDisabled: true, height: 56, id: "ob-account-apple") {}
                     OBSecondaryButton(title: L.t("ob.account.google"), enabled: false, id: "ob-account-google") {}
                     OBSecondaryButton(title: L.t("ob.account.email"), enabled: false, id: "ob-account-email") {}
                 }
@@ -42,7 +42,6 @@ struct OnboardingAlphaAccountSheet: View {
 struct OnboardingTestSubscriptionView: View {
     let preview: OnboardingPlanPreview
     let race: RaceDistance?
-    let raceDay: String?
     let done: () -> Void
     @State private var annual = true
 
@@ -71,7 +70,7 @@ struct OnboardingTestSubscriptionView: View {
                 }
                 .padding(.horizontal, RM.Space.gutter).padding(.top, 14)
                 OBWeekArt(run: preview.runDays, strength: preview.strengthDays, longRun: preview.longRunDay).padding(.top, 12)
-                if let raceDay, let counts = preview.weekCounts {
+                if let raceDay = preview.raceDay, let counts = preview.weekCounts {
                     Text(L.f("ob.test.week1", counts, OBText.dayMonthLong(raceDay))).rmText(.detalhe, RM.Palette.textoSecundario)
                         .fixedSize(horizontal: false, vertical: true).padding(.horizontal, RM.Space.gutter).padding(.top, 6)
                 }

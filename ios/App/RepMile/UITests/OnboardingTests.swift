@@ -127,6 +127,30 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ob-build"].isEnabled)
     }
 
+    /// Visual review P2: at an accessibility text size the value of a 31 card stacks under its label (so "Capacidade" never breaks mid-word).
+    @MainActor
+    func testThePlanCardsStackAtAccessibilitySizes() {
+        let app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "dataUse", "-onboardingPhase", "ready", "-afterOnboarding", "lucas-onboarded",
+                          "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        let text = el(app, "ob-card-text-1"), value = el(app, "ob-card-value-1")
+        XCTAssertTrue(text.waitForExistence(timeout: 15))
+        app.swipeUp()
+        XCTAssertTrue(text.label.contains("Capacidade atual nos 10 km"), text.label)
+        XCTAssertTrue(value.exists)
+        XCTAssertGreaterThanOrEqual(value.frame.minY, text.frame.maxY - 1, "the value sits under the label")
+        attach(app, "10 · 31 cards em texto grande")
+    }
+
+    /// `1651:2613`: "Entendi" on the age variant goes to Retomar (838:3918) with the answers kept, the same destination as the ×.
+    @MainActor
+    func testUnderstoodOnTheAgeVariantGoesToResume() {
+        let app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "dataUse", "-onboardingPhase", "outside"])
+        XCTAssertTrue(app.buttons["ob-outside-ok"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["ob-outside-ok"].isEnabled)
+        app.buttons["ob-outside-ok"].tap()
+        XCTAssertTrue(app.buttons["ob-resume-continue"].waitForExistence(timeout: 10), "Retomar, no dead end")
+    }
+
     /// An open decision holds the send (Rafa: no race, so no plan length, D03): "Montar meu plano" stays disabled, nothing is sent.
     @MainActor
     func testAHeldPersonaCannotBuild() {
@@ -170,7 +194,7 @@ final class OnboardingUITests: XCTestCase {
         app = launch(["-onboardingSeed", "clinical", "-onboardingStep", "dataUse", "-onboardingPhase", "held"])
         XCTAssertTrue(app.staticTexts["Por enquanto, sem treinos prescritos"].waitForExistence(timeout: 10))
         ordered(tree(app, "Retido por segurança"), ["Retido por segurança", "Por enquanto, sem treinos prescritos", "Procure um profissional de saúde.",
-                                                    "Entendi", "Já posso treinar · declarar"], "Retido")
+                                                    "Entendi", "Já posso treinar\u{00A0}·\u{00A0}declarar"], "Retido")
         app.terminate()
         app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "dataUse", "-onboardingPhase", "account", "-afterOnboarding", "lucas-onboarded"])
         XCTAssertTrue(app.buttons["ob-account-apple"].waitForExistence(timeout: 15))

@@ -98,12 +98,15 @@ struct OBFootnote: View {
     let text: String
     var icon: RMIcon?
     var iconColor = RM.Palette.textoTerciario
+    /// `texto/terciario` for every "Para que serve" and "Nota" layer of page 10; `texto/secundario` for the 06 helper (`851:2413`).
+    var color = RM.Palette.textoTerciario
+    var top: CGFloat = 14
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             if let icon { RMIconView(icon, size: 14).foregroundStyle(iconColor).padding(.top, 2) }
-            Text(text).rmText(.detalhe, RM.Palette.textoTerciario).fixedSize(horizontal: false, vertical: true)
+            Text(text).rmText(.detalhe, color).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, RM.Space.gutter).padding(.top, 14)
+        .padding(.horizontal, RM.Space.gutter).padding(.top, top)
     }
 }
 

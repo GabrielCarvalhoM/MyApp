@@ -48,7 +48,7 @@ struct OnboardingFlow: View {
                         if OBBuild.accountAvailable { OnboardingAccountSheet() } else { OnboardingAlphaAccountSheet { withAnimation { vm.continueOnThisIPhone() } } }
                     }
                     .overlay { if vm.sheet == .account { OBSheetDim() } }
-            case .subscribe: OnboardingTestSubscriptionView(preview: preview(vm), race: vm.draft.runAim?.race, raceDay: vm.draft.raceDay) { withAnimation { vm.subscriptionDone() } }
+            case .subscribe: OnboardingTestSubscriptionView(preview: preview(vm), race: vm.draft.runAim?.race) { withAnimation { vm.subscriptionDone() } }
             case .firstWeek: OnboardingFirstWeekView(preview: preview(vm), goToday: finished)
             case .outcome(let o):
                 OnboardingOutcomeView(outcome: o, draft: vm.draft, retry: { Task { await vm.retry(minimumDisplay: minimum) } }, review: { withAnimation { vm.review() } },

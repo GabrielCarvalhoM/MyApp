@@ -44,7 +44,7 @@ extension OnboardingFormView {
             // D22 A (#113, Dev Mode note of `835:2349`, example `1491:8511`): one line per aim. The three new lines await the SSCTR check
             // the note asks for (they describe what the plan does).
             // #126 (Founder, 30/11, `835:2349`): one line per aim, each checked against the engine (replay §6).
-            if let aim = vm.draft.strengthAim { OBFootnote(text: L.t("ob.strengthAim.\(aim.rawValue).note")) }
+            if let aim = vm.draft.strengthAim { OBFootnote(text: L.t("ob.strengthAim.\(aim.rawValue).note"), color: RM.Palette.textoSecundario, top: 12) }
         default: EmptyView()
         }
     }

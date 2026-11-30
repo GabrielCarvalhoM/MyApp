@@ -198,6 +198,8 @@ final class OnboardingViewModel {
         switch phase {
         case .form: persist(); sheet = nil; phase = .resume
         case .outcome(.missingAnswer): phase = .resume
+        // `1651:2613` "Entendi" (visual review): no dead end; the unsent answers wait on Retomar, as after the ×.
+        case .outcome(.outsideScope(.age)): phase = .resume
         default: return
         }
     }
