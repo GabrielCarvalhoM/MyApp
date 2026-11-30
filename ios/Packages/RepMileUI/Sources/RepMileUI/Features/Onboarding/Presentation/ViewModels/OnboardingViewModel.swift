@@ -126,11 +126,18 @@ final class OnboardingViewModel {
         persist()
     }
 
-    /// #120 item 5: "Revisar resposta" on 29 opens the question behind the first hold (`holdStep`), then comes back to 29.
-    func reviewHold() {
-        guard phase == .form, step == .dataUse, let h = holds.first else { return }
+    /// #120 item 5 (`1652:2723`): the hold whose specific reason the Figma draws on 29. Only gestação ou parto has one; the node's note says
+    /// another hold needs its own reason, so none is written here for D03/D05/D12 (they lift with CCP-ONB-1, #121).
+    var explainedHold: BuildHold? { holds.contains(.pregnancyCode) ? .pregnancyCode : nil }
+
+    /// "Revisar resposta" on 29 opens the question behind the hold (`holdStep`), then comes back to 29.
+    func reviewHold(_ hold: BuildHold? = nil) {
+        guard phase == .form, step == .dataUse, let h = hold ?? explainedHold, holds.contains(h) else { return }
         returnTo = .dataUse; step = Self.holdStep(for: h, in: flow); persist()
     }
+
+    /// `838:4041`: the question the engine named, as its screen titles it (nil when no step asks it).
+    func missingQuestion(_ fields: [String]) -> String? { Self.step(asking: fields, in: flow)?.question(draft) }
 
     func back() {
         guard phase == .form else { return }
@@ -246,8 +253,9 @@ extension OnboardingViewModel {
         case "subscribe": phase = .subscribe
         case "confirmCare": phase = .form; step = .care; sheet = .confirmCare
         case "notBuilt": phase = .outcome(.notBuilt)
-        case "missing": phase = .outcome(.missingAnswer([]))
+        case "missing": phase = .outcome(.missingAnswer(["schedule.runDays"]))   // the Figma's example (09)
         case "outside": phase = .outcome(.outsideScope(.age))
+        case "outsideSpecial": phase = .outcome(.outsideScope(.specialPopulation))
         case "held": phase = .outcome(.heldForSafety)
         default: break
         }

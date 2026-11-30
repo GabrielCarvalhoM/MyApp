@@ -35,6 +35,7 @@ final class OnboardingReturnTests: XCTestCase {
         var d = OnboardingTests.lucas(); d.toggleCare(.pregnancyOrPostpartum)
         let m = atDataUse(d)
         XCTAssertFalse(m.canContinue, "held (D02)")
+        XCTAssertEqual(m.explainedHold, .pregnancyCode, "1652:2723 draws this reason")
         m.reviewHold()
         XCTAssertEqual(m.step, .care)
         XCTAssertEqual(m.returnTo, .dataUse)
@@ -49,7 +50,8 @@ final class OnboardingReturnTests: XCTestCase {
     func testANewlyOpenedQuestionIsAskedOnTheWayBack() {
         var d = OnboardingTests.lucas(); d.choose(train: .runOnly)
         let m = atDataUse(d)
-        m.reviewHold()
+        XCTAssertNil(m.explainedHold, "no drawn reason for D05: the 29 link is not offered")
+        m.reviewHold(.singleSport)
         XCTAssertEqual(m.step, .train)
         m.draft.choose(train: .both)
         m.next()
@@ -64,6 +66,9 @@ final class OnboardingReturnTests: XCTestCase {
         let json = #"{"ok":true,"status":"ASK","missingInputs":["schedule.runMinutes"],"enrolled":false}"#
         let m = atDataUse(OnboardingTests.lucas(), writer: ScriptedOnboardWriter(try Safety.answer(json)))
         await m.submit()
+        XCTAssertEqual(m.missingQuestion(["schedule.runMinutes"]), L.t("ob.duration.title"), "838:4041 names the question")
+        XCTAssertEqual(m.missingQuestion(["schedule.runDays"]), "Em quais dias você treina?")
+        XCTAssertNil(m.missingQuestion(["asOf"]), "no step asks it: no Responder agora")
         m.review()
         XCTAssertEqual(m.step, .duration)
         m.next()

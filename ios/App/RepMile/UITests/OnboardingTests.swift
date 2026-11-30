@@ -113,6 +113,20 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ob-next"].isEnabled, "the answer kept")
     }
 
+    /// #120 item 5 B (`1652:2723`): a held send names its reason; "Revisar resposta" opens 27 and, once answered, Continuar is back on 29.
+    @MainActor
+    func testAHeldSendNamesItsReasonAndReviewsIt() {
+        let app = launch(["-onboardingSeed", "pregnancy", "-onboardingStep", "dataUse", "-onboardingPhase", "form"])
+        XCTAssertTrue(app.staticTexts["Esta versão ainda não monta plano com gestação atual ou parto nos últimos 12 meses."].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["ob-build"].isEnabled)
+        app.buttons["ob-hold-review"].tap()
+        XCTAssertTrue(app.staticTexts["Algum destes vale para você hoje?"].waitForExistence(timeout: 10), "27 opened directly")
+        el(app, "ob-care-none").tap()
+        app.buttons["ob-next"].tap()
+        XCTAssertTrue(app.buttons["ob-build"].waitForExistence(timeout: 10), "back on 29, not through the rest")
+        XCTAssertTrue(app.buttons["ob-build"].isEnabled)
+    }
+
     /// An open decision holds the send (Rafa: no race, so no plan length, D03): "Montar meu plano" stays disabled, nothing is sent.
     @MainActor
     func testAHeldPersonaCannotBuild() {

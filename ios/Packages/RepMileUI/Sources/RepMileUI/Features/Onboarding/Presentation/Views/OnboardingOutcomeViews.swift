@@ -63,6 +63,8 @@ struct OnboardingOutcomeView: View {
     let retry: () -> Void
     let review: () -> Void
     var leave: () -> Void = {}
+    /// `838:4041`: the question the engine named (nil when no step asks it).
+    var missingQuestion: String?
 
     var body: some View {
         switch outcome {
@@ -74,18 +76,23 @@ struct OnboardingOutcomeView: View {
         case .missingAnswer:
             VStack(alignment: .leading, spacing: 0) {
                 OBNavigation(stage: 4, progress: 0.75, back: review, close: leave)
-                OBQuestion(stage: 4, title: L.t("ob.missing.title"))
-                // The shared-day question drawn here waits for D10; the engine's other missing answers are asked on their own step (back).
+                // #120 item 6 B (`838:4011`): the exact question, and "Responder agora" opens it and comes back to 29. A missing input no
+                // step asks (the Equilíbrio tie, item 12) has its own conditional state, untouched here.
+                OBQuestion(stage: 4, title: L.t("ob.missing.title"), subtitle: missingQuestion.map { L.f("ob.missing.body", $0) })
                 OBFootnote(text: L.t("ob.missing.note"))
                 Spacer()
-                OBPrimaryButton(title: L.t("ob.data.build"), enabled: false, id: "ob-build") {}.padding(.horizontal, RM.Space.gutter).padding(.bottom, 8)
+                if missingQuestion != nil {
+                    OBPrimaryButton(title: L.t("ob.missing.answerNow"), id: "ob-answer-now", action: review).padding(.horizontal, RM.Space.gutter).padding(.bottom, 8)
+                }
             }
             .accessibilityElement(children: .contain).accessibilityIdentifier("ob-missing")
         case .outsideScope(let scope):
             // The engine's scope decides the sentences (QRE P3-7): the gestation body only for the special population, the age line only
             // for the age; an event distance outside V1 gets the title alone (its own sentence is #120's).
-            frame(art: .ghost, eyebrow: nil, title: "ob.outside.title", body: scope == .specialPopulation ? [L.t("ob.outside.body")] : [],
-                  note: scope == .age || scope == .specialPopulation ? L.t("ob.outside.age") : nil, id: "ob-outside") {
+            // #120 items 7 A (`1651:2613`) and 13 A (`838:4053`): the engine's scope picks the body; both say no plan was built.
+            frame(art: .ghost, eyebrow: nil, title: "ob.outside.title",
+                  body: scope == .specialPopulation ? [L.t("ob.outside.body")] : scope == .age ? [L.t("ob.outside.age.body")] : [],
+                  note: scope == .age || scope == .specialPopulation ? L.t("ob.outside.note") : nil, id: "ob-outside") {
                 OBPrimaryButton(title: L.t("ob.outside.ok"), enabled: false, id: "ob-outside-ok") {}
                 OBSecondaryButton(title: L.t("ob.outside.review"), id: "ob-review", action: review)
             }

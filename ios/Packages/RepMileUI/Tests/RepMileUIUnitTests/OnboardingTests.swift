@@ -157,18 +157,20 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(TrainingBand.allCases.map(\.months), [0, 1, 6, 24])
     }
 
-    /// The temporary copy switches (spec §8): each sentence shows only while true.
-    func testCopyTheEngineContradictsIsHiddenWhileFalse() {
-        var d = Self.lucas(); d.strengthBand = .never; d.strengthDays = [2]
-        XCTAssertTrue(OBCopyDeviation.showsPracticeNote(d), "1 day with external equipment: true (C1 matrix)")
-        d.strengthDays = [0, 2]
-        XCTAssertFalse(OBCopyDeviation.showsPracticeNote(d), "2 days: week 1 already loads")
-        d.strengthDays = [2]; d.strengthPlace = .bodyweightOnly
-        XCTAssertFalse(OBCopyDeviation.showsPracticeNote(d), "bodyweight only: no loads ever come")
-        XCTAssertTrue(OBCopyDeviation.showsPaceBandPromise(Self.lucas()))
+    /// #126 pending (SSCTR on D22): only the Força line of 06 shows; #120 copy is the approved text (replay §8 proves 23, 24, 25).
+    func testTheStrengthAimLinesAwaitTheirDecision() {
+        XCTAssertTrue(OBCopyDeviation.showsStrengthAimLine(.strength))
+        for a in [StrengthAim.hypertrophy, .general, .maintenance] { XCTAssertFalse(OBCopyDeviation.showsStrengthAimLine(a), a.rawValue) }
+        XCTAssertEqual(L.t("ob.care.note.account"), "Fica neste iPhone.")
+        XCTAssertEqual(L.t("ob.place.items.note"), "Não sabe tudo? Marque só o que você tem com certeza.")
+    }
+
+    /// #120 item 10 B: a "Teste" is no starting point (30) and has no 28 row; an official result has both.
+    func testATestResultIsNotSummarisedAsAStartingPoint() {
+        var d = Self.lucas()
+        XCTAssertNotNil(OBText.start(d)); XCTAssertNotNil(OBText.result(d))
         d.resultMeasure = .test
-        XCTAssertFalse(OBCopyDeviation.showsPaceBandPromise(d), "a Teste without a method does not calibrate")
-        XCTAssertFalse(OBCopyDeviation.showConfirmInFirstWorkout); XCTAssertFalse(OBCopyDeviation.showOnlyInYourAccount)
+        XCTAssertNil(OBText.start(d)); XCTAssertNil(OBText.result(d))
     }
 
     /// D22 A (#113): one line per strength aim (06) and the 27b sentence for one, two, or three or more signs (INTERIM, #87).

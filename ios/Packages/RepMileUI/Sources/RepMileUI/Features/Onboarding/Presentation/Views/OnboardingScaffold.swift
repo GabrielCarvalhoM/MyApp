@@ -155,7 +155,8 @@ struct OBLink: View {
     var body: some View {
         Button(action: action) {
             Text(title).rmText(.rotulo, enabled ? RM.Palette.textoSecundario : RM.Palette.textoTerciario.opacity(0.6))
-                .frame(maxWidth: .infinity, minHeight: 32)
+                .frame(maxWidth: .infinity, minHeight: 44)   // 44 pt touch target (visual review P2, #120 P3)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(!enabled).accessibilityIdentifier(id)
     }

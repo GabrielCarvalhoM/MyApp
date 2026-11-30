@@ -13,8 +13,8 @@ extension OnboardingFormView {
                     selected: Set([vm.draft.strengthBand?.rawValue].compactMap { $0 })) { vm.draft.strengthBand = TrainingBand(rawValue: $0) }
                 .padding(.horizontal, RM.Space.gutter).padding(.top, 20)
             if vm.draft.strengthBand == .never {
-                // Shown only while true (OBCopyDeviation, SSCTR C1).
-                if OBCopyDeviation.showsPracticeNote(vm.draft) { OBFootnote(text: L.t("ob.strengthYears.never.note")) }
+                // #120 item 2 A (`838:1238`): true for every strength-days × equipment case (replay §8).
+                OBFootnote(text: L.t("ob.strengthYears.never.note"))
             } else if vm.draft.strengthBand != nil {
                 // "Do Apple Saúde · últimas 4 semanas" is not shown: nothing comes from Apple Health yet (D15).
                 OBGroup {
@@ -32,7 +32,7 @@ extension OnboardingFormView {
 
     @ViewBuilder private var result: some View {
         OBQuestion(stage: 3, title: L.t("ob.result.title"),
-                   subtitle: vm.draft.hasResult == false || !OBCopyDeviation.showsPaceBandPromise(vm.draft) ? nil : L.t("ob.result.body"))
+                   subtitle: vm.draft.hasResult == false ? nil : L.t("ob.result.body"))   // #120 item 10 (`836:3024`), replay §8
         if vm.draft.hasResult == false {
             VStack(alignment: .leading, spacing: 10) {
                 OBPills(items: [("none", L.t("ob.result.none"))], selected: ["none"]) { _ in }
@@ -84,7 +84,8 @@ extension OnboardingFormView {
             .padding(16)
             .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .padding(.horizontal, RM.Space.gutter).padding(.top, 20)
-            OBFootnote(text: L.t("ob.resultDetail.note"))
+            // #120 item 10 B (`1652:2809`): with "Teste" the run starts guided by effort (replay §8: not calibrated).
+            OBFootnote(text: L.t(vm.draft.resultMeasure == .test ? "ob.resultDetail.note.test" : "ob.resultDetail.note"))
         }
     }
 
@@ -103,7 +104,7 @@ extension OnboardingFormView {
         .padding(.top, 20)
         OBOptionCard(title: L.t("ob.care.none"), selected: vm.draft.careNone, id: "ob-care-none") { vm.draft.chooseNoCare() }
             .padding(.horizontal, RM.Space.gutter).padding(.top, 12)
-        OBFootnote(text: OBCopyDeviation.showOnlyInYourAccount ? L.t("ob.care.note") + " " + L.t("ob.care.note.account") : L.t("ob.care.note"), icon: .cadeado)
+        OBFootnote(text: L.t("ob.care.note") + " " + L.t("ob.care.note.account"), icon: .cadeado)   // #120 item 3 A "Fica neste iPhone."
     }
 
     // MARK: 29 Seus dados

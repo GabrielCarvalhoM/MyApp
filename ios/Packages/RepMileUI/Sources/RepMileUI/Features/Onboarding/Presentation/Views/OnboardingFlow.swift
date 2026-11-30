@@ -52,7 +52,8 @@ struct OnboardingFlow: View {
             case .firstWeek: OnboardingFirstWeekView(preview: preview(vm), goToday: finished)
             case .outcome(let o):
                 OnboardingOutcomeView(outcome: o, draft: vm.draft, retry: { Task { await vm.retry(minimumDisplay: minimum) } }, review: { withAnimation { vm.review() } },
-                                      leave: { withAnimation { vm.leaveToResume() } })
+                                      leave: { withAnimation { vm.leaveToResume() } },
+                                      missingQuestion: { if case .missingAnswer(let f) = o { return vm.missingQuestion(f) }; return nil }())
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: vm.phase)

@@ -66,6 +66,10 @@ enum OnboardingDebugSeed {
             d.strengthAim = .hypertrophy
         case "clinical-injury":   // `1491:8556`
             d.careNone = false; d.care = [.injury]
+        case "pregnancy":   // 29 held `1652:2723`
+            d.careNone = false; d.care = [.pregnancyOrPostpartum]
+        case "teste":   // 24 Teste `1652:2809`
+            d.resultMeasure = .test
         case "lucas-off":   // 29 with both optional uses off (the default)
             d.consentHealthSignals = false; d.consentLearning = false
         case "clinical":

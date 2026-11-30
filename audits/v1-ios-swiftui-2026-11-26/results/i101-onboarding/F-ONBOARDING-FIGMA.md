@@ -276,3 +276,20 @@ de §8 e nenhuma frase nova é escrita no app.
 | 11 Calor / Subida | aguarda #121 (o contrato atual não tem condições) e o nó |
 | 12 empate em Equilíbrio | só quando o motor pedir; nenhuma mudança de contrato sem o orquestrador |
 | 1, 2, 3, 4, 7, 8, 9, 13 | cópia: aguardam os nós; as chaves de §8 seguem desligadas |
+
+### 10.1 Nós canônicos do #120 implementados (30/11)
+
+| Item | Nó | Em C |
+|---|---|---|
+| 1 | `867:2358` | 12 "Não sabe tudo? Marque só o que você tem com certeza." sempre que pede equipamentos |
+| 2 | `838:1238` | 25 iniciante: "Sem carga conhecida, a primeira sessão de força é uma prática curta com o peso do corpo." Replay §8: verdade nos 9 casos (15 min de prática só com o peso do corpo) |
+| 3 | `836:3371` | 27 "… Fica neste iPhone." (o 27b é desenhado sobre o 27) |
+| 5 | `1652:2723` | 29 com gestação ou parto: o motivo + "Revisar resposta" (44 pt) → 27 → volta a 29. As outras retenções (D03, D05, D12) não têm motivo desenhado (a nota do nó pede um próprio): sem texto inventado; saem com a CCP-ONB-1 |
+| 6 | `838:4011` | "Falta responder “<pergunta>”." + "Responder agora" → a pergunta → volta a 29. Sem pergunta (empate, item 12): só a nota, sem botão |
+| 7 | `1651:2613` | fora da versão por idade: "Nesta versão, o Repmile atende de 18 a 80 anos. Não é sobre a sua capacidade." + "Nenhum plano foi montado." |
+| 10 | `836:3024`, `1652:2809` | 23 "Com uma prova ou pista…" sempre (replay §8: prova e pista calibram); 24 com Teste: nota própria (replay §8: Teste não calibra); 28 sem a linha do resultado e 30 sem "Ponto de partida" para Teste |
+| 13 | `838:4097` | o corpo aprovado de gestação ou parto (inalcançável hoje: o envio fica retido até a CCP-ONB-1) |
+| 4, 8, 9 (26 e 31 "suas cargas"), 11 | — | esperam #121 (divulgação do preparatório, `temporaryPreference`, `knownExercises`, condições). 12 fica intocado |
+| 06 (#113 D22) | — | linhas de Hipertrofia, Geral e Manutenção escondidas até a Founder Decision #126 (`showStrengthAimLinesPending126`); a de Força fica |
+
+Grafia: o Figma escreve "Repmile" nestas frases; o resto do app usa "RepMile". Mantido o do Figma; conferir na página da marca.

@@ -41,7 +41,13 @@ struct OnboardingFormView: View {
     @ViewBuilder private var actions: some View {
         switch vm.step {
         case .dataUse:
+            // #120 item 5 B (`1652:2723`): the specific reason above a held "Montar meu plano", and "Revisar resposta" opens its question.
+            if let hold = vm.explainedHold {
+                Text(L.t("ob.data.held.\(hold.rawValue)")).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
+            }
             OBPrimaryButton(title: L.t("ob.data.build"), enabled: vm.canContinue, id: "ob-build", action: build)
+            if vm.explainedHold != nil { OBLink(title: L.t("ob.outside.review"), id: "ob-hold-review") { withAnimation { vm.reviewHold() } } }
         case .raceDate:
             OBPrimaryButton(title: L.t("ob.continue"), enabled: vm.canContinue, id: "ob-next", action: advance)
             if vm.raceBeyondPlan || vm.raceTooClose { OBLink(title: L.t("ob.raceDate.withoutRace"), id: "ob-without-race") { withAnimation { vm.continueWithoutRace() } } }

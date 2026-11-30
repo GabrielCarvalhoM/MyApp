@@ -75,7 +75,8 @@ enum OBText {
 
     /// 30 "Ponto de partida": "5 km em 21:48" (the cargas part waits for D01).
     static func start(_ d: OnboardingDraft) -> String? {
-        guard d.hasResult == true, let r = d.resultDistance, let total = d.resultTotalSeconds else { return nil }
+        // A "Teste" is not sent (#120 item 10 B): it is no starting point of the plan.
+        guard d.hasResult == true, d.resultMeasure != .test, let r = d.resultDistance, let total = d.resultTotalSeconds else { return nil }
         return L.f("ob.summary.start", race(r), Fmt.clock(Double(total)))
     }
 
@@ -89,7 +90,7 @@ enum OBText {
     /// 28 "Resultado recente": "5 km · prova oficial · 18 out" and "21:48".
     static func result(_ d: OnboardingDraft) -> (detail: String, value: String)? {
         guard d.hasResult == true, let r = d.resultDistance, let total = d.resultTotalSeconds, let day = d.resultDay,
-              let how = d.resultMeasure else { return nil }
+              let how = d.resultMeasure, how != .test else { return nil }   // 28: no row for a "Teste" (#120 item 10 B, SSCTR)
         let measure = L.t("ob.resultDetail.\(how.rawValue)").lowercased(with: Fmt.locale)
         return ([race(r), measure, dayMonth(short: day)].joined(separator: " · "), Fmt.clock(Double(total)))
     }

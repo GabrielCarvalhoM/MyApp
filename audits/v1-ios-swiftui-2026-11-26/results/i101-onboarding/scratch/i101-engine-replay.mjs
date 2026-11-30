@@ -6,6 +6,8 @@
 //    changes: with `weeks` given as the engine's own default (12, an assumption marked here, never sent by the app) they are accepted.
 // 3. The safety and scope outcomes the onboarding maps (clinical sign, age outside 18–80, race under 7 days) and the D02 encodings.
 // 7. Founder #120 item 10 B: a "Teste" result is not sent (no anchor, never MANUAL); the request is accepted and nothing is calibrated.
+// 8. Founder #120 copy against the engine: 23 "prova ou pista" calibrates, 24 Teste does not, 25 the first strength session of a never-trained
+//    athlete is a short bodyweight practice (every strength-days × equipment case).
 // 6. D22 (#113): the 06 per-aim lines against the strength the engine prescribes for each aim (Lucas, weeks 2, 4, 7).
 // 4. Copy checks the screens rely on: the week-1 strength of a never-trained athlete (25 Marina note), the full-gym preset.
 import fs from 'node:fs';
@@ -170,6 +172,25 @@ console.log('=== 7 #120 item 10 B: Lucas with a "Teste" result');
  const r2=onboard('teste-none',intake(b,'2026-10-24',false),{asOf:'2026-10-24'});
  const strip=x=>JSON.stringify(x.t.doc().program.weeks.map(w=>w.sessions.filter(s=>s.sport==='RUN').map(s=>s.prescription)));
  check('the plan is the same as with no result at all (nothing calibrated by the Teste)',strip({t})===strip(r2));}
+
+console.log('=== 8 #120 copy: 23, 24 Teste, 25 beginner');
+{const cal=d=>{const a=build(d,{athleteId:'i101-c8-'+(++seq),today:'2026-10-24',start:'2026-10-26'});const {t,answer}=onboard('c8-'+seq,intake(a,'2026-10-24',false),{asOf:'2026-10-24'});
+  return {status:answer.status,cap:t.it.presentation({actor:t.actor}).readings?.runCalibration?.capacity?.status};};
+ for(const m of ['officialRace','track']){const r=cal({...lucas,resultMeasure:m});check(`23 "Com uma prova ou pista … faixas de ritmo": ${m} is calibrated`,r.status==='PROPOSED'&&r.cap==='CALIBRATED',r.cap);}
+ const tr=cal({...lucas,resultMeasure:'test'});check('24 "Com teste, a corrida começa guiada pelo esforço, sem faixas de ritmo": Teste is not calibrated',tr.status==='PROPOSED'&&tr.cap!=='CALIBRATED',String(tr.cap));
+ const EQ={'full gym':{strengthPlace:'fullGym',gymItems:[]},'dumbbells':{strengthPlace:'home',gymItems:['DUMBBELLS']},'bodyweight':{strengthPlace:'bodyweightOnly',gymItems:[]}};
+ let ok=0,n=0;
+ for(const [eqName,eq] of Object.entries(EQ))for(const days of [[2],[0,2],[0,2,4]]){n++;
+  const d={...lucas,...eq,strengthBand:'never',recentStrengthDays:null,strengthDays:days,runDays:[1,3,5,6].filter(x=>!days.includes(x)||x===3),careNone:true};
+  if(!d.runDays.includes(d.longRunDay))d.longRunDay=d.runDays.at(-1);
+  const a=build(d,{athleteId:'i101-c8b-'+n,today:'2026-10-24',start:'2026-10-26'});const {t,answer}=onboard('c8b-'+n,intake(a,'2026-10-24',false),{asOf:'2026-10-24'});
+  if(answer.status!=='PROPOSED'){check(`25 ${days.length} day(s) × ${eqName}: accepted`,false,answer.status);continue;}
+  const first=t.doc().program.weeks[0].sessions.find(x=>x.sport==='STRENGTH');const p0=first.prescription;
+  // "prática curta": an establishment (practice) session, shorter than the strength minutes the athlete gave (11), all bodyweight.
+  const bw=p0.exercises.every(e=>e.load?.unit==='BODYWEIGHT'),short=p0.establishment===true&&p0.durationMinutes<d.strengthMinutes;
+  console.log(`  25 ${days.length} day(s) × ${eqName}: first session ${p0.durationMinutes} of ${d.strengthMinutes} min, practice ${p0.establishment}, bodyweight ${bw}`);
+  if(bw&&short)ok++;}
+ check('25 "Sem carga conhecida, a primeira sessão de força é uma prática curta com o peso do corpo": true in every case',ok===n&&n===9,`${ok}/${n}`);}
 
 console.log(failures?`\n${failures} FAILED`:'\nall checks passed');
 process.exit(failures?1:0);

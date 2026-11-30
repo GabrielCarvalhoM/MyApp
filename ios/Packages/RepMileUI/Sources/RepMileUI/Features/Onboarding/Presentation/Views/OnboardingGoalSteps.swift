@@ -43,7 +43,7 @@ extension OnboardingFormView {
                 .padding(.horizontal, RM.Space.gutter).padding(.top, 20)
             // D22 A (#113, Dev Mode note of `835:2349`, example `1491:8511`): one line per aim. The three new lines await the SSCTR check
             // the note asks for (they describe what the plan does).
-            if let aim = vm.draft.strengthAim { OBFootnote(text: L.t("ob.strengthAim.\(aim.rawValue).note")) }
+            if let aim = vm.draft.strengthAim, OBCopyDeviation.showsStrengthAimLine(aim) { OBFootnote(text: L.t("ob.strengthAim.\(aim.rawValue).note")) }
         default: EmptyView()
         }
     }

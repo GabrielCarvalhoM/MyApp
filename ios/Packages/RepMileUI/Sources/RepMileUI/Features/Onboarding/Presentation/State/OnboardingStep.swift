@@ -24,6 +24,20 @@ enum OnboardingStep: String, Codable, CaseIterable, Sendable {
     }
 
     /// The respiros close a stage: no question, a summary and the next stage's button.
+    /// The question a step asks, as its screen titles it (`838:4041` "Falta responder “<pergunta>”").
+    func question(_ d: OnboardingDraft) -> String? {
+        switch self {
+        case .opening, .goalDone, .routineDone, .youDone: return nil
+        case .goalTime: return L.t("ob.goal.title")
+        case .strengthPlace: return L.t("ob.place.title")
+        case .bodySize: return L.t("ob.body.title")
+        case .appleHealth: return L.t("ob.health.title")
+        case .runRecentDays: return L.t("ob.runRecent.title")
+        case .resultDetail: return d.resultDistance.map { L.f("ob.resultDetail.title", OBText.race($0)) }
+        default: return L.t("ob.\(rawValue).title")
+        }
+    }
+
     var isRespiro: Bool { self == .goalDone || self == .routineDone || self == .youDone }
 
     /// The steps the athlete sees for these answers, in order. Answers decide branches only (run, strength, race, beginner).

@@ -52,7 +52,7 @@ extension OnboardingFormView {
                     if vm.draft.gymItems.contains(item) { vm.draft.gymItems.remove(item) } else { vm.draft.gymItems.insert(item) }
                 }
                 .padding(.horizontal, RM.Space.gutter).padding(.top, 14)
-                if OBCopyDeviation.showConfirmInFirstWorkout { OBFootnote(text: L.t("ob.place.items.note")) }
+                OBFootnote(text: L.t("ob.place.items.note"))   // #120 item 1 B (`867:2358`)
             }
         case .runPlace:
             OBQuestion(stage: 2, title: L.t("ob.runPlace.title"), subtitle: L.t("ob.runPlace.body"))
