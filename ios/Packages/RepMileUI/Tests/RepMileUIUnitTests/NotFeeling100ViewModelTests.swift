@@ -159,6 +159,21 @@ final class NotFeeling100SelectionTests: XCTestCase {
         XCTAssertEqual(NotFeeling100ViewModel.conditionOrder.count, WellbeingCondition.allCases.count, "every engine condition is offered")
     }
 
+    /// QRE #131 P3-3: while the set is being read the options wait; a second "Continuar" reads nothing.
+    func testOneReadAtATime() async throws {
+        let reader = DelayedSignReader(delays: ["MINOR_DISCOMFORT": .milliseconds(150)])
+        let vm = NotFeeling100ViewModel(reader: reader, writer: FixtureCoachingWriter(store: Repo.store), planToday: { "2026-11-22" }, holdGuidance: { nil })
+        vm.selection = .minorDiscomfort
+        let first = Task { await vm.continueWithSelection() }
+        for _ in 0..<100 where reader.journal.entries.isEmpty { await Task.yield() }
+        XCTAssertTrue(vm.reading)
+        await vm.continueWithSelection()
+        await first.value
+        XCTAssertFalse(vm.reading)
+        XCTAssertEqual(reader.journal.entries.count, 1, "one read")
+        XCTAssertEqual(vm.phase, .answering(.minorDiscomfort, try Safety.set("MINOR_DISCOMFORT")))
+    }
+
     func testAllAnsweredNoOnlyWhenEverySignIsNo() async throws {
         let vm = NotFeeling100ViewModel(reader: Safety.reader(), writer: FixtureCoachingWriter(store: Repo.store), planToday: { "2026-11-22" }, holdGuidance: { nil })
         await vm.choose(.minorDiscomfort)

@@ -64,7 +64,13 @@ public struct RepMileShell: View {
         Group {
             switch model.route {
             case .loading: LoadingSkeleton()
-            case .app: AppTabs()
+            case .app:
+                #if DEBUG
+                // `-route` (#98): the fixture composition only; the live composition never opens a Debug route.
+                AppTabs(debugRoute: live == nil ? DebugRoute.launch : nil)
+                #else
+                AppTabs()
+                #endif
             case .onboarding:
                 OnboardingFlow(viewModel: live.map { OnboardingViewModel(writer: model.writer, athleteId: $0.athleteId) } ?? OnboardingViewModel(writer: model.writer), onEnrolled: {
                     // Live: the host reads the new record. Never a fixture reader here.
@@ -102,6 +108,13 @@ struct AppTabs: View {
     /// What to present once the current sheet is gone (one presentation at a time: a sheet opening a flow or the run cover).
     @State private var afterDismiss: (() -> Void)?
     @State private var runLaunch: Launch?
+    @State private var planSegment: PlanScreen.Segment = .week
+    /// Set only by the Debug `-route today/week` (#98).
+    @State private var todayScrollToWeek = false
+    #if DEBUG
+    /// `-route <destination>` (#98, Debug only): applied once, after a resumed recording had its say.
+    var debugRoute: DebugRoute?
+    #endif
 
     struct Launch: Identifiable { let id = UUID(); let session: PlannedSession? }
     enum Sheet: Identifiable {
@@ -128,7 +141,10 @@ struct AppTabs: View {
     /// The gate that stops a live unplanned run (`AppModel.unplannedRunGate`, the same rule that withholds the steps of a run in progress).
     private var runGate: NotStartableReason? { model.unplannedRunGate }
 
+    private var showsTabBar: Bool { (tab == .today && todayPath.isEmpty) || (tab == .plan && planPath.isEmpty) || tab == .history || tab == .progress }
+
     var body: some View {
+        GeometryReader { geo in
         ZStack(alignment: .bottom) {
             Group {
                 switch tab {
@@ -138,25 +154,30 @@ struct AppTabs: View {
                                   openSession: { todayPath.append(.session($0.id, $0.date)) },
                                   startSession: start,
                                   openChanges: { sheet = .changes },
-                                  openReadiness: { sheet = .readiness })
+                                  openReadiness: { sheet = .readiness }, scrollToWeek: todayScrollToWeek,
+                                  scrolledToWeek: { todayScrollToWeek = false })
+                            .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .toolbar(.hidden, for: .navigationBar)
                             .background(RM.Palette.fundoApp)
                             .navigationDestination(for: Route.self, destination: destination)
                     }
                 case .plan:
                     NavigationStack(path: $planPath) {
-                        PlanScreen(openSession: { planPath.append(.session($0.id, $0.date)) }, cantThisDay: { sheet = .moving($0) },
+                        PlanScreen(segment: planSegment, openSession: { planPath.append(.session($0.id, $0.date)) }, cantThisDay: { sheet = .moving($0) },
                                    openReadiness: { sheet = .readiness })
+                            .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .navigationDestination(for: Route.self, destination: destination)
                     }
-                case .history: NavigationStack { HistoryScreen() }
-                case .progress: NavigationStack { ProgressScreen() }
+                case .history: NavigationStack { HistoryScreen().tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom)) }
+                case .progress: NavigationStack { ProgressScreen().tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom)) }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if (tab == .today && todayPath.isEmpty) || (tab == .plan && planPath.isEmpty) || tab == .history || tab == .progress {
-                RMTabBar(selection: $tab, onAdd: { sheet = .add }).padding(.bottom, 8)
+            if showsTabBar {
+                TabBarArea(selection: $tab, onAdd: { sheet = .add }).ignoresSafeArea(.container, edges: .bottom)
             }
+        }
+        .frame(width: geo.size.width, height: geo.size.height)
         }
         .background(RM.Palette.fundoApp.ignoresSafeArea())
         .sheet(item: $sheet, onDismiss: {
@@ -191,7 +212,36 @@ struct AppTabs: View {
                 runLaunch = Launch(session: all.first { $0.id == st.sessionId && $0.date == st.sessionDate })
             }
         }
+        #if DEBUG
+        .task { if let debugRoute { apply(debugRoute) } }
+        #endif
     }
+
+    #if DEBUG
+    /// Opens what `-route` names exactly as a tap would: the tab and stacks, then a start through `start(_:)` (the host's gate) or a sheet.
+    private func apply(_ route: DebugRoute) {
+        guard runLaunch == nil, sheet == nil, DebugRoute.claim() else { return }   // a resumed recording comes first; once per process
+        let landing = route.landing(current: model.plan?.week?.sessions ?? [], weeks: model.weeks)
+        planSegment = landing.planSegment; todayScrollToWeek = landing.todayScrollToWeek
+        todayPath = landing.todayPath; planPath = landing.planPath; tab = landing.tab
+        switch route {
+        case .run:
+            guard let plan = model.plan else { return }
+            let content = TodayContent.build(plan: plan, logged: model.logged, presentation: model.presentation, weekPlan: model.weekPlan,
+                                             paused: [.outsideV1Scope, .clinicalHumanRequired].contains(model.globalGate), startability: model.startability(of:))
+            if let next = content.next { start(next.session) }
+        case .sheet(let s):
+            guard DebugRoute.opens(s, planBlocked: model.plan?.state == .blocked) else { return }
+            switch s {
+            case .add: sheet = .add
+            case .changes: sheet = .changes
+            case .notFeeling: sheet = .notFeeling
+            case .readiness: sheet = .readiness
+            }
+        default: break
+        }
+    }
+    #endif
 
     @ViewBuilder private func destination(_ r: Route) -> some View {
         switch r {

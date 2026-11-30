@@ -103,7 +103,7 @@ aparecem no frame de 15 e ficam com a copy anterior.
 | # | Nó | Lacuna (frame × contrato) | Opções |
 |---|---|---|---|
 | FD-1 | `509:115` "Chave", 31 "Treino-chave" | Nenhum campo marca sessão-chave; derivar de `role` (QUALITY/LONG) seria regra esportiva em Swift. | A: campo do motor (`key`) via CCP · B: ocultar o selo na V1 · C: mapear por `role` com aprovação SSCTR |
-| FD-2 | `509:115` "feita às 7h00", `598:2705` "hoje, às 8h10" | `observedAt` e `hold.since` são instantes; o deslocamento local do plano não vem no contrato, e a hora do aparelho pode divergir do dia do plano. | A: expor o deslocamento do plano · B: mostrar a hora do aparelho com essa ressalva · C: omitir a hora (feito agora) |
+| ~~FD-2~~ | `509:115` "feita às", `598:2705` "hoje, às 8h10" | **Retirada (QRE #131 P3-2):** o #99 já mostra `hold.since` na hora do aparelho; o Plano faz o mesmo ("hoje, às 08:10" quando a retenção é de hoje no aparelho; senão a frase sem hora). "feita às" segue fora (não há hora do relato nas linhas). | — |
 | FD-3 | `592:109` "Parcial", `644:1798`, `806:3137` | `LoggedEntry` não tem parcial; deduzir de minutos/exercícios seria regra. | A: campo do motor · B: mostrar como feito com os minutos · C: ocultar |
 | FD-4 | `592:109` "Movido…/veio de sábado", `645:1123` | Sem origem da sessão movida no contrato. | A: campo `movedFrom` · B: omitir |
 | FD-5 | `592:109` "Registrar" (sem registro) | Não há fluxo de registrar corrida feita (só força, datada de hoje); registrar um dia passado pede data da ocorrência. | A: usar o fluxo do "+" de #99 quando existir · B: ocultar até lá (feito agora) |
@@ -149,3 +149,25 @@ Plano: a página 83 só tem `889:489` Hoje e `889:1157` Onboarding, "corpo +30%"
 FD-15 · **Texto grande no Plano sem frame.** O refluxo acima (segmentos sob o título, leitura sob o anel, coluna da data mais larga,
 números que reduzem a escala dentro dos gráficos fixos) evita cortes sem desenhar tela nova. Se o fundador preferir outro comportamento
 (por exemplo, um frame "Texto grande / Plano" na página 83), ele precisa ser desenhado e aprovado.
+
+## 7. Revisão QRE do PR #131 (READY_WITH_CONDITIONS) e o que mudou
+
+- Merge da frente C (`-route` do #98, retenção e Hoje do #99, ícone do #127): conflitos em `PlanScreen`, `RepMileShell`, `L.swift` e no
+  `project.pbxproj` resolvidos como pedido. `Fmt.weekdayAndDate` ("Qui, 12 nov") vale para Hoje (prova), Histórico e Progresso;
+  `Fmt.instant` (#99) continua igual.
+- P2-6: `openReadiness` (Plano) e `onReadiness` (sessão) são obrigatórios.
+- P2-1: a pausa lista só o que o motor retém (`HoldPanel.heldSports`: BLOCKED ou HELD). As frases da retenção no Plano e na sessão
+  seguem o texto próprio dos frames, diferente do `hold.*` do #99: `598:2705` (corpo "Você informou um sinal de alerta hoje, às 8h10.
+  Procure avaliação de um profissional de saúde antes de voltar a treinar.", linhas "Corrida · retida, sem prescrição") e `645:749`
+  (`645:802` "…; nenhuma sessão é prescrita por enquanto."). Por isso `plan.paused.*` e `session.held.*` ficam.
+- P2-2: EN e ES de todas as chaves do #102 e das 8 chaves cujo PT mudou estão `PENDING_TRANSLATION` (convenção do #99: a coluna, com
+  fallback para o PT-BR e a lista em `Copy/PENDING_TRANSLATION.txt`). Nenhum EN/ES escrito aqui vai como revisado.
+- P2-3: sessão SKIPPED ou não executável nunca é "Próxima" nem "Sem registro"; SKIPPED não soma volume nem sessões (teste com a
+  captura `actions-B2-accept-unavailable`). **Consequência (FD-16):** nas capturas do motor, as sessões de dias passados vêm
+  `executable: false`, então "Sem registro · você fez este treino?" (`592:109`) não aparece com dados reais. Opções: o motor marcar a
+  sessão passada sem relato de outro jeito · aceitar que "Sem registro" fique fora da V1 · outra regra decidida com o QRE.
+- P2-4: linha feita sem exercícios no registro mostra só os minutos (nunca as séries do plano).
+- P2-5 (decisão do orquestrador): sob retenção, Semana, Mês e Fases mostram a pausa; nenhum volume do plano aparece.
+- P3: opções desativadas durante a leitura do conjunto; `session-start` desativado em `needs-input` (teste); `RMGlow` reaproveitado;
+  sem índice do plano a semana não vira "provisória" (`timing` desconhecido); "corrija por aqui" (`645:807`) atrás de
+  `PendingDecisions.correctPastSessionHere = false` até FD-5.

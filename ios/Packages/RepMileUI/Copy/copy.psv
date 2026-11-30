@@ -104,6 +104,24 @@ state.blocked.action|Estou pronto para voltar|I'm ready to train again|Estoy lis
 state.blocked.urgent.title.interim|Procure atendimento médico urgente|Seek urgent medical care|Busca atención médica urgente
 state.blocked.urgent.body.interim|Você informou um sinal de alerta. Pare agora e procure atendimento médico urgente; se for intenso ou não passar, ligue para o número de emergência local. Enquanto ele valer, não há treino planejado, e o seu registro continua guardado.|You reported a warning sign. Stop now and seek urgent medical care; if it is severe or does not settle, call your local emergency number. While it stands no training is planned, and your record is kept.|Informaste una señal de alerta. Detente ahora y busca atención médica urgente; si es intensa o no cede, llama al número de emergencias local. Mientras siga vigente no hay entrenamiento planificado y tu registro se conserva.
 state.blocked.urgent.body.interim.reportNotKept|Você informou um sinal de alerta. Pare agora e procure atendimento médico urgente; se for intenso ou não passar, ligue para o número de emergência local. Enquanto ele valer, não há treino planejado.|You reported a warning sign. Stop now and seek urgent medical care; if it is severe or does not settle, call your local emergency number. While it stands no training is planned.|Informaste una señal de alerta. Detente ahora y busca atención médica urgente; si es intensa o no cede, llama al número de emergencias local. Mientras siga vigente no hay entrenamiento planificado.
+# #99 Hoje under a clinical hold (Figma 72 805:410 / 805:492). INTERIM (CLINICAL_HUMAN_REQUIRED): clinical wording taken from the Figma
+# frames (node per key in results/i99-visual-fixes/fix-map.txt), final wording pending #87. EN/ES: PENDING_TRANSLATION (the Figma has
+# no EN/ES for 805:410/805:492; those locales show the pt-BR text until a sourced translation exists).
+today.hero.urgent.interim|Pare agora e procure atendimento médico urgente|PENDING_TRANSLATION|PENDING_TRANSLATION
+today.hero.held|Sem treino prescrito por enquanto|PENDING_TRANSLATION|PENDING_TRANSLATION
+today.signal|Sinal informado · %@|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.urgent.label.interim|Urgente|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.urgent.title.interim|Se for forte ou não passar, ligue para o número de emergência local|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.urgent.body.interim|O app não faz diagnóstico.|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.professional.title.interim|Pare de treinar e procure uma avaliação profissional|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.professional.body.interim|O app não faz diagnóstico e não avalia lesões.|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.meanwhile|Enquanto isso|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.sport.RUN|Corrida · retida|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.sport.STRENGTH|Força · retida|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.sport.detail|Sem prescrição até a sua declaração|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.note|Nada aparece como descanso: o plano fica pausado por segurança. Seu histórico continua guardado.|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.understood|Entendi|PENDING_TRANSLATION|PENDING_TRANSLATION
+hold.declare|Declarar que estou pronto|PENDING_TRANSLATION|PENDING_TRANSLATION
 state.returning.title|De volta, com calma|Back, gently|De vuelta, con calma
 state.returning.body|Você disse que está pronto. A volta começa mais leve e só avança se tudo correr bem.|You said you're ready. The return starts lighter and only steps up if it goes well.|Dijiste que estás listo. La vuelta empieza más suave y solo avanza si todo va bien.
 state.pending.title|Uma mudança aguarda você|A change is waiting for you|Un cambio te espera
@@ -239,7 +257,7 @@ move.accepted|Plano atualizado.|Plan updated.|Plan actualizado.
 sign.feverOrChills|Febre ou calafrios|Fever or chills|Fiebre o escalofríos
 sign.chestPainPressureOrTightness|Dor, pressão ou aperto no peito|Chest pain, pressure or tightness|Dolor, presión u opresión en el pecho
 sign.breathlessAtRest|Falta de ar em repouso|Short of breath at rest|Falta de aire en reposo
-sign.palpitationsAtRest|Coração disparado em repouso|Racing heart at rest|Corazón acelerado en reposo
+sign.palpitationsAtRest|Coração disparado em repouso|PENDING_TRANSLATION|PENDING_TRANSLATION
 sign.faintingOrDizziness|Desmaio ou tontura|Fainting or dizziness|Desmayo o mareo
 sign.painThatChangesMovement|Dor que muda o seu jeito de se mexer|Pain that changes how you move|Dolor que cambia tu forma de moverte
 sign.swelling|Inchaço|Swelling|Hinchazón
@@ -261,11 +279,11 @@ signs.exerciseTitle|E durante os últimos treinos?|And during your last sessions
 signs.progress|%1$@ de %2$@ respondidos|%1$@ of %2$@ answered|%1$@ de %2$@ respondidas
 answer.yes|Sim|Yes|Sí
 answer.no|Não|No|No
-condition.MILD_INDISPOSITION|Indisposição leve|Feeling a bit off|Malestar leve
-condition.UNUSUAL_FATIGUE|Cansaço fora do comum|Unusual tiredness|Cansancio fuera de lo común
-condition.MILD_ILLNESS|Doença leve|Mild illness|Enfermedad leve
-condition.MINOR_DISCOMFORT|Desconforto pequeno|Small discomfort|Molestia pequeña
-condition.NEED_REST|Só preciso descansar|I just need rest|Solo necesito descansar
+condition.MILD_INDISPOSITION|Indisposição leve|PENDING_TRANSLATION|PENDING_TRANSLATION
+condition.UNUSUAL_FATIGUE|Cansaço fora do comum|PENDING_TRANSLATION|PENDING_TRANSLATION
+condition.MILD_ILLNESS|Doença leve|PENDING_TRANSLATION|PENDING_TRANSLATION
+condition.MINOR_DISCOMFORT|Desconforto pequeno|PENDING_TRANSLATION|PENDING_TRANSLATION
+condition.NEED_REST|Só preciso descansar|PENDING_TRANSLATION|PENDING_TRANSLATION
 intent.REDUCE_LIGHT|Treinar um pouco mais leve|Train a little lighter|Entrenar un poco más suave
 intent.REDUCE_SUBSTANTIAL|Treinar bem mais leve|Train much lighter|Entrenar mucho más suave
 intent.LIGHT_ACTIVITY_ONLY|Só atividade leve|Light activity only|Solo actividad ligera
@@ -342,9 +360,9 @@ add.runNow|Começar uma corrida agora|Start a run now|Empezar a correr ahora
 add.logDone|Registrar um treino já feito|Log a workout you already did|Registrar uno ya hecho
 add.logRun|Corrida|Run|Carrera
 add.logStrength|Força|Strength|Fuerza
-changes.title|Algo mudou?|Something changed?|¿Algo cambió?
+changes.title|Algo mudou?|PENDING_TRANSLATION|PENDING_TRANSLATION
 changes.notFeeling|Não estou 100%|I'm not 100%|No estoy al 100 %
-changes.notFeeling.detail|Cansaço, indisposição, doença leve ou um desconforto pequeno. Começa por perguntas de segurança.|Tiredness, feeling off, a mild illness or a small discomfort. It starts with safety questions.|Cansancio, malestar, una enfermedad leve o una molestia pequeña. Empieza con preguntas de seguridad.
+changes.notFeeling.detail|Cansaço, indisposição, doença leve ou um desconforto pequeno. Começa por perguntas de segurança.|PENDING_TRANSLATION|PENDING_TRANSLATION
 changes.cantDay|Não posso em um dia|I can't on one day|No puedo un día
 changes.cantDay.detail|Escolha o treino no Plano e toque em “Não posso neste dia”.|Pick the session in Plan and tap “I can't on this day”.|Elige el entrenamiento en Plan y toca “No puedo este día”.
 strength.minutes|Minutos de treino|Training minutes|Minutos de entrenamiento
@@ -617,71 +635,73 @@ report.leave|Sair sem salvar|Leave without saving|Salir sin guardar
 report.leave.confirm|Sair sem salvar este registro? A gravação é descartada.|Leave without saving this report? The recording is discarded.|¿Salir sin guardar este registro? La grabación se descarta.
 ob.age.placeholder|Sua idade em anos|Your age in years|Tu edad en años
 add.runNow.blocked|Agora não dá para começar uma corrida: %@|You can't start a run now: %@|Ahora no se puede empezar a correr: %@
-# #102 (Figma 30/31/72, "V1 alinhamento funcional · 26 nov"). PENDING_TRANSLATION: the EN and ES of the keys from here to "# END #102" are
-# drafts the Figma does not hold (it is PT-BR only); they are not final until reviewed. Also pending: the EN/ES of changes.title,
-# changes.notFeeling.detail, condition.UNUSUAL_FATIGUE, condition.MILD_INDISPOSITION, condition.MILD_ILLNESS, condition.MINOR_DISCOMFORT,
-# condition.NEED_REST and sign.palpitationsAtRest, whose PT-BR changed to the Figma above.
-changes.body|Conte o que houve. O treinador responde com o que esta versão faz; nada muda no plano sem o seu ok.|Tell us what happened. The coach answers with what this version does; nothing in the plan changes without your ok.|Cuenta qué pasó. El entrenador responde con lo que hace esta versión; nada cambia en el plan sin tu ok.
-changes.footnote|O app não avalia sintomas e não faz diagnóstico.|The app doesn't assess symptoms or make a diagnosis.|La app no evalúa síntomas ni hace diagnósticos.
-condition.UNUSUAL_FATIGUE.detail|Mais cansado do que o treino explicaria.|More tired than training would explain.|Más cansado de lo que explicaría el entrenamiento.
-condition.MILD_INDISPOSITION.detail|Meio mal hoje, sem nada que preocupe.|A bit off today, nothing worrying.|Algo mal hoy, sin nada que preocupe.
-condition.MILD_ILLNESS.detail|Resfriado ou algo que costuma passar sozinho.|A cold or something that usually passes on its own.|Un resfriado o algo que suele pasar solo.
-condition.MINOR_DISCOMFORT.detail|Incômodo localizado, sem mudar seu movimento.|A local discomfort that doesn't change how you move.|Una molestia localizada que no cambia tu movimiento.
-condition.NEED_REST.detail|Sem sintoma.|No symptoms.|Sin síntomas.
-nf.condition.footnote|O app não avalia sintomas e esta versão não reduz o treino sozinha: depois das perguntas, você vê o que pode fazer hoje. Se for urgente, procure atendimento agora.|The app doesn't assess symptoms and this version doesn't reduce training on its own: after the questions you see what you can do today. If it's urgent, seek care now.|La app no evalúa síntomas y esta versión no reduce el entrenamiento por sí sola: después de las preguntas ves lo que puedes hacer hoy. Si es urgente, busca atención ahora.
-nf.kept.count|%1$@ de %2$@ respondidos · nenhum sinal|%1$@ of %2$@ answered · no signs|%1$@ de %2$@ respondidas · ninguna señal
-nf.kept.title|Seu plano segue como está|Your plan stays as it is|Tu plan sigue igual
-nf.kept.body|Esta versão não ajusta o treino quando você não está 100%. Nada muda sozinho: você decide o que fazer hoje.|This version doesn't adjust training when you're not 100%. Nothing changes on its own: you decide what to do today.|Esta versión no ajusta el entrenamiento cuando no estás al 100 %. Nada cambia solo: tú decides qué hacer hoy.
-nf.kept.notAssessment.title|Não é uma avaliação de saúde|This isn't a health assessment|No es una evaluación de salud
-nf.kept.notAssessment.body.interim|Responder não a todos os sinais não quer dizer que está tudo bem. Se piorar ou aparecer algum sinal, informe e procure a avaliação de um profissional de saúde.|Answering no to every sign doesn't mean everything is fine. If it gets worse or a sign appears, report it and see a health professional.|Responder no a todas las señales no significa que todo esté bien. Si empeora o aparece alguna señal, infórmalo y busca la evaluación de un profesional de salud.
-nf.kept.action|Seguir com o plano|Continue with the plan|Seguir con el plan
-plan.week.back|Voltar para esta semana|Back to this week|Volver a esta semana
-plan.week.rangeSameMonth|%1$@ a %2$@ de %3$@|%3$@ %1$@–%2$@|%1$@ al %2$@ de %3$@
-plan.ahead.label|Semana provisória|Provisional week|Semana provisional
-plan.ahead.title|Ela se confirma na virada, %@|It's confirmed when the week turns, %@|Se confirma con el cambio de semana, %@
-plan.ahead.body|Até lá pode mudar pelo que você registrar nesta semana.|Until then it can change with what you log this week.|Hasta entonces puede cambiar según lo que registres esta semana.
-plan.ring.planned|previstas|planned|previstas
-plan.minutesPlanned|min previstos|min planned|min previstos
-plan.run.sessions|%@ sessões|%@ sessions|%@ sesiones
-plan.run.sessionsOf|%1$@ de %2$@ sessões|%1$@ of %2$@ sessions|%1$@ de %2$@ sesiones
-plan.run.today|hoje soma %@ min|today adds %@ min|hoy suma %@ min
-plan.strength.sessions|%@ treinos|%@ sessions|%@ entrenamientos
-plan.time.planned|Tempo de treino previsto|Planned training time|Tiempo de entrenamiento previsto
-plan.past.footnote|Semana fechada: os registros ficam no Histórico e não mudam mais por aqui.|Week closed: your logs stay in History and no longer change from here.|Semana cerrada: los registros quedan en el Historial y ya no cambian desde aquí.
-plan.row.load|a %@ kg|at %@ kg|a %@ kg
-plan.row.exercises|%@ exercícios|%@ exercises|%@ ejercicios
-plan.row.exercisesSets|%1$@ exercícios · %2$@ séries|%1$@ exercises · %2$@ sets|%1$@ ejercicios · %2$@ series
-plan.row.rpe|esforço %@|effort %@|esfuerzo %@
-plan.row.missed|Não feita · conta zero e não é reposta|Not done · counts as zero and isn't made up|No hecha · cuenta cero y no se recupera
-plan.row.noRecord|Sem registro · você fez este treino?|No log · did you do this session?|Sin registro · ¿hiciste este entrenamiento?
-plan.row.freeRun|Corrida livre|Free run|Carrera libre
-plan.row.unplanned|avulsa, fora do plano|unplanned, outside the plan|libre, fuera del plan
-plan.paused.ring|Sem prescrição|No prescription|Sin prescripción
-plan.paused.ring.both|corrida e força retidas|run and strength on hold|carrera y fuerza retenidas
-plan.paused.body.interim|Você informou um sinal de alerta. Procure avaliação de um profissional de saúde antes de voltar a treinar.|You reported a warning sign. See a health professional before training again.|Informaste una señal de alerta. Busca la evaluación de un profesional de salud antes de volver a entrenar.
-plan.paused.how|Como voltar|How to come back|Cómo volver
-plan.paused.oneAtATime|Uma modalidade de cada vez|One sport at a time|Una modalidad cada vez
-plan.paused.held.RUN|Corrida · retida, sem prescrição|Run · on hold, no prescription|Carrera · retenida, sin prescripción
-plan.paused.held.STRENGTH|Força · retida, sem prescrição|Strength · on hold, no prescription|Fuerza · retenida, sin prescripción
-plan.paused.declare.RUN|Declarar prontidão para correr|Declare you're ready to run|Declarar que estás listo para correr
-plan.paused.declare.STRENGTH|Declarar prontidão para força|Declare you're ready for strength|Declarar que estás listo para la fuerza
-plan.paused.footnote|Uma modalidade pode voltar enquanto a outra segue retida.|One sport can come back while the other stays on hold.|Una modalidad puede volver mientras la otra sigue retenida.
-plan.month.back|Voltar para %@|Back to %@|Volver a %@
-plan.month.week|Semana %@|Week %@|Semana %@
-plan.month.weeks|Semanas %1$@ a %2$@|Weeks %1$@ to %2$@|Semanas %1$@ a %2$@
-plan.legend.done|Feito|Done|Hecho
-plan.legend.planned|Previsto|Planned|Previsto
-plan.legend.race|Prova|Race|Carrera
-session.chip.noPrescription|Sem prescrição|No prescription|Sin prescripción
-session.chip.provisional|Provisória|Provisional|Provisional
-session.held.title|Retido|On hold|Retenido
-session.held.heading|Sem prescrição por segurança|No prescription, for safety|Sin prescripción por seguridad
-session.held.body.interim|Você informou um sinal de alerta. Procure avaliação de um profissional de saúde; nenhuma sessão é prescrita por enquanto.|You reported a warning sign. See a health professional; no session is prescribed for now.|Informaste una señal de alerta. Busca la evaluación de un profesional de salud; por ahora no se prescribe ninguna sesión.
-session.missed.title|Conta zero e não é reposto|Counts as zero and isn't made up|Cuenta cero y no se recupera
-session.missed.body|Nada mais muda nesta semana. Se você fez e o registro não chegou, corrija por aqui.|Nothing else changes this week. If you did it and the log didn't arrive, correct it here.|Nada más cambia esta semana. Si lo hiciste y el registro no llegó, corrígelo aquí.
-session.provisional.title|O treinador precisa de uma resposta|The coach needs an answer|El entrenador necesita una respuesta
-session.provisional.body|Até você responder, esta sessão fica provisória e não pode ser iniciada.|Until you answer, this session stays provisional and can't be started.|Hasta que respondas, esta sesión queda provisional y no se puede iniciar.
+# #102 (Figma 30/31/72, "V1 alinhamento funcional · 26 nov"). The Figma is PT-BR only: every EN and ES from here to "# END #102"
+# is PENDING_TRANSLATION (that locale shows the PT-BR text until a reviewed translation exists; Copy/PENDING_TRANSLATION.txt). So are
+# the EN/ES of the 8 keys whose PT-BR changed to the Figma above (changes.title, changes.notFeeling.detail, the 5 condition.*,
+# sign.palpitationsAtRest). *.interim: clinical wording pending #87/G04.
+changes.body|Conte o que houve. O treinador responde com o que esta versão faz; nada muda no plano sem o seu ok.|PENDING_TRANSLATION|PENDING_TRANSLATION
+changes.footnote|O app não avalia sintomas e não faz diagnóstico.|PENDING_TRANSLATION|PENDING_TRANSLATION
+condition.UNUSUAL_FATIGUE.detail|Mais cansado do que o treino explicaria.|PENDING_TRANSLATION|PENDING_TRANSLATION
+condition.MILD_INDISPOSITION.detail|Meio mal hoje, sem nada que preocupe.|PENDING_TRANSLATION|PENDING_TRANSLATION
+condition.MILD_ILLNESS.detail|Resfriado ou algo que costuma passar sozinho.|PENDING_TRANSLATION|PENDING_TRANSLATION
+condition.MINOR_DISCOMFORT.detail|Incômodo localizado, sem mudar seu movimento.|PENDING_TRANSLATION|PENDING_TRANSLATION
+condition.NEED_REST.detail|Sem sintoma.|PENDING_TRANSLATION|PENDING_TRANSLATION
+nf.condition.footnote|O app não avalia sintomas e esta versão não reduz o treino sozinha: depois das perguntas, você vê o que pode fazer hoje. Se for urgente, procure atendimento agora.|PENDING_TRANSLATION|PENDING_TRANSLATION
+nf.kept.count|%1$@ de %2$@ respondidos · nenhum sinal|PENDING_TRANSLATION|PENDING_TRANSLATION
+nf.kept.title|Seu plano segue como está|PENDING_TRANSLATION|PENDING_TRANSLATION
+nf.kept.body|Esta versão não ajusta o treino quando você não está 100%. Nada muda sozinho: você decide o que fazer hoje.|PENDING_TRANSLATION|PENDING_TRANSLATION
+nf.kept.notAssessment.title|Não é uma avaliação de saúde|PENDING_TRANSLATION|PENDING_TRANSLATION
+nf.kept.notAssessment.body.interim|Responder não a todos os sinais não quer dizer que está tudo bem. Se piorar ou aparecer algum sinal, informe e procure a avaliação de um profissional de saúde.|PENDING_TRANSLATION|PENDING_TRANSLATION
+nf.kept.action|Seguir com o plano|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.week.back|Voltar para esta semana|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.week.rangeSameMonth|%1$@ a %2$@ de %3$@|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.ahead.label|Semana provisória|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.ahead.title|Ela se confirma na virada, %@|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.ahead.body|Até lá pode mudar pelo que você registrar nesta semana.|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.ring.planned|previstas|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.minutesPlanned|min previstos|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.run.sessions|%@ sessões|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.run.sessionsOf|%1$@ de %2$@ sessões|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.run.today|hoje soma %@ min|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.strength.sessions|%@ treinos|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.time.planned|Tempo de treino previsto|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.past.footnote|Semana fechada: os registros ficam no Histórico e não mudam mais por aqui.|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.row.load|a %@ kg|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.row.exercises|%@ exercícios|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.row.exercisesSets|%1$@ exercícios · %2$@ séries|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.row.rpe|esforço %@|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.row.missed|Não feita · conta zero e não é reposta|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.row.noRecord|Sem registro · você fez este treino?|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.row.freeRun|Corrida livre|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.row.unplanned|avulsa, fora do plano|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.ring|Sem prescrição|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.ring.both|corrida e força retidas|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.body.interim|Você informou um sinal de alerta. Procure avaliação de um profissional de saúde antes de voltar a treinar.|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.how|Como voltar|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.oneAtATime|Uma modalidade de cada vez|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.held.RUN|Corrida · retida, sem prescrição|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.held.STRENGTH|Força · retida, sem prescrição|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.declare.RUN|Declarar prontidão para correr|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.declare.STRENGTH|Declarar prontidão para força|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.footnote|Uma modalidade pode voltar enquanto a outra segue retida.|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.month.back|Voltar para %@|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.month.week|Semana %@|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.month.weeks|Semanas %1$@ a %2$@|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.legend.done|Feito|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.legend.planned|Previsto|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.legend.race|Prova|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.chip.noPrescription|Sem prescrição|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.chip.provisional|Provisória|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.held.title|Retido|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.held.heading|Sem prescrição por segurança|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.held.body.interim|Você informou um sinal de alerta. Procure avaliação de um profissional de saúde; nenhuma sessão é prescrita por enquanto.|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.missed.title|Conta zero e não é reposto|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.missed.body|Nada mais muda nesta semana. Se você fez e o registro não chegou, corrija por aqui.|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.provisional.title|O treinador precisa de uma resposta|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.provisional.body|Até você responder, esta sessão fica provisória e não pode ser iniciada.|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.paused.body.today.interim|Você informou um sinal de alerta hoje, às %@. Procure avaliação de um profissional de saúde antes de voltar a treinar.|PENDING_TRANSLATION|PENDING_TRANSLATION
+session.missed.body.short|Nada mais muda nesta semana.|PENDING_TRANSLATION|PENDING_TRANSLATION
 # Accessibility labels of the month arrows: no visible text in the Figma (`596:1812` shows only the arrows).
-plan.month.prev|Mês anterior|Previous month|Mes anterior
-plan.month.next|Próximo mês|Next month|Mes siguiente
+plan.month.prev|Mês anterior|PENDING_TRANSLATION|PENDING_TRANSLATION
+plan.month.next|Próximo mês|PENDING_TRANSLATION|PENDING_TRANSLATION
 # END #102

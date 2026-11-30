@@ -138,6 +138,38 @@ final class PlanAndSessionTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["flow-readiness"].waitForExistence(timeout: 5))
     }
 
+    /// QRE #131 P2-5 (orchestrator's decision): under a hold every Plano segment is the paused state; no plan volume anywhere.
+    @MainActor
+    func testUnderAHoldEverySegmentIsPaused() {
+        let app = launch("blocked")
+        app.buttons["tab-plan"].tap()
+        for seg in ["month", "phases", "week"] {
+            let b = app.buttons["plan-segment-\(seg)"]
+            XCTAssertTrue(b.waitForExistence(timeout: 10))
+            b.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["plan-paused"].waitForExistence(timeout: 5), seg)
+            for volume in ["plan-month", "plan-phases", "plan-summary"] {
+                XCTAssertFalse(app.descendants(matching: .any)[volume].exists, "\(volume) under a hold, segment \(seg)")
+            }
+        }
+        attach(app, "Plano — retenção em todos os segmentos")
+    }
+
+    /// QRE #131 P3-4 (Figma 31 `645:1407`): a provisional session shows its notice and cannot be started.
+    @MainActor
+    func testAProvisionalSessionCannotStart() {
+        let app = launch("needs-input")
+        app.buttons["tab-plan"].tap()
+        let row = app.buttons["plan-session-w0-run-d6"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        scrollToReach(app, row)
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["session-provisional"].waitForExistence(timeout: 5))
+        let start = app.buttons["session-start"]
+        XCTAssertTrue(start.exists)
+        XCTAssertFalse(start.isEnabled, "a projection is never startable")
+    }
+
     /// #102 (Figma 30 `592:109`, 31 `645:807`): the athlete's own "não feito" row reads "Não feita · conta zero…", and its detail says so.
     @MainActor
     func testANotDoneSessionReadsAsNotDoneInThePlanAndItsDetail() {

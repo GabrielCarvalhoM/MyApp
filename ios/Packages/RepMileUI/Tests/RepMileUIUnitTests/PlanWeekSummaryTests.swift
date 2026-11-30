@@ -26,15 +26,17 @@ final class PlanWeekSummaryTests: XCTestCase {
 
         let early = summary("P-logged-two-voices")
         XCTAssertEqual(state(early, "w0-run-d1"), .done)
-        XCTAssertEqual(state(early, "w0-run-d3"), .noRecord, "a past day with no record row is 'sem registro', never 'não feita'")
-        XCTAssertEqual(state(early, "w0-str-d2"), .noRecord)
+        // QRE #131 P2-3: the engine marks these past sessions non-executable; only an executable PLANNED session can be "sem registro".
+        XCTAssertEqual(state(early, "w0-run-d3"), .planned, "absence is never 'não feita', and a non-executable session is never 'sem registro'")
+        XCTAssertEqual(state(early, "w0-str-d2"), .planned)
         XCTAssertEqual(state(early, "w0-run-d6"), .next, "today's long run is the next session")
-        XCTAssertEqual(early.days.flatMap(\.rows).filter { $0.state == .missed }.count, 0, "nothing is read as not done without the athlete's row")
+        XCTAssertEqual(early.days.flatMap(\.rows).filter { $0.state == .missed || $0.state == .noRecord }.count, 0)
     }
 
     func testOnlyOneNextAndOnlyInTheCurrentWeek() {
         let s = summary("P-logged-two-voices", today: "2026-11-18")
-        XCTAssertEqual(s.days.flatMap(\.rows).filter { $0.state == .next }.map(\.session.id), ["w0-str-d2"])
+        XCTAssertEqual(s.days.flatMap(\.rows).filter { $0.state == .next }.map(\.session.id), ["w0-run-d6"],
+                       "Wednesday's strength is not executable in the engine's view: the next executable session is Sunday's long run")
         let past = summary("P-logged-two-voices", current: 1)
         XCTAssertEqual(past.timing, .past)
         XCTAssertFalse(past.days.flatMap(\.rows).contains { $0.state == .next })
@@ -74,12 +76,58 @@ final class PlanWeekSummaryTests: XCTestCase {
         let entries = logged("P-logged-after-w0").entries
         let tue = week.sessions.first { $0.id == "w0-run-d1" }!, wed = week.sessions.first { $0.id == "w0-str-d2" }!
         XCTAssertEqual(PlanRowDetail.done(tue, entries.first { $0.sessionId == "w0-run-d1" }!), "40:00 · 7,1 km · esforço 4")
-        XCTAssertTrue(PlanRowDetail.done(wed, entries.first { $0.sessionId == "w0-str-d2" }!).hasPrefix("27 min"))
+        XCTAssertEqual(PlanRowDetail.done(wed, entries.first { $0.sessionId == "w0-str-d2" }!), "27 min · 5 exercícios · 8 séries",
+                       "what the record keeps (8 logged sets), never the plan's sets")
         let unplanned = logged("P-logged-unplanned").entries.first { $0.unplanned && $0.sport?.raw == "RUN" }!
         XCTAssertEqual(PlanRowDetail.unplanned(unplanned), "30:00 · avulsa, fora do plano", "no distance in the record, none shown")
         let planned = PlanRowDetail.planned(wed, presentation: nil)
         XCTAssertTrue(planned.hasPrefix("27 min · "), planned)
         XCTAssertFalse(planned.contains(" kg"), "first-week loads are established, never a suggested number (GAP-10)")
+    }
+
+    /// QRE #131 P2-3, with the engine's own answer to an accepted unavailable day (`actions-B2-accept-unavailable`): Sunday's long run is
+    /// SKIPPED and not executable. It is never "Próxima" nor "sem registro", and its 80 minutes leave the week's planned volume.
+    func testASkippedSessionIsNeverNextNorNoRecordAndAddsNoVolume() throws {
+        let view = try Repo.store.decode(PlanView.self, "actions-B2-accept-unavailable", at: "view")
+        let w = try XCTUnwrap(view.week)
+        let s = WeekSummary(week: w, logged: nil, weekPlan: nil, today: view.today, currentIndex: view.weekIndex)
+        let sunday = s.days.flatMap(\.rows).first { $0.session.id == "w0-run-d6" }
+        XCTAssertEqual(sunday?.session.status.raw, "SKIPPED")
+        XCTAssertEqual(sunday?.state, .skipped)
+        XCTAssertEqual(s.days.flatMap(\.rows).filter { $0.state == .next }.map(\.session.id), ["w0-run-d1"])
+        XCTAssertEqual(s.totalSessions, 5, "the skipped session is not counted")
+        XCTAssertEqual(s.runPlannedMinutes, 80 + 40 + 40, "Tuesday's 80, Thursday's 40, Saturday's 40; Sunday's skipped 80 is not added")
+        let later = WeekSummary(week: w, logged: nil, weekPlan: nil, today: "2026-11-23", currentIndex: view.weekIndex)
+        XCTAssertNotEqual(later.days.flatMap(\.rows).first { $0.session.id == "w0-run-d6" }?.state, .noRecord)
+    }
+
+    /// QRE #131 P3-6: without the plan's index a week is not "ahead" (no provisional notice) nor past or current.
+    func testWithoutThePlansIndexTheWeekHasNoTiming() {
+        let s = WeekSummary(week: week, logged: logged("P-logged-two-voices"), weekPlan: nil, today: plan.today, currentIndex: nil)
+        XCTAssertEqual(s.timing, .unknown)
+        XCTAssertFalse(s.days.flatMap(\.rows).contains { $0.state == .next || $0.state == .noRecord })
+        XCTAssertNil(s.todayRunMinutes)
+    }
+
+    func testTheHoldTimeIsShownOnlyWhenItIsTodayOnTheDevice() {
+        let utc = TimeZone(identifier: "UTC")!
+        let now = ISO8601DateFormatter().date(from: "2026-11-24T15:00:00Z")!
+        XCTAssertNotNil(Fmt.timeToday("2026-11-24T12:00:00.000Z", now: now, in: utc))
+        XCTAssertNil(Fmt.timeToday("2026-11-23T12:00:00.000Z", now: now, in: utc), "another day: the sentence goes without a time")
+        XCTAssertNil(Fmt.timeToday("not a date", now: now, in: utc))
+    }
+
+    /// QRE #131 P2-4: a done strength report whose row keeps no exercises (`exercises` is optional in the projection; no capture holds one,
+    /// so the engine's own Wednesday row is read with that one key removed) shows its minutes only, never the plan's exercises and sets.
+    func testADoneRowWithoutExercisesShowsNoPlannedVolume() throws {
+        var obj = try Repo.store.object("P-logged-after-w0")
+        var rows = try XCTUnwrap(obj["entries"] as? [[String: Any]])
+        let i = try XCTUnwrap(rows.firstIndex { $0["sessionId"] as? String == "w0-str-d2" })
+        rows[i].removeValue(forKey: "exercises"); obj["entries"] = rows
+        let entries = try JSONDecoder().decode(LoggedEntries.self, from: JSONSerialization.data(withJSONObject: obj))
+        let wed = week.sessions.first { $0.id == "w0-str-d2" }!
+        XCTAssertNotNil(wed.prescription?.exercises, "the plan has exercises to leak")
+        XCTAssertEqual(PlanRowDetail.done(wed, entries.entries.first { $0.sessionId == "w0-str-d2" }!), "27 min")
     }
 
     func testWeekRangeReadsLikeTheFigma() {

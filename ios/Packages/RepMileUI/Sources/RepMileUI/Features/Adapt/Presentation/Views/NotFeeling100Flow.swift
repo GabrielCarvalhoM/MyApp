@@ -53,11 +53,12 @@ struct NotFeeling100Flow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(viewModel.reading)
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityIdentifier("condition-\(c.rawValue)")
             }
             Text(L.t("nf.condition.footnote")).rmText(.detalhe, RM.Palette.textoTerciario).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
-            PlainPrimaryButton(title: L.t("common.continue"), enabled: viewModel.selection != nil) { Task { await viewModel.continueWithSelection() } }
+            PlainPrimaryButton(title: L.t("common.continue"), enabled: viewModel.selection != nil && !viewModel.reading) { Task { await viewModel.continueWithSelection() } }
                 .padding(.top, 16)
                 .accessibilityIdentifier("nf-continue")
         }

@@ -41,3 +41,10 @@ struct SessionHeldView: View {
         .accessibilityIdentifier("session-held-card")
     }
 }
+
+/// Figma copy that promises a capability this version does not have yet, kept behind a switch until its Founder Decision (#102 SPEC).
+enum PendingDecisions {
+    /// FD-5: `645:807` ends "Se você fez e o registro não chegou, corrija por aqui.", but there is no way to log or correct a past planned
+    /// session from here. Off: the card says only "Nada mais muda nesta semana." (QRE #131 P3-1).
+    static let correctPastSessionHere = false
+}

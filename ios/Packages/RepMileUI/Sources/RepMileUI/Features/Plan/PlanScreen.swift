@@ -3,15 +3,22 @@ import SwiftUI
 
 /// Plano (Figma page 30; reference `509:115` "Semana · semana 3, hoje"). Weeks from `allWeeks()`, phases and planned volume from `weekPlan`
 /// (GAP-07), done from `loggedEntries`. "Toque e segure" opens "não posso neste dia" (GAP-09): the engine proposes, the athlete confirms.
-/// Under a clinical hold the week segment is "Treino pausado por segurança" (`598:2705`): no week, no dose, only the way back.
+/// Under a clinical hold every segment is "Treino pausado por segurança" (`598:2705`): no week, no month, no phases, only the way back.
 struct PlanScreen: View {
     enum Segment: String, CaseIterable { case week, month, phases }
     @Environment(AppModel.self) private var model
-    @State private var segment: Segment = .week
+    @State private var segment: Segment
     @State private var weekIndex: Int?
     var openSession: (PlannedSession) -> Void
     var cantThisDay: (PlannedSession) -> Void
-    var openReadiness: () -> Void = {}
+var openReadiness: () -> Void
+
+    /// `segment`: the segment shown first (Semana; the Debug `-route plan/…` of #98 may open another). `openReadiness`: the readiness
+    /// declaration, the only way back from a hold (required: a hold screen never has a silent button).
+    init(segment: Segment = .week, openSession: @escaping (PlannedSession) -> Void, cantThisDay: @escaping (PlannedSession) -> Void,
+         openReadiness: @escaping () -> Void) {
+        _segment = State(initialValue: segment); self.openSession = openSession; self.cantThisDay = cantThisDay; self.openReadiness = openReadiness
+    }
 
     var body: some View {
         ScrollView {
@@ -30,23 +37,22 @@ struct PlanScreen: View {
                     }
                 }
                 .padding(.top, 8)
+                // Under a clinical hold every segment is "Treino pausado por segurança" (`598:2705`): no plan volume anywhere (#131 P2-5).
+                if let plan = model.plan, plan.hold != nil {
+                    PlanPausedView(plan: plan, guidance: plan.clinicalGuidance, openReadiness: openReadiness)
+                } else {
                 switch segment {
                 case .week:
-                    if let hold = model.plan?.hold {
-                        PlanPausedView(hold: hold, sports: model.plan?.sports ?? [:], guidance: model.plan?.clinicalGuidance, announceKey: model.plan.map(UrgentCareBanner.key(for:)),
-                                       openReadiness: openReadiness)
-                    } else {
-                        PlanWeekView(weekIndex: $weekIndex, openSession: openSession, cantThisDay: cantThisDay)
-                    }
+                    PlanWeekView(weekIndex: $weekIndex, openSession: openSession, cantThisDay: cantThisDay)
                 case .month: PlanMonthView(weeks: allWeeks, today: model.plan?.today ?? "", logged: model.logged, weekPlan: model.weekPlan?.weeks ?? []).padding(.top, 20)
                 case .phases: PhasesChart(entries: model.weekPlan?.weeks ?? [], current: model.plan?.weekIndex ?? 0, logged: model.logged, weeks: allWeeks).padding(.top, 20)
                 }
+                }
             }
             .padding(.horizontal, RM.Space.gutter)
-            .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
-        .background(alignment: .top) { NeutralGlow() }
+        .background(alignment: .top) { RMGlow(color: RM.Palette.luzNeutra) }
         .background(RM.Palette.fundoApp.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("screen-plan")
@@ -104,10 +110,3 @@ struct RoundNavButton: View {
     }
 }
 
-/// "Luz · neutra" (`509:116`): the neutral glow behind the top of the screen, 620 × 460 from (-113, -270), as Hoje draws its own.
-struct NeutralGlow: View {
-    var body: some View {
-        RadialGradient(colors: [RM.Palette.luzNeutra, RM.Palette.luzNeutra.opacity(0)], center: .center, startRadius: 0, endRadius: 310)
-            .frame(width: 620, height: 460).offset(y: -270).allowsHitTesting(false).accessibilityHidden(true)
-    }
-}

@@ -4,11 +4,14 @@ import Foundation
 /// Counts and day rows for one week of the Plano (Figma 30 `509:115`, `592:109`, `592:480`, `592:820`), from the plan and the record. No
 /// sports rule: what the plan holds, what the record keeps, and where the week sits against the plan's own `weekIndex` and `today`.
 struct WeekSummary: Equatable {
-    /// Where the week sits against the plan view's current week (never the device's calendar).
-    enum Timing: Equatable { case past, current, ahead }
+    /// Where the week sits against the plan view's current week (never the device's calendar). `unknown`: no plan index was read, so the
+    /// week is neither past, current nor ahead (no "Próxima", no "Sem registro", no provisional notice, no closed-week footnote).
+    enum Timing: Equatable { case past, current, ahead, unknown }
     /// A planned session's row. `missed` is the athlete's own "not done" (a record row with `completed == false`, never inferred);
-    /// `noRecord` is a past day with no record row at all ("Sem registro"): a fact of the record, never read as "not done".
-    enum RowState: Equatable { case planned, next, done, missed, noRecord }
+    /// `noRecord` is a past day with no record row at all ("Sem registro"): a fact of the record, never read as "not done". `skipped`: the
+    /// engine took the session out of the week (`status` SKIPPED, e.g. a day made unavailable): never "Próxima", never "Sem registro", and
+    /// no planned volume counted for it. QRE #131 P2-3: only an executable PLANNED session can be "Próxima" or "Sem registro".
+    enum RowState: Equatable { case planned, next, done, missed, noRecord, skipped }
     struct Row: Equatable { let session: PlannedSession; let entry: LoggedEntry?; let state: RowState }
     struct Day: Equatable {
         let date: String
@@ -34,26 +37,28 @@ struct WeekSummary: Equatable {
     init(week: Week, logged: LoggedEntries?, weekPlan: WeekPlanEntry?, today: String, currentIndex: Int?) {
         let entries = (logged?.entries ?? []).filter { !$0.superseded }
         func entry(_ s: PlannedSession) -> LoggedEntry? { entries.first { !$0.unplanned && $0.sessionId == s.id && $0.date == s.date } }
-        let timing: Timing = currentIndex.map { week.index < $0 ? .past : week.index == $0 ? .current : .ahead } ?? .ahead
+        let timing: Timing = currentIndex.map { week.index < $0 ? .past : week.index == $0 ? .current : .ahead } ?? .unknown
         self.timing = timing
         let start = Fmt.day(week.startDate)
         let dates = (0..<7).compactMap { i in start.flatMap { Fmt.calendar.date(byAdding: .day, value: i, to: $0) }.map(Fmt.dayString) }
         let ordered = week.sessions.filter { $0.status.raw != "REST" }.sorted { ($0.date, $0.turn?.raw ?? "") < ($1.date, $1.turn?.raw ?? "") }
-        // "Próxima": the first session of the current week still ahead of the athlete (today or later, no record row, not a preview).
-        let next = timing == .current ? ordered.first { $0.date >= today && !$0.projected && entry($0) == nil } : nil
+        func open(_ s: PlannedSession) -> Bool { s.status.raw == "PLANNED" && s.executable && !s.projected }
+        // "Próxima": the first session of the current week still ahead of the athlete (today or later, no record row, executable PLANNED).
+        let next = timing == .current ? ordered.first { $0.date >= today && open($0) && entry($0) == nil } : nil
         days = dates.map { d in
             let rows = ordered.filter { $0.date == d }.map { s -> Row in
                 let e = entry(s)
                 let state: RowState
                 if let e { state = e.completed ? .done : .missed }
+                else if s.status.raw == "SKIPPED" { state = .skipped }
                 else if s.id == next?.id && s.date == next?.date { state = .next }
-                else if d < today && !s.projected { state = .noRecord }
+                else if d < today && (timing == .current || timing == .past) && open(s) { state = .noRecord }
                 else { state = .planned }
                 return Row(session: s, entry: e, state: state)
             }
             return Day(date: d, rows: rows, unplanned: entries.filter { $0.unplanned && $0.date == d }.sorted { ($0.observedAt ?? "") < ($1.observedAt ?? "") })
         }
-        let all = days.flatMap(\.rows)
+        let all = days.flatMap(\.rows).filter { $0.state != .skipped }
         totalSessions = all.count
         doneSessions = all.filter { $0.state == .done }.count
         let runs = all.filter { $0.session.sport.raw == "RUN" }, strength = all.filter { $0.session.sport.raw == "STRENGTH" }
@@ -98,7 +103,8 @@ enum PlanRowDetail {
     /// What the record keeps for a done session: run "40:22 · 6,3 km · esforço 3"; strength "41 min · 5 exercícios · 14 séries".
     static func done(_ s: PlannedSession, _ e: LoggedEntry) -> String {
         if s.sport.raw == "RUN" { return run(e) }
-        let ex = e.exercises.map { ($0.count, $0.reduce(0) { $0 + $1.sets.count }) } ?? s.prescription?.exercises.map { ($0.count, $0.reduce(0) { $0 + $1.sets }) }
+        // Only what the record keeps: a report without exercises shows no planned volume as if it were done (QRE #131 P2-4).
+        let ex = e.exercises.flatMap { $0.isEmpty ? nil : ($0.count, $0.reduce(0) { $0 + $1.sets.count }) }
         return [e.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }, ex.map { L.f("plan.row.exercisesSets", "\($0.0)", "\($0.1)") }]
             .compactMap { $0 }.joined(separator: " · ")
     }

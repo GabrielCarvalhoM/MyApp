@@ -3,15 +3,21 @@ import SwiftUI
 
 /// "Plano / Sistema · treino pausado por segurança" (Figma 30 `598:2705`). A clinical hold: no week, no dose; the empty double-lane track
 /// with "Sem prescrição", the hold's message at the engine's own guidance level (#73: URGENT_CARE_ADVISED is shown as such, never lowered),
-/// and "Como voltar": one card per programmed sport, each opening the readiness declaration (nothing pre-answered there).
+/// and "Como voltar": one card per sport the engine holds (#99 `HoldPanel.heldSports`: BLOCKED or HELD, never inferred), each opening the
+/// readiness declaration (nothing pre-answered there). The hold's instant is shown in the device's time, as Hoje shows it (#99).
 struct PlanPausedView: View {
-    let hold: Hold
-    let sports: [String: SportState]
+    let plan: PlanView
     let guidance: ClinicalGuidance?
-    let announceKey: String?
     let openReadiness: () -> Void
 
-    private var held: [Sport] { [Sport.run, .strength].filter { sports[$0.rawValue]?.programmed ?? true } }
+    private var held: [Sport] { HoldPanel.heldSports(plan) }
+    private var announceKey: String { UrgentCareBanner.key(for: plan) }
+
+    /// "Você informou um sinal de alerta hoje, às 8h10." when the hold began today on this device; otherwise the sentence without the time.
+    private var message: String {
+        guard let since = plan.hold?.since, let time = Fmt.timeToday(since) else { return L.t("plan.paused.body.interim") }
+        return L.f("plan.paused.body.today.interim", time)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -32,7 +38,7 @@ struct PlanPausedView: View {
             } else {
                 VStack(spacing: 8) {
                     Text(L.t("state.blocked.title")).rmText(.titulo).accessibilityAddTraits(.isHeader)
-                    Text(L.t("plan.paused.body.interim")).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+                    Text(message).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)

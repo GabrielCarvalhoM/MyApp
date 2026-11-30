@@ -20,6 +20,7 @@ final class EligibilityRestUITests: XCTestCase {
     }
     @MainActor
     private func openNotFeeling(_ app: XCUIApplication, _ condition: String) {
+        XCTAssertTrue(scrollClearOfTabBar(app, el(app, "today-changed")), "#99: above the tab bar area (880:4403)")
         el(app, "today-changed").tap()
         XCTAssertTrue(app.buttons["changes-not-feeling"].waitForExistence(timeout: 5))
         app.buttons["changes-not-feeling"].tap()
@@ -71,7 +72,7 @@ final class EligibilityRestUITests: XCTestCase {
     @MainActor
     func testBlockedReadinessAsksFifteenSignsAndTheScreenAndReturns() {
         let app = launch("blocked")
-        app.buttons["Estou pronto para voltar"].tap()
+        app.buttons["hold-declare"].tap()   // #99: "Declarar que estou pronto", the hold's neutral secondary
         XCTAssertTrue(el(app, "signs-15").waitForExistence(timeout: 5))
         app.buttons["readiness-recovered-yes"].tap()
         attach(app, "72 — prontidão, 15 sinais (843:1980)")

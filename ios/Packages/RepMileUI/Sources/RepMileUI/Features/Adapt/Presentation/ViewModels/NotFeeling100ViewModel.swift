@@ -80,9 +80,14 @@ final class NotFeeling100ViewModel {
         phase = .answering(condition, set)
     }
 
-    /// "Continuar": reads the set of the marked condition (nothing marked, nothing read).
+    /// A set is being read: the options and "Continuar" wait (QRE #131 P3-3).
+    private(set) var reading = false
+
+    /// "Continuar": reads the set of the marked condition (nothing marked, nothing read; one read at a time).
     func continueWithSelection() async {
-        guard let selection else { return }
+        guard let selection, !reading else { return }
+        reading = true
+        defer { reading = false }
         await choose(selection)
     }
 

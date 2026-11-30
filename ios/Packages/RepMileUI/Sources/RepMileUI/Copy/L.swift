@@ -12,6 +12,13 @@ enum L {
         let s = t(key)
         return s == key ? nil : s
     }
+    /// The localization the copy is read in (the bundle's choice for this device).
+    static var localization: String { Bundle.module.preferredLocalizations.first ?? "pt-BR" }
+    /// Whether every key has a real translation in `localization` (none is PENDING_TRANSLATION there, `PendingTranslation`).
+    static func translated(_ keys: [String], in localization: String = L.localization) -> Bool {
+        let pending = PendingTranslation.keys[localization] ?? []
+        return keys.allSatisfy { !pending.contains($0) }
+    }
 }
 
 /// Display formatting. Plan dates are plan-local days (`YYYY-MM-DD`), parsed and formatted in UTC so no device time zone shifts them.
@@ -64,6 +71,30 @@ enum Fmt {
     static func shortDate(_ s: String) -> String { day(s).map { formatted($0, "d MMM") } ?? "" }
     /// "Qui, 12 nov" (Figma short form: no "de", no dots).
     static func weekdayAndDate(_ s: String) -> String { day(s) == nil ? "" : weekdayShort(s) + ", " + dayMonthShort(s) }
+    /// An engine instant (ISO 8601, e.g. `hold.since`) as the device shows it: "ter, 17 nov · 08:00". Nil when it does not parse (then the
+    /// screen shows no time rather than a made-up one). `timeZone` is for tests.
+    /// The time of an engine instant when it falls on the device's today ("08:10"), else nil (Plano `598:2705` "hoje, às 8h10"; device time,
+    /// as `instant`). `now` and `timeZone` are for tests.
+    static func timeToday(_ iso: String, now: Date = Date(), in timeZone: TimeZone = .current) -> String? {
+        let parser = ISO8601DateFormatter(); parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let d = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
+        guard cal.isDate(d, inSameDayAs: now) else { return nil }
+        let f = DateFormatter(); f.calendar = cal; f.timeZone = timeZone; f.locale = locale
+        f.setLocalizedDateFormatFromTemplate("jmm")
+        return f.string(from: d)
+    }
+    static func instant(_ iso: String, in timeZone: TimeZone = .current) -> String? {
+        let parser = ISO8601DateFormatter(); parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let d = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
+        func f(_ template: String) -> String {
+            let f = DateFormatter(); f.calendar = cal; f.timeZone = timeZone; f.locale = locale
+            f.setLocalizedDateFormatFromTemplate(template)
+            return f.string(from: d).replacingOccurrences(of: ".", with: "")
+        }
+        return f("EEE, d MMM") + " · " + f("jmm")
+    }
 
     static func number(_ v: Double, fraction: Int = 0) -> String {
         v.formatted(.number.precision(.fractionLength(0...fraction)).locale(locale))

@@ -10,7 +10,8 @@ struct SessionDetailView: View {
     let session: PlannedSession
     var onStart: (PlannedSession) -> Void = { _ in }
     var onCantThisDay: (PlannedSession) -> Void = { _ in }
-    var onReadiness: () -> Void = {}
+    /// The readiness declaration, the only way back from a hold: required, so a held session never shows a silent button (QRE #131 P2-6).
+    let onReadiness: () -> Void
 
     private var sport: Sport { Sport(code: session.sport.raw) ?? .run }
     private var startability: Startability { model.startability(of: session) }
@@ -102,7 +103,8 @@ struct SessionDetailView: View {
     private var notice: AnyView? {
         if missed {
             return AnyView(NoticeCard(icon: .fechar, iconColor: RM.Palette.negativo, label: L.t("today.card.missed"), title: L.t("session.missed.title"),
-                                      detail: L.t("session.missed.body")).accessibilityIdentifier("session-missed"))
+                                      detail: L.t(PendingDecisions.correctPastSessionHere ? "session.missed.body" : "session.missed.body.short"))
+                .accessibilityIdentifier("session-missed"))
         }
         if session.projected {
             return AnyView(NoticeCard(icon: .relogio, label: L.t("session.chip.provisional"), title: L.t("session.provisional.title"),

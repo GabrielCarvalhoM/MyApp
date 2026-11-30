@@ -59,6 +59,8 @@ struct DayRow: View {
         case .done: detail = r.entry.map { PlanRowDetail.done(s, $0) } ?? ""
         case .missed: detail = L.t("plan.row.missed")
         case .noRecord: detail = L.t("plan.row.noRecord")
+        // Taken out of the week by the engine: no dose shown, no label invented (no Figma frame names this row; FD-4).
+        case .skipped: detail = ""
         case .planned, .next:
             let base = PlanRowDetail.planned(s, presentation: presentation)
             // The next session carries its time of day in the line ("· à noite"); the others show it on the right.
@@ -68,7 +70,7 @@ struct DayRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 7) {
                     RMIconView(sport.icon, size: 16).foregroundStyle(sport.color)
-                    Text(TodayContent.title(s)).rmText(.subtitulo, r.state == .missed ? RM.Palette.textoSecundario : RM.Palette.textoPrimario)
+                    Text(TodayContent.title(s)).rmText(.subtitulo, r.state == .missed || r.state == .skipped ? RM.Palette.textoSecundario : RM.Palette.textoPrimario)
                     if s.projected { TagLabel(text: L.t("plan.projected")) }
                 }
                 if !detail.isEmpty { Text(detail).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
@@ -78,7 +80,7 @@ struct DayRow: View {
             case .done: RMIconView(.check, size: 16).foregroundStyle(RM.Palette.positivo).accessibilityLabel(L.t("today.card.done"))
             case .missed: RMIconView(.fechar, size: 16).foregroundStyle(RM.Palette.negativo).accessibilityLabel(L.t("today.card.missed"))
             case .next: TagLabel(text: L.t("plan.next"), strong: true)
-            case .noRecord: EmptyView()
+            case .noRecord, .skipped: EmptyView()
             case .planned: if let t = L.code("turn.short", s.turn) { Text(t).rmText(.detalhe, RM.Palette.textoTerciario) }
             }
         }
@@ -109,7 +111,8 @@ struct DayRow: View {
 struct DayMark: View {
     let day: WeekSummary.Day
     var body: some View {
-        let runs = day.rows.filter { $0.session.sport.raw == "RUN" }, strength = day.rows.filter { $0.session.sport.raw == "STRENGTH" }
+        let rows = day.rows.filter { $0.state != .skipped }
+        let runs = rows.filter { $0.session.sport.raw == "RUN" }, strength = rows.filter { $0.session.sport.raw == "STRENGTH" }
         VStack(spacing: 2) {
             mark(runs, run: true).frame(maxHeight: .infinity, alignment: .bottom)
             Rectangle().fill(RM.Palette.linhaBase).frame(width: 10, height: 1)
