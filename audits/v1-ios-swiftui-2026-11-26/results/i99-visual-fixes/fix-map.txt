@@ -52,3 +52,19 @@ MINOR
 - avatar ring touch area ≥ 44 pt (ring stays 36 pt)                                                  880:4262 (visual unchanged)
 - banner button 52 pt                                                                                 901:1367
 - micro blue text on dashed (~3.9:1): not changed here; to be measured in #94 (light mode owns the palette)
+
+QRE RECHECK (PR #115)
+- Merged front C (#70, #94 light mode, then #98 merged as PR #100 at b283b275): pbxproj kept every entry (0094A*, 0098A*, 0099A*), no ID
+  collision.
+- P1 (safety): EN/ES athletes under a hold saw the #99 Hoje in pt-BR (its copy is PENDING_TRANSLATION there). gen_strings.py now also
+  generates Sources/RepMileUI/Copy/PendingTranslation.swift; HoldPanel.layoutAvailable() is false wherever any #99 hold key is pending in
+  the running locale, and Hoje then keeps the #73 rendering with its translated keys: the urgent card (state.blocked.urgent.*) with the
+  readiness action inside it (state.blocked.action), the #73 professional StateBanner, the paused headline, no signal micro.
+  Tests: HoldTodayTests.testHojeKeepsTheTranslatedRenderingWhereTheHoldCopyIsPending; HoldHierarchyUITests.testUrgentHoldOnTodayIsInEnglish
+  and testUrgentHoldOnTodayIsInSpanish. Captures: captures/20-hoje-bloqueado*/{dark,light}-{en_US,es_ES}.
+- P3: "Entendi" state extracted (HoldAcknowledgementState, re-read on key change) and tested
+  (HoldTodayTests.testEntendiIsReReadWhenTheHoldChanges); release-route-check.sh fails when Debug lacks the DebugRoute type; the
+  today/week scroll is cleared after the first scroll (RouteUITests.testTodayWeekScrollsToTheStrip returns to the top).
+- #94's AppearanceUITests.testClinicalBannersInBothAppearances: the blocked Hoje's pt-BR headline after #99 (assertion text only).
+- Captures in light and dark (light palette from #94): hold screens in pt_BR / en_US / es_ES in both appearances, plus dark XXXL and
+  accessibility-large; the other #99 screens in dark (5 conditions) and light pt_BR.
