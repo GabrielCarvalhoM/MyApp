@@ -1,0 +1,20 @@
+# Gates on f3dea5fe (front C b283b275 merged)
+guard (tools/orchestration/guard.mjs of the orchestration worktree):
+guard: branch=claude/v1-ios-swiftui-i99-visual-fixes papel=C · SwiftUI base=v1-abc-ready-2026-11-26 head=HEAD
+guard: 559 caminhos alterados · 559 OK · 0 exigem aprovação · 0 proibidos
+exit 0
+
+swift-size:
+swift-size: 137 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
+exit 0
+
+sim.sh all --sim RepMile-INT (app uninstalled first):
+sim: tests Passed · 86/86 passed · 0 failed · 0 skipped
+evidence: ios/.build/sim-runs/20261130T123404Z/manifest.json (target=simulator result=ok)
+
+RepMileUI unit tests: Executed 232 tests, with 0 failures (0 unexpected) in 4.864 (5.114) seconds
+
+release-route-check.sh: result: -route absent in Release, present in Debug
+
+onboarding files vs front C (must be empty):
+(end)
