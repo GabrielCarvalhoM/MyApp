@@ -7,6 +7,7 @@
 //   app-token.mjs status                  app, installation, key source, token expiry and permissions (never the token)
 //   app-token.mjs refresh                 mint and cache a token (prints nothing)
 //   app-token.mjs shell-env               `export` lines for a session (git credential helper, bot commit author); no secret
+//   app-token.mjs rollback-env            the lines that undo shell-env and the shim on PATH in the current shell (today's credentials)
 //   app-token.mjs exec -- <cmd> [args…]   run one command as the app
 //   app-token.mjs git-credential get      git credential helper protocol (stdin/stdout to git only)
 //
@@ -148,6 +149,10 @@ export async function mintToken({ cfg = loadAppConfig(), key, allowed = allowedP
   const extra = permissionViolations(body.permissions, allowed);
   if (extra.length) throw new Error(`o token veio com permissões além do manifest (${extra.join(', ')}); corrija a instalação do app`);
   if (typeof body.token !== 'string' || !body.expires_at) throw new Error('resposta do GitHub sem token');
+  // GitHub Free enforces rulesets and code-owner review only on public repositories: a private repository means the protections
+  // this identity relies on may not be enforced, so the app identity stops (merges stay with the Founder). GITHUB_APP_SETUP.md §6.
+  const repos = Array.isArray(body.repositories) ? body.repositories : [];
+  if (!repos.length || repos.some((r) => r.private !== false)) throw new Error('o repositório não é público (ou a resposta não diz): no GitHub Free as proteções podem não valer; identidade do app suspensa');
   return { token: body.token, expiresAt: Date.parse(body.expires_at), installationId: String(cfg.installationId), permissions: body.permissions };
 }
 
@@ -257,6 +262,15 @@ async function main(argv) {
     for (const [k, v] of Object.entries(env)) console.log(`export ${k}=${shq(v)}`);
     return 0;
   }
+  if (cmd === 'rollback-env') {
+    const shim = SHIM_DIR;
+    const path = (process.env.PATH ?? '').split(':').filter((d) => d && d !== shim && (() => { try { return realpathSync(d) !== realpathSync(shim); } catch { return true; } })());
+    const vars = [MODE_ENV, 'GH_TOKEN', 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_CONFIG_COUNT',
+      ...Object.keys(process.env).filter((k) => /^GIT_CONFIG_(KEY|VALUE)_\d+$/.test(k))];
+    console.log(`unset ${vars.join(' ')}`);
+    console.log(`export PATH=${shq(path.join(':'))}`);
+    return 0;
+  }
   if (cmd === 'git-credential') {
     if (rest[0] === 'erase') { clearCache(); return 0; } // git rejected the token: mint a fresh one next time
     if (rest[0] !== 'get') return 0; // store: nothing is persisted by git
@@ -274,7 +288,7 @@ async function main(argv) {
     const r = spawnSync(bin, args, { stdio: 'inherit', env: childEnv });
     return r.status ?? 1;
   }
-  console.error('uso: app-token.mjs <status|refresh|shell-env|exec|git-credential>');
+  console.error('uso: app-token.mjs <status|refresh|shell-env|rollback-env|exec|git-credential>');
   return 2;
 }
 

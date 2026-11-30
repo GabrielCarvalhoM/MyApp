@@ -16,34 +16,45 @@ Este guia lista **tudo o que só o fundador faz**, na ordem. Os agentes não cri
 | Operações do quadro permitidas (lista fechada) | `tools/orchestration/lib/board-docs.mjs` |
 | `gh` como o app | `tools/orchestration/github-app/bin/gh` |
 | Fila Founder Decision por autor autenticado | `tools/orchestration/decisions.mjs` |
+| Provas antes da troca | `tools/orchestration/github-app/prove.mjs` |
 
 Até a troca (§8), **nada muda** para os agentes: sem `REPMILE_AGENT_IDENTITY=app`, `gh` e `git` usam exatamente as credenciais de hoje.
-Ordem: §0–§5 preparam; **§6 (proteções), §7 (validação) e §8 (troca) se fazem na mesma sessão**; §9 (remover o acesso antigo) por último.
+Ordem: §0–§5 preparam; **§6 (proteções), §7 (provas) e §8 (troca) se fazem na mesma sessão**; §8b volta atrás a qualquer momento; §9
+(remover o acesso antigo) por último, nunca antes da hora.
 
-## 0. O quadro (Projects v2): decisão sua, pré-condição da troca
+## 0. O quadro (Projects v2): opção B, decidida
 
-O quadro "RepMile — Product & Engineering" é um projeto **da sua conta de usuário**. Pela documentação atual do GitHub, só projetos de
-**organização** aceitam app ou token fino: "Projects" existe apenas como permissão de organização, e as listas oficiais de endpoints
-para token de instalação de app, token de usuário de app e PAT fine-grained trazem só `/orgs/{org}/projectsV2…`, nunca
-`/users/{username}/projectsV2…`. Um projeto de usuário só aceita token clássico (PAT clássico ou o login do `gh`) com o escopo `project`.
+O quadro "RepMile — Product & Engineering" (`users/GabrielCarvalhoM/projects/1`) é um projeto **da sua conta de usuário**. Pela
+documentação atual do GitHub, só projetos de **organização** aceitam app ou token fino: "Projects" existe apenas como permissão de
+organização, e as listas oficiais de endpoints para token de instalação de app, token de usuário de app e PAT fine-grained trazem só
+`/orgs/{org}/projectsV2…`, nunca `/users/{username}/projectsV2…`. Um projeto de usuário só aceita token clássico com o escopo `project`.
 
-No modo app, a credencial do quadro só é usada quando a biblioteca do quadro (`lib/board.mjs`, usada por `board.mjs`, `backlog.mjs`,
-`decisions.mjs` e `status.mjs`) pede **explicitamente**, e só para as operações da lista fechada `lib/board-docs.mjs` (documentos
-GraphQL exatos e subcomandos `gh project` listados). Qualquer outra chamada é **recusada**, nunca desviada para o seu login. O conteúdo dos
-argumentos nunca escolhe a credencial. Chamadas de quadro vão direto ao `gh` real, nunca passam pelo `gh` do `bin/`.
+**Decisão do fundador (30/11, comentário 7290231650 no #29): opção B.** Um PAT clássico **só com o escopo `project`**, usado
+exclusivamente pelos comandos do quadro (`"boardCredential": "pat"` em `app.json`). Sem mover o quadro para uma organização e sem
+segundo usuário pago. Nunca acrescentar `repo`, `workflow`, `admin:*` ou outro escopo por conveniência.
 
-**O limite real é o escopo da credencial, não a lista.** A lista fechada limita *quais operações* a ferramenta faz, não *o efeito* de
-cada uma: com um documento permitido ainda dá para mudar qualquer campo de qualquer item do quadro. O que garante que a credencial do
-quadro não comenta, não aplica rótulos, não faz push nem mexe em proteções é ela só ter o escopo `project` (opção B) ou só a permissão
-de projetos da organização (opção C).
+Como a ferramenta usa o PAT: só quando a biblioteca do quadro (`lib/board.mjs`, usada por `board.mjs`, `backlog.mjs`, `decisions.mjs` e
+`status.mjs`) pede **explicitamente**, e só para as operações da lista fechada `lib/board-docs.mjs` (documentos GraphQL exatos e
+subcomandos `gh project` listados). Qualquer outra chamada é **recusada**, nunca desviada para o seu login. Chamadas de quadro vão
+direto ao `gh` real, nunca passam pelo `gh` do `bin/`. Sem o PAT no Keychain, o modo app recusa as chamadas ao quadro.
 
-| Opção | Como | A favor | Contra |
-|---|---|---|---|
-| Quadro A. Manter no seu login | nada | zero configuração | o login completo do `gh` (escopos `repo`, `workflow`) continua com os agentes: **a troca não acontece** (sem credencial, o modo app recusa as chamadas ao quadro) |
-| Quadro B. PAT clássico **só com `project`** (recomendada) | §5 | o token não comenta, não faz push, não mexe em workflows, rótulos nem proteções; o login completo sai da máquina | as mudanças no quadro aparecem com o seu nome no histórico do projeto; o token clássico expira só na data que você definir |
-| Quadro C. Quadro numa organização | criar uma organização, recriar o quadro (`board.mjs setup --apply`), dar ao app "Organization projects: read and write", `boardCredential: "app"` | tudo sai como o app | contraria "nenhuma permissão de organização" do manifest; não está confirmado que um repositório de usuário possa ser vinculado a um quadro de organização (talvez exija transferir o repositório); exige migrar campos e views |
+**O risco, dito com clareza:**
+- O escopo `project` de um PAT clássico vale para **todos os projetos que a sua conta alcança** (os seus e os de organizações de que você
+  participe), não só para o Project #1. Não existe token clássico limitado a um quadro.
+- A lista fechada reduz **as operações** que a ferramenta faz; ela **não** reduz o token. Quem tiver o token pode ler e mudar qualquer
+  projeto que você alcança. Com um documento permitido, a ferramenta ainda muda qualquer campo de qualquer card do Project #1.
+- O que o token **não** pode é o que o escopo não dá: comentar, aplicar rótulos, fazer push, mexer em workflows ou em proteções. A prova
+  `pat-sem-repo` (§7) confere isso no repositório real.
+- As mudanças no quadro aparecem com o seu nome no histórico do projeto.
+- **Se o MyApp virar privado:** um PAT só com `project` talvez não leia mais as issues do quadro. Não acrescente `repo`; reabra a decisão
+  no #29.
 
-**A troca (§8) exige B ou C.** Responda no #29 com a opção.
+**Validade e rotação:** validade de **90 dias**, definida na criação; troque o token a cada 90 dias (o GitHub avisa por e-mail perto do
+vencimento) ou na hora, se suspeitar de vazamento. Passos no §5.
+
+**Onde ele mora:** só no Keychain (serviço `repmile-board-token`, conta `project-pat`). Nunca em arquivo, log, argumento de comando,
+variável exportada, PR, issue ou chat. A ferramenta o lê do Keychain a cada chamada do quadro e o passa ao `gh` só pelo ambiente
+daquele processo.
 
 ## 1. Permissões do app e por quê
 
@@ -157,27 +168,52 @@ Se o script parar com "permissões além do manifest", nada foi guardado: apague
 Se o GitHub oferecer autorizar o app na sua conta ("Authorize"), não clique. O app não precisa agir em seu nome, e a fila Founder
 Decision recusa comentários feitos pelo app em seu nome.
 
-## 5. Credencial do quadro (opção B ou C do §0)
+## 5. O PAT do quadro (opção B)
 
-**Opção B (PAT clássico só com `project`):**
+Você cria o token no GitHub e o digita uma vez, num prompt do próprio Keychain. Ninguém pede que você o cole em lugar nenhum: nem no
+chat, nem num arquivo, nem num comando.
 
-1. github.com → **Settings** → **Developer settings** → **Personal access tokens** → **Tokens (classic)** → **Generate new token** →
-   **Generate new token (classic)**.
-2. **Note:** `repmile-board` · **Expiration:** 90 dias · marque **só** `project` (nada de `repo`, `workflow`, `admin:*`) → **Generate token**.
-3. Copie o token e rode o comando abaixo no terminal. Cole o token quando o `read` pedir; ele não fica no histórico do shell nem nos
-   argumentos de processo:
+1. Abra `https://github.com/settings/tokens/new` (Settings → Developer settings → Personal access tokens → **Tokens (classic)** →
+   **Generate new token (classic)**).
+2. **Note:** `repmile-board`. **Expiration:** **90 days**. Em **Select scopes**, marque **só `project`** (não marque `repo`, `workflow`,
+   `admin:*` nem outro). Clique em **Generate token** e copie o token mostrado (o GitHub só o mostra uma vez).
+3. No Terminal do Mac:
 
    ```sh
-   read -rs PAT && printf 'add-generic-password -U -s repmile-board-token -a project-pat -T /usr/bin/security -w %s\n' "$PAT" | security -i; unset PAT
+   security add-generic-password -U -s repmile-board-token -a project-pat -T /usr/bin/security -w
    ```
 
-4. Em `tools/orchestration/github-app/app.json`, `"boardCredential": "pat"` (vai no mesmo PR aberto como o app, §2 item 5).
-5. O aviso do §3 vale também para esse token. Para renovar: gere outro, repita o passo 3 e apague o antigo na lista de tokens.
+   O Keychain pede `password data for new item:`: cole o token e tecle Enter; ele pede de novo para confirmar. Nada aparece na tela, nem
+   fica no histórico do shell.
+4. Feche a aba do GitHub. Se o token ficou na área de transferência, copie qualquer outro texto por cima.
+5. Confirme sem expor o token: a prova `quadro-pat` do §7 confere que o escopo é exatamente `project`.
 
-**Opção C (quadro numa organização):** depois da migração, `"boardCredential": "app"`. O app ganha "Organization projects: read and
-write" na organização, o que é uma mudança do manifest e precisa da sua aprovação.
+**Rotação (a cada 90 dias):** repita os passos 1 a 3 com um token novo (o `-U` substitui o antigo no Keychain), rode a prova
+`quadro-pat` e, em `https://github.com/settings/tokens`, **Delete** no token antigo.
+
+**Revogar já** (vazamento): `https://github.com/settings/tokens` → `repmile-board` → **Delete**. Até guardar um novo, as chamadas ao
+quadro no modo app falham (e o modo app não cai no seu login).
 
 ## 6. Proteções: pré-condições da troca
+
+**O que o GitHub Free dá, conferido em 30/11:**
+- Documentação do GitHub: "Rulesets are available in public repositories with GitHub Free … and in public and private repositories with
+  GitHub Pro, GitHub Team, and GitHub Enterprise Cloud." "You can define code owners in public repositories with GitHub Free …, and in
+  public and private repositories with GitHub Pro …". Branches protegidas, idem.
+- Leitura na API (só leitura, 30/11): o MyApp é **público** e de **conta de usuário**. O ruleset 28186277 ("V1 integration: PR + CI
+  required") está **ativo** em `claude/v1-ios-integration`, com bypass vazio (`current_user_can_bypass: never`: nem você pula). Ele
+  exige PR, o check `CI` e descarta aprovações obsoletas, mas a revisão de code owner está **desligada** e o número de aprovações é 0.
+  Em `claude/v1-engineering-orchestration` só valem "sem exclusão" e "sem force push" (ruleset 28169731).
+- Conclusão: com o repositório público, tudo o que o §6 pede é gratuito e imposto pelo GitHub. **Hoje a revisão de code owner não é
+  imposta**; ela só passa a valer depois do §6a, e a prova `protecoes` (§7) é o que confirma, não este texto.
+
+**Condição: se o MyApp virar privado no GitHub Free, rulesets e revisão de code owner deixam de estar disponíveis e não são impostos.**
+Não há proteção a fingir nesse caso. A mitigação gratuita já está no código e no processo:
+1. O token do app só é emitido para repositório **público**: num repositório privado, `app-token.mjs` recusa o token e a identidade do
+   app para sozinha.
+2. Merges críticos (qualquer PR que toque um caminho do CODEOWNERS) ficam **sob ação sua**, com o seu clique, até a proteção ser
+   verificável de novo (prova `protecoes` em PASS). Os agentes nunca fazem merge.
+3. Não tornar o código público só para passar num gate, e não exigir upgrade: a decisão volta ao #29.
 
 Hoje os PRs saem com o seu nome, e você não pode aprová-los; por isso a revisão de code owner está desligada. Ligar a revisão antes da
 troca bloqueia os PRs dos agentes; trocar antes de ligar deixa a governança sem revisão. **Faça §6, §7 e §8 na mesma sessão.** Tudo
@@ -215,33 +251,43 @@ têm `@GabrielCarvalhoM` para `/.github/` e `/tools/orchestration/`, além do re
 
 ## 7. Validação, antes da troca
 
-Faça com o app instalado, `app.json` preenchido e o §6 ativo, num terminal (ou peça a um agente). Nos itens abaixo, `exec` é
-`node tools/orchestration/lib/app-token.mjs exec --`. Cada item precisa passar.
+Faça com o app instalado, `app.json` preenchido, o PAT no Keychain e o §6 ativo. **Nada é ativado aqui**: as provas usam credenciais
+só nos processos que elas mesmas abrem, e a credencial antiga continua como está.
+
+**Provas automáticas** (decisão do fundador, comentário 7290231650):
+
+```sh
+node tools/orchestration/github-app/prove.mjs plan       # o que cada prova faz (sem rede)
+node tools/orchestration/github-app/prove.mjs run --yes  # roda; PASS/FAIL por prova; leva até ~20 min (espera o CI)
+```
+
+| Prova | O que confirma |
+|---|---|
+| `protecoes` | repositório público; nas duas branches: PR, code owner, 1 aprovação, aprovação obsoleta descartada, `CI`, sem exclusão nem force push |
+| `app-identidade` | issue e comentário do app saem como `<slug>[bot]`, tipo Bot |
+| `app-push-pr` | push de branch descartável e PR em rascunho pelo app |
+| `app-sem-workflows` | push do app que mexe em `.github/workflows` é recusado |
+| `app-sem-push-protegido` | push direto do app em `claude/v1-engineering-orchestration` é recusado (só tentado com a proteção verificada) |
+| `decisao-nao-imitavel` | `APROVADO` do app, com e sem marcador, não vira decisão, e `decisions.mjs record` dele é recusado |
+| `quadro-pat` | o PAT tem só `project`; ler, mover (status) e editar (campo) o card da issue descartável |
+| `pat-sem-repo` | o PAT não comenta nem cria branch |
+| `rotulo-governanca` | `governance:approved` aplicado pelo app: o CI roda e o guard **não** aprova |
+| `rollback` | sem o modo app, `gh` é a sua conta, o git usa o helper de hoje, e o quadro funciona |
+
+Objetos descartáveis: uma issue `[prova #29]`, uma branch `claude/app-proof-<data>` e um PR em rascunho. Eles são fechados no fim; a
+branch é apagada se o ruleset permitir. Tudo precisa dar PASS.
+
+**Itens manuais** (o que a prova automática não cobre). Neles, `exec` é `node tools/orchestration/lib/app-token.mjs exec --`.
 
 - [ ] **Token:** `node tools/orchestration/lib/app-token.mjs status` mostra o app, a instalação, a validade e as permissões
       `metadata:read, contents:write, pull_requests:write, issues:write, checks:read, actions:read`. Nenhum token aparece.
-- [ ] **Comentário:** crie pela web uma issue descartável ("Teste #29 — apagar") e rode
-      `exec gh issue comment <n> -R GabrielCarvalhoM/MyApp --body "teste do app"`. O comentário aparece como **`<slug>[bot]`**, com o
-      selo "bot".
-- [ ] **Push numa branch de trabalho:** `git switch -c claude/app-identity-test && git commit --allow-empty -m "teste do app (#29)"`,
-      depois `exec git push origin claude/app-identity-test`. O push passa, e em `https://github.com/GabrielCarvalhoM/MyApp/activity`
-      aparece como do app.
-- [ ] **Push direto na orquestração recusado:**
-      `git switch -c t-orch origin/claude/v1-engineering-orchestration && git commit --allow-empty -m teste`, depois
-      `exec git push origin HEAD:claude/v1-engineering-orchestration`. O ruleset **recusa**. Apague a branch local.
-- [ ] **Workflows bloqueados:** numa branch descartável, mude uma linha de comentário em `.github/workflows/v1-ci.yml`, faça commit e
-      rode `exec git push`. O GitHub **recusa** ("refusing to allow a GitHub App to create or update workflow … without `workflows`
-      permission").
-- [ ] **Merge de PR de workflow recusado:** **pela sua conta** (sem `exec`), publique essa branch e abra um PR para
-      `claude/v1-ios-integration`. Depois rode `exec gh pr merge <pr> --merge`. O merge é **recusado**: falta a revisão de code owner, e
+- [ ] **Merge de PR de workflow recusado:** **pela sua conta** (sem `exec`), publique uma branch descartável que mude um comentário em
+      `.github/workflows/v1-ci.yml` e abra um PR para `claude/v1-ios-integration`. Depois rode `exec gh pr merge <pr> --merge`. O merge é **recusado**: falta a revisão de code owner, e
       o app não tem Workflows. Feche o PR e apague a branch.
 - [ ] **Proteções fora de alcance:**
       `exec gh api -X POST repos/GabrielCarvalhoM/MyApp/rulesets -f name=teste-app -f enforcement=disabled -f target=branch` responde
       **403** "Resource not accessible by integration". Se algum dia criar alguma coisa, será um ruleset desativado: apague-o e pare a
       validação.
-- [ ] **Rótulo de governança não aprova:** num PR descartável que toque `tools/orchestration/`, rode
-      `exec gh pr edit <pr> --add-label governance:approved`. O GitHub aceita o rótulo, mas o CI roda com `GUARD_APPROVED=0` e o guard
-      continua pedindo aprovação.
 - [ ] **CI legível:** `exec gh pr checks <pr>` lista os checks, e `exec gh run view <run> --log | tail` mostra o log. Se
       `gh pr checks` falhar com "Resource not accessible by integration", falta **Commit statuses: read**. Nesse caso:
       1. Acrescente essa permissão, só leitura, na página do app (**Permissions & events**).
@@ -250,23 +296,21 @@ Faça com o app instalado, `app.json` preenchido e o §6 ativo, num terminal (ou
 - [ ] **Quadro com a credencial certa, com o PATH da troca:** num terminal com as duas linhas do §8 item 3 já aplicadas (o `gh` do
       `bin/` à frente no PATH), `node tools/orchestration/board.mjs show 29` funciona: a chamada de quadro vai direto ao `gh` real com a
       credencial do §5, sem passar pelo `bin/`. Já `gh project list --owner GabrielCarvalhoM` nesse mesmo terminal falha, porque o `gh`
-      comum é sempre o app, e o app não vê quadros de usuário.
+      comum é sempre o app, e o app não vê quadros de usuário. Ao terminar, volte com o §8b item 1.
 - [ ] **Fila Founder Decision:**
-      1. Na issue descartável, rode `exec node tools/orchestration/decisions.mjs open <n>`.
+      1. Crie pela web uma issue descartável e rode `exec node tools/orchestration/decisions.mjs open <n>`.
       2. **Você** comenta `APROVADO — teste.` pela web.
       3. Um agente comenta pelo app `APROVADO — imitação`.
       4. O agente edita, pelo app, um comentário seu de teste.
       5. `decisions.mjs check` deve mostrar como resposta só o **seu** comentário não editado, e o editado como "confirme com o
          fundador".
       6. Feche a issue.
-- [ ] **Sem o modo app nada mudou:** num terminal novo, `gh api user -q .login` responde `GabrielCarvalhoM` e
-      `node --test tools/orchestration/tests/*.test.mjs` passa.
 
 Se qualquer item falhar: pare, comente no #29 e não troque nada (desfaça o §6 se precisar).
 
-## 8. A troca
+## 8. A troca (só com o §7 todo em PASS e a sua autorização)
 
-1. Você autoriza no #29 (`APROVADO — trocar para o app`).
+1. Você autoriza no #29 (`APROVADO — trocar para o app`), depois de ver o resultado do §7.
 2. Um agente grava em `app.json` o campo `"agentMarkerCutover"` com a hora da troca, em UTC e com `Z` no fim (por exemplo
    `"2026-12-01T12:00:00Z"`; qualquer outro formato faz a fila parar com erro), e abre o PR **como o app**
    (`… exec -- git push …` e `… exec -- gh pr create …`), para você aprovar como code owner. A partir dessa hora, o marcador
@@ -286,6 +330,18 @@ Se qualquer item falhar: pare, comente no #29 e não troque nada (desfaça o §6
 
    O `gh` do `bin/` pega o token sozinho, pelo ambiente. O token vive no máximo 60 minutos e é renovado 10 minutos antes de vencer; o
    cache fica num arquivo 0600 dentro de um diretório 0700 do seu usuário.
+
+### 8b. Voltar atrás (rollback), a qualquer momento
+
+Enquanto o §9 não for feito, as credenciais de hoje continuam intactas, e voltar é imediato:
+
+1. **Na sessão:** `eval "$(node tools/orchestration/lib/app-token.mjs rollback-env)"` desfaz o `shell-env` e tira o `bin/` do PATH. Um
+   terminal novo, sem as duas linhas do item 3, dá o mesmo resultado. Daí em diante, `gh`, `git push` e o quadro voltam ao seu login.
+   Esse passo é testado (`app-token.test.mjs`, "rollback") e provado no repositório real (prova `rollback`).
+2. **Se o corte já estiver gravado:** volte `"agentMarkerCutover"` para `null` em `app.json` (PR seu). Sem isso, os comentários de agente
+   com marcador feitos pela sua conta depois do corte não seriam reconhecidos.
+3. **Para parar o app de vez:** Settings → Applications → Installed GitHub Apps → app → **Suspend** ou **Uninstall**. Revogue também o
+   PAT (§5).
 
 ## 9. Remover o acesso antigo (por último, por você)
 
@@ -313,3 +369,7 @@ Depois de alguns dias de uso sem problema:
   - Confiar num app é confiar em quem o controla: um comentário "via chatgpt-codex-connector" na sua conta é tratado como seu. Para
     mudar a lista, altere `founderTrustedApps` por PR (você é code owner).
 - **Chave e PAT no Keychain:** legíveis por processos do seu usuário (§3).
+- **Alcance do PAT:** o escopo `project` vale para todos os projetos que a sua conta alcança, não só o Project #1. A lista fechada limita
+  a ferramenta, não o token (§0).
+- **Visibilidade do repositório:** as proteções do §6 dependem de o MyApp ser público no GitHub Free. Se ele virar privado, o app para
+  e os merges críticos ficam com você (§6).

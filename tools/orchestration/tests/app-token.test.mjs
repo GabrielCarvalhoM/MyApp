@@ -90,7 +90,7 @@ test('installation token: JWT in the header only, this repository only, manifest
   let req;
   const reply = (status, body) => async (url, init) => { req = { url, init }; return { ok: status < 300, status, json: async () => body }; };
   const expires = '2026-11-30T13:00:00Z';
-  const t = await mintToken({ cfg, key: privateKey, fetchImpl: reply(201, { token: FAKE, expires_at: expires, permissions: { contents: 'write', metadata: 'read' } }) });
+  const t = await mintToken({ cfg, key: privateKey, fetchImpl: reply(201, { token: FAKE, expires_at: expires, permissions: { contents: 'write', metadata: 'read' }, repositories: [{ full_name: 'GabrielCarvalhoM/MyApp', private: false }] }) });
   assert.equal(req.url, 'https://api.github.com/app/installations/456/access_tokens');
   assert.equal(req.init.method, 'POST');
   assert.match(req.init.headers.Authorization, /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/);
@@ -99,6 +99,11 @@ test('installation token: JWT in the header only, this repository only, manifest
   await assert.rejects(mintToken({ cfg, key: privateKey, fetchImpl: reply(201, { token: FAKE, expires_at: expires, permissions: { administration: 'write' } }) }),
     (e) => /administration:write/.test(e.message) && !e.message.includes(FAKE));
   await assert.rejects(mintToken({ cfg, key: privateKey, fetchImpl: reply(401, { message: 'A JSON web token could not be decoded' }) }), /HTTP 401/);
+  // GitHub Free: protections are enforced only on public repositories. Private (or unknown) → the app identity stops.
+  for (const repositories of [[{ private: true }], [], undefined, [{ full_name: 'x' }]]) {
+    await assert.rejects(mintToken({ cfg, key: privateKey, fetchImpl: reply(201, { token: FAKE, expires_at: expires, permissions: {}, repositories }) }),
+      (e) => /não é público/.test(e.message) && !e.message.includes(FAKE));
+  }
   await assert.rejects(mintToken({ cfg: { ...cfg, installationId: null }, key: privateKey }), /installationId/);
 });
 
@@ -318,4 +323,23 @@ test('P2-1: the manifest server answers only on Host 127.0.0.1:<port> (421 other
     assert.match(ok.body, new RegExp(`redirect_url&#34;:&#34;http://127\\.0\\.0\\.1:${port}/callback`));
     assert.match(ok.body, /action="https:\/\/github\.com\/settings\/apps\/new\?state=abc"/);
   } finally { server.close(); }
+});
+
+test('rollback: shell-env then rollback-env in the same shell gives back today\'s gh, git helpers and identity', () => {
+  const dir = tmp();
+  const real = fakeGh(dir);
+  const script = [
+    `export PATH="${join(SHIM, '..')}:${real}:$PATH"`,
+    `eval "$("${process.execPath}" "${TOOL}" shell-env)"`,
+    'echo "on mode=$REPMILE_AGENT_IDENTITY gh=$(command -v gh)"; git config --get-all credential.https://github.com.helper | tail -1',
+    `eval "$("${process.execPath}" "${TOOL}" rollback-env)"`,
+    'echo "off mode=${REPMILE_AGENT_IDENTITY:-none} gh=$(command -v gh) author=${GIT_AUTHOR_NAME:-none} count=${GIT_CONFIG_COUNT:-none}"',
+    'git config --get-all credential.https://github.com.helper | grep -c app-token || true',
+  ].join('\n');
+  const r = spawnSync('/bin/sh', ['-c', script], { encoding: 'utf8', cwd: dir, env: { PATH: process.env.PATH, HOME: process.env.HOME } });
+  const lines = r.stdout.trim().split('\n');
+  assert.match(lines[0], new RegExp(`on mode=app gh=${join(SHIM, '..')}/gh`));
+  assert.match(lines[1], /app-token\.mjs" git-credential$/);
+  assert.equal(lines[2], `off mode=none gh=${join(real, 'gh')} author=none count=none`);
+  assert.equal(lines[3], '0');
 });
