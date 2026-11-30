@@ -1,0 +1,9 @@
+review ok true 
+w0-run-d1  EASY  record: completed=true minutes=24 partial=true | projection today: completed=true minutes=24 stopReason=null
+w0-run-d3  EASY  record: completed=false minutes=12 partial=true | projection today: completed=false minutes=12 stopReason=TIME
+w0-run-d5  EASY  record: completed=false minutes=- partial=true | projection today: completed=false minutes=null stopReason=null
+w0-run-d6  LONG  record: (no row) | projection today: (no entry)
+engine week review reasons (run):
+   LONG HOLD | LONG: not executed as planned this week (NOT_REPORTED); repeat the dose, no debt
+   EASY HOLD | EASY: not executed as planned this week (PARTIAL,PARTIAL,MISSED); repeat the dose, no debt
+planView today 2026-11-22 LONG 2026-11-22 status PLANNED executable true

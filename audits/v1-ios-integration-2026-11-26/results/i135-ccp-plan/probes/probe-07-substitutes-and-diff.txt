@@ -1,0 +1,16 @@
+exercise goblet-squat role MAIN pattern SQUAT equipment ["BARBELL","RACK","BENCH","DUMBBELLS","KETTLEBELL","MACHINES","BANDS","PULL_UP_BAR"] experience INTERMEDIATE
+catalogue substitutesFor: 3 → kb-goblet-squat, leg-press, box-squat-bodyweight(stimulus≠)
+engine, no target: MODIFY SUBSTITUTE_FOR_REASON → chooses: goblet-squat is replaced by kb-goblet-squat (a nonclinical preference); the new exercise starts with effort-guided estab
+  to=kb-goblet-squat          → MODIFY  SUBSTITUTE_FOR_REASON (proposal waits for the athlete) 
+  to=leg-press                → MODIFY  SUBSTITUTE_FOR_REASON (proposal waits for the athlete) 
+  to=box-squat-bodyweight     → MODIFY  SUBSTITUTE_FOR_REASON (proposal waits for the athlete) 
+  FD-8 diff w0-str-d2 
+    before: goblet-squat:2x8@ESTABLISH db-bench-press:2x8@ESTABLISH db-row:2x8@ESTABLISH db-calf-raise:1x10@ESTABLISH dead-bug:1x10@BODYWEIGHT 
+    after:  kb-goblet-squat:2x8@ESTABLISH db-bench-press:2x8@ESTABLISH db-row:2x8@ESTABLISH db-calf-raise:1x10@ESTABLISH dead-bug:1x10@BODYWEIGHT
+  FD-8 diff w1-str-d5 
+    before: goblet-squat:2x8@FROM_LOG db-bench-press:2x8@FROM_LOG db-row:2x8@FROM_LOG db-calf-raise:1x10@FROM_LOG dead-bug:1x10@BODYWEIGHT 
+    after:  kb-goblet-squat:2x8@FROM_LOG db-bench-press:2x8@FROM_LOG db-row:2x8@FROM_LOG db-calf-raise:1x10@FROM_LOG dead-bug:1x10@BODYWEIGHT
+  FD-8 diff w2-str-d5 
+    before: goblet-squat:2x8@FROM_LOG db-bench-press:2x8@FROM_LOG db-row:2x8@FROM_LOG db-calf-raise:1x10@FROM_LOG dead-bug:1x12@BODYWEIGHT 
+    after:  kb-goblet-squat:2x8@FROM_LOG db-bench-press:2x8@FROM_LOG db-row:2x8@FROM_LOG db-calf-raise:1x10@FROM_LOG dead-bug:1x12@BODYWEIGHT
+  FD-8 strength sessions changed: 7 | presentation().pending carries run sessions only: 12

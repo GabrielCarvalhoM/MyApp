@@ -1,0 +1,24 @@
+enroll true
+PROGRAM w0 sessions (record):
+  w0-run-d1 2026-11-17 RUN EASY key=false essential=false optional=false status=PLANNED  
+  w0-str-d2 2026-11-18 STRENGTH STRENGTH_FULL_A key=true essential=true optional=false status=PLANNED  
+  w0-run-d3 2026-11-19 RUN EASY key=false essential=false optional=false status=PLANNED  
+  w0-run-d5 2026-11-21 RUN EASY key=false essential=false optional=false status=PLANNED  
+  w0-str-d5 2026-11-21 STRENGTH STRENGTH_FULL_B key=true essential=true optional=false status=PLANNED  
+  w0-run-d6 2026-11-22 RUN LONG key=true essential=true optional=false status=PLANNED  
+session keys in record: backToBackOrder,blockId,converted,date,day,essential,explanation,id,key,optional,plannedPrescriptionHash,prescription,progression,role,sport,status,turn,weekIndex
+PLANVIEW session keys: date,executable,explanation,id,optional,prescription,projected,role,sport,status,turn
+FD-16 today=2026-11-19
+  w0-run-d1 2026-11-17 EASY status=PLANNED executable=false prescription=yes
+  w0-str-d2 2026-11-18 STRENGTH_FULL_A status=PLANNED executable=false prescription=yes
+  w0-run-d3 2026-11-19 EASY status=PLANNED executable=true prescription=yes
+  w0-run-d5 2026-11-21 EASY status=PLANNED executable=true prescription=yes
+  w0-str-d5 2026-11-21 STRENGTH_FULL_B status=PLANNED executable=true prescription=yes
+  w0-run-d6 2026-11-22 LONG status=PLANNED executable=true prescription=yes
+logged entries: 0
+partial form actual: {"completed":true,"minutes":24,"distanceKm":7.06,"rpe":4}
+submit true  KEEP KEEP
+record row keys: actual,athleteId,comparable,confounded,context,eventId,localDate,logs,observedAt,occurrenceDate,partial,provenance,reportedAt,response,sessionId
+record row partial field: true context.sessionType= RUN:EASY
+loggedEntry: {"completed":true,"minutes":24}
+decision WEEKLY_REVIEW KEEP KEEP reason: next-week steps are gated when this week’s remaining sessions are complete
