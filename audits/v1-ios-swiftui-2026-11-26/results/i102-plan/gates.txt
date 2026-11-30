@@ -1,10 +1,10 @@
-# Gates on e82ddcee (code HEAD of #102: "não feita" only without minutes, FD-3 interim; the next commit adds only this evidence)
-guard: 770 caminhos alterados · 770 OK · 0 exigem aprovação · 0 proibidos · exit 0
-swift-size: 147 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline · exit 0
-copy: unchanged since c084c308 (693 keys, none lost; 184 key-locales pending translation).
-RepMileUI unit tests (unit-tests.txt): Executed 253 tests, with 0 failures (0 unexpected); new: PlanWeekSummaryTests.testAStopWithMinutesIsNeverNotDone.
-sim.sh all --sim RepMile-C-3 (app and runner uninstalled first): exit 0 · 96/96 passed · 0 failed · 0 skipped · sim-manifest-all.json
-  (ios/.build/sim-runs/20261130T171250Z).
-Captures: PT-BR light and dark retaken at e82ddcee on a clean tree (the configurations with the not-done states 592:109 and 645:807;
-no engine capture holds a stop with minutes, so that state has no screenshot); the other six configurations are from c084c308, whose
-screens this change does not alter. 120 screenshots, captures/SHA256SUMS updated. No fidelity judgement here.
+# Gates on 4a039c03 (code HEAD of #102 after the #131 visual review; the next commit adds only this evidence)
+guard: 771 caminhos alterados · 771 OK · 0 exigem aprovação · 0 proibidos · exit 0
+swift-size: 148 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline · exit 0
+copy: 700 keys x 3 languages; 198 key-locales pending translation (Copy/PENDING_TRANSLATION.txt); keys lost: origin/claude/v1-ios-swiftui (629) lost []; 5b9fccba (693) lost []. Regeneration leaves the strings unchanged.
+RepMileUI unit tests (unit-tests.txt): Executed 255 tests, with 0 failures (0 unexpected); new: MetricGrid columns, chart ticks.
+sim.sh all --sim RepMile-C-3 (app and runner uninstalled first): exit 0 · 97/97 passed · 0 failed · 0 skipped · sim-manifest-all.json
+  (ios/.build/sim-runs/20261130T180034Z); new UI test: testSessionMetricsAtTheLargestTextSizeAreOneColumnAndOnScreen (AccessibilityXXXL).
+Captures (captures/, captures.sh at 4a039c03 on a clean code tree): 20 screens × 8 configurations = 160 real simulator screenshots,
+including below the fold (Semana, Fases, session detail, Pausado and Retido with the declare buttons); every run 3/3 passed;
+603 × 1311; captures/SHA256SUMS. No fidelity judgement here.
