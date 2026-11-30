@@ -11,7 +11,7 @@ struct PlanScreen: View {
     @State private var weekIndex: Int?
     var openSession: (PlannedSession) -> Void
     var cantThisDay: (PlannedSession) -> Void
-var openReadiness: () -> Void
+    var openReadiness: () -> Void
 
     /// `segment`: the segment shown first (Semana; the Debug `-route plan/…` of #98 may open another). `openReadiness`: the readiness
     /// declaration, the only way back from a hold (required: a hold screen never has a silent button).
@@ -41,12 +41,14 @@ var openReadiness: () -> Void
                 if let plan = model.plan, plan.hold != nil {
                     PlanPausedView(plan: plan, guidance: plan.clinicalGuidance, openReadiness: openReadiness)
                 } else {
-                switch segment {
-                case .week:
-                    PlanWeekView(weekIndex: $weekIndex, openSession: openSession, cantThisDay: cantThisDay)
-                case .month: PlanMonthView(weeks: allWeeks, today: model.plan?.today ?? "", logged: model.logged, weekPlan: model.weekPlan?.weeks ?? []).padding(.top, 20)
-                case .phases: PhasesChart(entries: model.weekPlan?.weeks ?? [], current: model.plan?.weekIndex ?? 0, logged: model.logged, weeks: allWeeks).padding(.top, 20)
-                }
+                    switch segment {
+                    case .week:
+                        PlanWeekView(weekIndex: $weekIndex, openSession: openSession, cantThisDay: cantThisDay)
+                    case .month:
+                        PlanMonthView(weeks: allWeeks, today: model.plan?.today ?? "", logged: model.logged, weekPlan: model.weekPlan?.weeks ?? []).padding(.top, 20)
+                    case .phases:
+                        PhasesChart(entries: model.weekPlan?.weeks ?? [], current: model.plan?.weekIndex ?? 0, logged: model.logged, weeks: allWeeks).padding(.top, 20)
+                    }
                 }
             }
             .padding(.horizontal, RM.Space.gutter)

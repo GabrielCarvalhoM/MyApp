@@ -27,8 +27,8 @@ final class PlanWeekSummaryTests: XCTestCase {
         let early = summary("P-logged-two-voices")
         XCTAssertEqual(state(early, "w0-run-d1"), .done)
         // QRE #131 P2-3: the engine marks these past sessions non-executable; only an executable PLANNED session can be "sem registro".
-        XCTAssertEqual(state(early, "w0-run-d3"), .planned, "absence is never 'não feita', and a non-executable session is never 'sem registro'")
-        XCTAssertEqual(state(early, "w0-str-d2"), .planned)
+        XCTAssertEqual(state(early, "w0-run-d3"), .elapsed, "absence is never 'não feita', and a non-executable session is never 'sem registro'")
+        XCTAssertEqual(state(early, "w0-str-d2"), .elapsed)
         XCTAssertEqual(state(early, "w0-run-d6"), .next, "today's long run is the next session")
         XCTAssertEqual(early.days.flatMap(\.rows).filter { $0.state == .missed || $0.state == .noRecord }.count, 0)
     }
@@ -90,15 +90,46 @@ final class PlanWeekSummaryTests: XCTestCase {
     func testASkippedSessionIsNeverNextNorNoRecordAndAddsNoVolume() throws {
         let view = try Repo.store.decode(PlanView.self, "actions-B2-accept-unavailable", at: "view")
         let w = try XCTUnwrap(view.week)
-        let s = WeekSummary(week: w, logged: nil, weekPlan: nil, today: view.today, currentIndex: view.weekIndex)
+        let plan0 = try XCTUnwrap(weekPlan.weeks.first { $0.index == w.index })
+        let s = WeekSummary(week: w, logged: nil, weekPlan: plan0, today: view.today, currentIndex: view.weekIndex)
         let sunday = s.days.flatMap(\.rows).first { $0.session.id == "w0-run-d6" }
         XCTAssertEqual(sunday?.session.status.raw, "SKIPPED")
         XCTAssertEqual(sunday?.state, .skipped)
         XCTAssertEqual(s.days.flatMap(\.rows).filter { $0.state == .next }.map(\.session.id), ["w0-run-d1"])
         XCTAssertEqual(s.totalSessions, 5, "the skipped session is not counted")
-        XCTAssertEqual(s.runPlannedMinutes, 80 + 40 + 40, "Tuesday's 80, Thursday's 40, Saturday's 40; Sunday's skipped 80 is not added")
+        XCTAssertEqual(s.runPlannedMinutes, plan0.plannedRunMinutes, "the run volume is the plan's own weekly figure (weekPlan), never a sum")
+        XCTAssertEqual(s.plannedMinutes, 80 + 27 + 40 + 40 + 27, "the week's time adds the five sessions left; Sunday's skipped 80 is not added")
         let later = WeekSummary(week: w, logged: nil, weekPlan: nil, today: "2026-11-23", currentIndex: view.weekIndex)
         XCTAssertNotEqual(later.days.flatMap(\.rows).first { $0.session.id == "w0-run-d6" }?.state, .noRecord)
+    }
+
+    /// QRE #131 P3-1 (until FD-16): a past day with no record that is not "sem registro" reads as past: never next, never planned ahead.
+    func testAPastSessionWithoutARecordNeverLooksUpcoming() {
+        let s = summary("P-logged-two-voices")
+        let past = s.days.flatMap(\.rows).filter { $0.session.date < plan.today && $0.entry == nil }
+        XCTAssertFalse(past.isEmpty)
+        XCTAssertTrue(past.allSatisfy { $0.state == .elapsed }, "\(past.map { ($0.session.id, $0.state) })")
+        XCTAssertFalse(s.days.flatMap(\.rows).contains { $0.state == .planned && $0.session.date < plan.today })
+    }
+
+    /// QRE #131 P3-2: a hold always offers a way back; when the view names no held sport, the single declaration.
+    func testAHoldAlwaysHasAWayBack() throws {
+        let held = try Repo.store.decode(PlanView.self, "17-plan-blocked", at: "view")
+        XCTAssertEqual(PlanPausedView.WayBack.of(held), .perSport([.run, .strength]))
+        var obj = try Repo.store.object("17-plan-blocked")
+        var view = try XCTUnwrap(obj["view"] as? [String: Any])
+        view["sports"] = [String: Any]()   // the engine's hold with no sport named (only this key changed)
+        obj["view"] = view
+        let unnamed = try JSONDecoder().decode(PlanView.self, from: JSONSerialization.data(withJSONObject: view))
+        XCTAssertNotNil(unnamed.hold)
+        XCTAssertEqual(PlanPausedView.WayBack.of(unnamed), .single)
+    }
+
+    /// QRE #131 P3-5: the Figma short date in pt and es; English keeps its own order.
+    func testShortDatePerLocale() {
+        XCTAssertEqual(Fmt.weekdayAndDate("2026-11-12", locale: Locale(identifier: "pt-BR")), "Qui, 12 nov")
+        XCTAssertEqual(Fmt.weekdayAndDate("2026-11-12", locale: Locale(identifier: "es")), "Jue, 12 nov")
+        XCTAssertEqual(Fmt.weekdayAndDate("2026-11-12", locale: Locale(identifier: "en")), "Thu, Nov 12")
     }
 
     /// QRE #131 P3-6: without the plan's index a week is not "ahead" (no provisional notice) nor past or current.

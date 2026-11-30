@@ -1,7 +1,7 @@
 #!/bin/bash
-# #102 captures: runs PlanCapturesUITests on one simulator per configuration (appearance × language, plus PT-BR at accessibility-large)
-# and exports the named screenshots to captures/<config>/. The app is reached by accessibility identifiers only (the Debug `-route`
-# launch argument, #98, had not landed); every screenshot is a real simulator capture, none is drawn.
+# #102 captures: runs PlanCapturesUITests on one simulator per configuration (appearance × language, plus PT-BR dark at accessibility-large and XXXL)
+# and exports the named screenshots to captures/<config>/ (half resolution, SHA256SUMS). Screens are reached by accessibility identifiers
+# and, for session details, the Debug `-route session/<id>` of #98; every screenshot is a real simulator capture, none is drawn.
 #   audits/v1-ios-swiftui-2026-11-26/results/i102-plan/captures.sh <simulator name> [config ...]
 #   config: claro-pt-BR escuro-pt-BR claro-en escuro-en claro-es escuro-es escuro-pt-BR-a11y escuro-pt-BR-xxxl   (default: all)
 #   -a11y = accessibility-large (UICTContentSizeCategoryAccessibilityL) · -xxxl = extra-extra-extra-large (UICTContentSizeCategoryXXXL)

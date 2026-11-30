@@ -10,7 +10,17 @@ struct PlanPausedView: View {
     let guidance: ClinicalGuidance?
     let openReadiness: () -> Void
 
-    private var held: [Sport] { HoldPanel.heldSports(plan) }
+    /// The way back under "Como voltar": one card per sport the engine holds, or (when the view names none) the single declaration Hoje
+    /// offers. Never no way back (QRE #131 P3-2).
+    enum WayBack: Equatable {
+        case perSport([Sport])
+        case single
+        static func of(_ plan: PlanView) -> WayBack {
+            let held = HoldPanel.heldSports(plan)
+            return held.isEmpty ? .single : .perSport(held)
+        }
+    }
+    private var held: [Sport] { if case .perSport(let s) = WayBack.of(plan) { return s }; return [] }
     private var announceKey: String { UrgentCareBanner.key(for: plan) }
 
     /// "Você informou um sinal de alerta hoje, às 8h10." when the hold began today on this device; otherwise the sentence without the time.
@@ -48,6 +58,10 @@ struct PlanPausedView: View {
             Text(L.t("plan.paused.how")).rmText(.micro, RM.Palette.textoTerciario).padding(.top, 28)
             Text(L.t("plan.paused.oneAtATime")).rmText(.subtitulo).padding(.top, 8)
             VStack(spacing: 12) {
+                if WayBack.of(plan) == .single {
+                    // The engine names no held sport: still the one way back, as Hoje's hold panel offers it (QRE #131 P3-2).
+                    RMButton(L.t("hold.declare"), kind: .neutral, action: openReadiness).accessibilityIdentifier("plan-paused-declare")
+                }
                 ForEach(held, id: \.self) { sport in
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(spacing: 8) {

@@ -171,3 +171,11 @@ números que reduzem a escala dentro dos gráficos fixos) evita cortes sem desen
 - P3: opções desativadas durante a leitura do conjunto; `session-start` desativado em `needs-input` (teste); `RMGlow` reaproveitado;
   sem índice do plano a semana não vira "provisória" (`timing` desconhecido); "corrija por aqui" (`645:807`) atrás de
   `PendingDecisions.correctPastSessionHere = false` até FD-5.
+
+### 7.1 Re-checagem QRE (MERGE_OK) e ajustes antes da revisão visual
+- P3-2: retenção sem modalidade nomeada mostra o único "Declarar que estou pronto" (`hold.declare`), como o painel de Hoje; nunca sem saída.
+- P3-1 (até FD-16, #135): dia passado sem registro que não é "Sem registro" fica `elapsed`: esmaecido, sem dose, sem turno, nunca "Próxima".
+- P3-3: Mês sem marcas nem leitura do VoiceOver para sessões SKIPPED.
+- P3-5: data curta do Figma em pt e es ("Qui, 12 nov", "Jue, 12 nov"); inglês na ordem própria ("Thu, Nov 12"). Vale para Hoje (prova),
+  Histórico, Progresso e "Algo mudou?".
+- P3-4: EN/ES dos 6 `sign.*` alterados também PENDING_TRANSLATION (13 chaves com PT alterado ao todo).

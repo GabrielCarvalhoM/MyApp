@@ -11,7 +11,9 @@ struct WeekSummary: Equatable {
     /// `noRecord` is a past day with no record row at all ("Sem registro"): a fact of the record, never read as "not done". `skipped`: the
     /// engine took the session out of the week (`status` SKIPPED, e.g. a day made unavailable): never "Próxima", never "Sem registro", and
     /// no planned volume counted for it. QRE #131 P2-3: only an executable PLANNED session can be "Próxima" or "Sem registro".
-    enum RowState: Equatable { case planned, next, done, missed, noRecord, skipped }
+    /// `elapsed`: a past day with no record row that is not "sem registro" (the engine no longer offers it: not executable). Until FD-16
+    /// it reads as past, never as still to come: muted, no dose, no turn (QRE #131 P3-1).
+    enum RowState: Equatable { case planned, next, done, missed, noRecord, skipped, elapsed }
     struct Row: Equatable { let session: PlannedSession; let entry: LoggedEntry?; let state: RowState }
     struct Day: Equatable {
         let date: String
@@ -52,7 +54,7 @@ struct WeekSummary: Equatable {
                 if let e { state = e.completed ? .done : .missed }
                 else if s.status.raw == "SKIPPED" { state = .skipped }
                 else if s.id == next?.id && s.date == next?.date { state = .next }
-                else if d < today && (timing == .current || timing == .past) && open(s) { state = .noRecord }
+                else if d < today && (timing == .current || timing == .past) { state = open(s) ? .noRecord : .elapsed }
                 else { state = .planned }
                 return Row(session: s, entry: e, state: state)
             }

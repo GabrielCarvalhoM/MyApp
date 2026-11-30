@@ -52,7 +52,8 @@ struct PlanMonthView: View {
     }
 
     private func cell(_ d: String, inMonth: Bool) -> some View {
-        let sessions = weeks.flatMap(\.sessions).filter { $0.date == d && $0.status.raw != "REST" }
+        // SKIPPED: taken out of the week by the engine, so no mark and nothing read aloud (QRE #131 P3-3).
+        let sessions = weeks.flatMap(\.sessions).filter { $0.date == d && $0.status.raw != "REST" && $0.status.raw != "SKIPPED" }
         let entries = (logged?.entries ?? []).filter { !$0.superseded && !$0.unplanned }
         let done: (PlannedSession) -> Bool = { s in entries.contains { $0.sessionId == s.id && $0.date == s.date && $0.completed } }
         let run = sessions.filter { $0.sport.raw == "RUN" }, strength = sessions.filter { $0.sport.raw == "STRENGTH" }

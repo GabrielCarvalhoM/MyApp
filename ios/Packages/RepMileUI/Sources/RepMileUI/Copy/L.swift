@@ -70,7 +70,20 @@ enum Fmt {
     static func dayNumber(_ s: String) -> String { day(s).map { formatted($0, "d") } ?? "" }
     static func shortDate(_ s: String) -> String { day(s).map { formatted($0, "d MMM") } ?? "" }
     /// "Qui, 12 nov" (Figma short form: no "de", no dots).
-    static func weekdayAndDate(_ s: String) -> String { day(s) == nil ? "" : weekdayShort(s) + ", " + dayMonthShort(s) }
+    /// The Figma short form in pt and es ("Qui, 12 nov", "Jue, 12 nov": no "de", no dots); English keeps its own order ("Thu, Nov 12").
+    /// `loc` is for tests.
+    static func weekdayAndDate(_ s: String, locale loc: Locale = locale) -> String {
+        guard let d = day(s) else { return "" }
+        func f(_ template: String) -> String {
+            let f = DateFormatter(); f.calendar = calendar; f.timeZone = utc; f.locale = loc
+            f.setLocalizedDateFormatFromTemplate(template)
+            return f.string(from: d).replacingOccurrences(of: ".", with: "")
+        }
+        if loc.language.languageCode?.identifier == "en" { return f("EEE, MMM d") }
+        let df = DateFormatter(); df.locale = loc
+        let month = df.shortStandaloneMonthSymbols[calendar.component(.month, from: d) - 1].replacingOccurrences(of: ".", with: "")
+        return f("EEE").capitalized(with: loc) + ", " + f("d") + " " + month.lowercased(with: loc)
+    }
     /// An engine instant (ISO 8601, e.g. `hold.since`) as the device shows it: "ter, 17 nov · 08:00". Nil when it does not parse (then the
     /// screen shows no time rather than a made-up one). `timeZone` is for tests.
     /// The time of an engine instant when it falls on the device's today ("08:10"), else nil (Plano `598:2705` "hoje, às 8h10"; device time,

@@ -51,7 +51,7 @@ struct ChangesSheet: View {
                     }
                     .buttonStyle(PressableStyle()).accessibilityLabel(L.t("common.close"))
                     Spacer()
-                    if let today { Text(Fmt.weekdayShort(today) + ", " + Fmt.dayMonthShort(today)).rmText(.subtitulo) }
+                    if let today { Text(Fmt.weekdayAndDate(today)).rmText(.subtitulo) }
                     Spacer()
                     Color.clear.frame(width: 36, height: 36)
                 }
