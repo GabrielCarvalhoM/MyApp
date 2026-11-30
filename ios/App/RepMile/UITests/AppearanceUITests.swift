@@ -111,7 +111,8 @@ final class AppearanceUITests: XCTestCase {
             urgent.terminate()
 
             let blocked = launch("blocked")
-            XCTAssertTrue(blocked.staticTexts["Treino pausado por segurança"].waitForExistence(timeout: 10))
+            // #99 (Figma 72 `805:410`): in pt-BR the hold's headline is "Sem treino prescrito por enquanto" (was the banner title).
+            XCTAssertTrue(blocked.staticTexts["Sem treino prescrito por enquanto"].waitForExistence(timeout: 10))
             XCTAssertFalse(el(blocked, "guidance-urgent").exists, "the safety pause is not the urgent banner")
             XCTAssertFalse(blocked.buttons["today-start"].exists)
             assertPage(blocked, appearance, "bloqueado \(name)")

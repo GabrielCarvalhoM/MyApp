@@ -37,7 +37,6 @@ struct HistoryScreen: View {
                 }
             }
             .padding(.horizontal, RM.Space.gutter)
-            .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
         .accessibilityIdentifier("screen-history")

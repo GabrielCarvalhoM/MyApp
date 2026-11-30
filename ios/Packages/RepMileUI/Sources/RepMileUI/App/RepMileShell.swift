@@ -141,7 +141,10 @@ struct AppTabs: View {
     /// The gate that stops a live unplanned run (`AppModel.unplannedRunGate`, the same rule that withholds the steps of a run in progress).
     private var runGate: NotStartableReason? { model.unplannedRunGate }
 
+    private var showsTabBar: Bool { (tab == .today && todayPath.isEmpty) || (tab == .plan && planPath.isEmpty) || tab == .history || tab == .progress }
+
     var body: some View {
+        GeometryReader { geo in
         ZStack(alignment: .bottom) {
             Group {
                 switch tab {
@@ -153,6 +156,7 @@ struct AppTabs: View {
                                   openChanges: { sheet = .changes },
                                   openReadiness: { sheet = .readiness }, scrollToWeek: todayScrollToWeek,
                                   scrolledToWeek: { todayScrollToWeek = false })
+                            .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .toolbar(.hidden, for: .navigationBar)
                             .background(RM.Palette.fundoApp)
                             .navigationDestination(for: Route.self, destination: destination)
@@ -160,16 +164,19 @@ struct AppTabs: View {
                 case .plan:
                     NavigationStack(path: $planPath) {
                         PlanScreen(segment: planSegment, openSession: { planPath.append(.session($0.id, $0.date)) }, cantThisDay: { sheet = .moving($0) })
+                            .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .navigationDestination(for: Route.self, destination: destination)
                     }
-                case .history: NavigationStack { HistoryScreen() }
-                case .progress: NavigationStack { ProgressScreen() }
+                case .history: NavigationStack { HistoryScreen().tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom)) }
+                case .progress: NavigationStack { ProgressScreen().tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom)) }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if (tab == .today && todayPath.isEmpty) || (tab == .plan && planPath.isEmpty) || tab == .history || tab == .progress {
-                RMTabBar(selection: $tab, onAdd: { sheet = .add }).padding(.bottom, 8)
+            if showsTabBar {
+                TabBarArea(selection: $tab, onAdd: { sheet = .add }).ignoresSafeArea(.container, edges: .bottom)
             }
+        }
+        .frame(width: geo.size.width, height: geo.size.height)
         }
         .background(RM.Palette.fundoApp.ignoresSafeArea())
         .sheet(item: $sheet, onDismiss: {

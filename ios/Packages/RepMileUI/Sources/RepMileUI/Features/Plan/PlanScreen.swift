@@ -38,7 +38,6 @@ struct PlanScreen: View {
                 }
             }
             .padding(.horizontal, RM.Space.gutter)
-            .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
         .background(RM.Palette.fundoApp.ignoresSafeArea())
