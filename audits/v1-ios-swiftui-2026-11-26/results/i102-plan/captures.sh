@@ -11,6 +11,7 @@ ROOT="$(git rev-parse --show-toplevel)"; OUTDIR="$ROOT/audits/v1-ios-swiftui-202
 UDID="$(xcrun simctl list devices | sed -n "s/.*$SIM (\([0-9A-F-]*\)).*/\1/p" | head -1)"; [ -n "$UDID" ] || { echo "no simulator $SIM" >&2; exit 2; }
 CONFIGS=("$@"); [ ${#CONFIGS[@]} -gt 0 ] || CONFIGS=(claro-pt-BR escuro-pt-BR claro-en escuro-en claro-es escuro-es escuro-pt-BR-a11y escuro-pt-BR-xxxl)
 TMP="$(mktemp -d)"; status=0
+xcrun simctl bootstatus "$UDID" -b >/dev/null || { echo "could not boot $SIM" >&2; exit 2; }
 for c in "${CONFIGS[@]}"; do
   mode="${c%%-*}"; rest="${c#*-}"; size=""
   case "$rest" in
@@ -18,7 +19,7 @@ for c in "${CONFIGS[@]}"; do
     *-xxxl) lang="${rest%-xxxl}"; size="UICTContentSizeCategoryXXXL";;
     *) lang="$rest";;
   esac
-  xcrun simctl ui "$UDID" appearance "$([ "$mode" = escuro ] && echo dark || echo light)"
+  xcrun simctl ui "$UDID" appearance "$([ "$mode" = escuro ] && echo dark || echo light)" || { echo "$c: appearance not set" >&2; exit 1; }
   rb="$TMP/$c.xcresult"
   # At most two UI suites on this Mac at once (AGENTS.md rule 5).
   while [ "$(pgrep -f 'xcodebuild.*test' | wc -l | tr -d ' ')" -ge 2 ]; do sleep 20; done
