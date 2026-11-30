@@ -1,21 +1,22 @@
-== HEAD 859eb0c8
+== HEAD b720a6a4 (drafts erasure + SSCTR conditions)
 == CoachingCore diff vs 6bc43620 (must be empty)
 == build.sh --twice
 {"sharedFixtures":109,"compared":108,"equal":108,"unequal":[],"notReproduced":["hr5r-carried.json"],"missing":[],"calls":247}
-build.sh: bundle 5ae7e908453bb8382fdf2eabb42a92b7314ce3abf2ede0431845788b665a14a7; manifest checked; fixtures reproduced
+build.sh: bundle 3a5676e7ced7660f8176b90d18ea41d451a184b704c08d12e74f0f07db74dcf2; manifest checked; fixtures reproduced
 == swift-size
 swift-size: 216 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
 == guard
 guard: branch=claude/v1-ios-integration-i125-ccp-onb2 papel=Integração base=v1-abc-ready-2026-11-26 head=HEAD
-guard: 724 caminhos alterados · 689 OK · 35 exigem aprovação · 0 proibidos
+guard: 725 caminhos alterados · 690 OK · 35 exigem aprovação · 0 proibidos
 guard: só entra com a decisão registrada (contrato §11 / emenda) e o rótulo `governance:approved` aplicado depois do último commit do PR.
 == tests
-	 Executed 43 tests, with 0 failures (0 unexpected) in 8.650 (8.654) seconds
-	 Executed 77 tests, with 1 test skipped and 0 failures (0 unexpected) in 155.901 (155.910) seconds
+	 Executed 43 tests, with 0 failures (0 unexpected) in 9.455 (9.459) seconds
+	 Executed 79 tests, with 1 test skipped and 0 failures (0 unexpected) in 165.497 (165.507) seconds
   BUILD_OK       CoachingHost (tests compiled, run on the native gate)
-  PASS           CoachingPresentation · Executed 43 tests, with 0 failures (0 unexpected) in 8.896 (8.901) seconds
+  PASS           CoachingPresentation · Executed 43 tests, with 0 failures (0 unexpected) in 10.004 (10.011) seconds
   BUILD_OK       HealthKitIngest (tests compiled, run on the native gate)
-  PASS           IntegrationContracts · Executed 10 tests, with 0 failures (0 unexpected) in 0.153 (0.156) seconds
+  PASS           IntegrationContracts · Executed 10 tests, with 0 failures (0 unexpected) in 0.150 (0.151) seconds
   IOS_BUILD_OK   RepMileUI (iOS-only, tests compiled; tests run in sim.sh test)
   BUILD_OK       RunRecorder (tests compiled, run on the native gate)
+== RepMileUI in the simulator (unchanged since 859eb0c8: no CoachingPresentation source change after it)
 	 Executed 191 tests, with 0 failures (0 unexpected) in 5.290 (5.550) seconds
