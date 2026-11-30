@@ -13,7 +13,10 @@ struct WeekSummary: Equatable {
     /// no planned volume counted for it. QRE #131 P2-3: only an executable PLANNED session can be "Próxima" or "Sem registro".
     /// `elapsed`: a past day with no record row that is not "sem registro" (the engine no longer offers it: not executable). Until FD-16
     /// it reads as past, never as still to come: muted, no dose, no turn (QRE #131 P3-1).
-    enum RowState: Equatable { case planned, next, done, missed, noRecord, skipped, elapsed }
+    /// `stopped`: the record keeps the session as not completed but with minutes the athlete did (`completed == false`, recorded minutes
+    /// > 0: the engine reads it as partial). Until the FD-3 field (CCP-PLAN-1, #135) it is shown honestly: the recorded minutes, never
+    /// "não feita", never complete or partial, and not counted as done. `missed` is only a not-done record with no minutes.
+    enum RowState: Equatable { case planned, next, done, missed, noRecord, skipped, elapsed, stopped }
     struct Row: Equatable { let session: PlannedSession; let entry: LoggedEntry?; let state: RowState }
     struct Day: Equatable {
         let date: String
@@ -51,7 +54,7 @@ struct WeekSummary: Equatable {
             let rows = ordered.filter { $0.date == d }.map { s -> Row in
                 let e = entry(s)
                 let state: RowState
-                if let e { state = e.completed ? .done : .missed }
+                if let e { state = e.completed ? .done : ((e.minutes ?? 0) > 0 ? .stopped : .missed) }
                 else if s.status.raw == "SKIPPED" { state = .skipped }
                 else if s.id == next?.id && s.date == next?.date { state = .next }
                 else if d < today && (timing == .current || timing == .past) { state = open(s) ? .noRecord : .elapsed }

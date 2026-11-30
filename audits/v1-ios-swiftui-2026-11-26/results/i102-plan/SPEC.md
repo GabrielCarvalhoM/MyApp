@@ -179,3 +179,9 @@ números que reduzem a escala dentro dos gráficos fixos) evita cortes sem desen
 - P3-5: data curta do Figma em pt e es ("Qui, 12 nov", "Jue, 12 nov"); inglês na ordem própria ("Thu, Nov 12"). Vale para Hoje (prova),
   Histórico, Progresso e "Algo mudou?".
 - P3-4: EN/ES dos 6 `sign.*` alterados também PENDING_TRANSLATION (13 chaves com PT alterado ao todo).
+
+### 7.2 Honestidade do "não feito" (levantamento do #135, FD-3 provisório)
+Um relato não concluído **com minutos** (corrida parada aos 12 min) é parcial para o motor. Até o campo da FD-3 (CCP-PLAN-1, #135): o
+Plano e o detalhe mostram "Não feita" / "Não feito" só para relato não concluído **sem minutos**; com minutos, a linha mostra os minutos
+registrados, sem rótulo, sem ✓ e sem ✗, e não conta como feita. A regra lê só os campos do registro (`completed`, `minutes`), nunca o
+plano. Nenhuma captura do motor tem essa linha, então as capturas não mudam (o teste deriva a linha, ver o comentário).

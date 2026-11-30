@@ -18,8 +18,10 @@ struct SessionDetailView: View {
     private var paused: Bool { model.plan?.hold != nil || [.outsideV1Scope, .clinicalHumanRequired].contains(model.globalGate) }
     private var entry: LoggedEntry? { model.logged?.entries.first { !$0.unplanned && $0.sessionId == session.id && $0.date == session.date && !$0.superseded } }
     private var done: LoggedEntry? { entry?.completed == true ? entry : nil }
-    /// The athlete's own "not done" (`645:807`): a record row with `completed == false`, never inferred from absence.
-    private var missed: Bool { entry?.completed == false }
+    /// The athlete's own "not done" (`645:807`): a record row with `completed == false` and no minutes, never inferred from absence. A
+    /// stop with minutes is not "não feito" (the engine reads it as partial): it shows the recorded minutes only (FD-3 interim, #135).
+    private var missed: Bool { entry?.completed == false && (entry?.minutes ?? 0) <= 0 }
+    private var stopped: LoggedEntry? { entry?.completed == false && (entry?.minutes ?? 0) > 0 ? entry : nil }
     /// A clinical hold (`645:749`): the exit is the readiness declaration. Other persistent gates keep their own banner.
     private var held: Bool { model.plan?.hold != nil }
 
@@ -70,7 +72,7 @@ struct SessionDetailView: View {
             .modifier(StateChips(chips: chips))
             if held {
                 Text(L.t("session.held.title")).rmText(.numeroXL, RM.Palette.textoSecundario).accessibilityIdentifier("session-held")
-            } else if let m = done?.minutes ?? (paused ? nil : session.prescription?.durationMinutes) {
+            } else if let m = done?.minutes ?? stopped?.minutes ?? (paused ? nil : session.prescription?.durationMinutes) {
                 Text(L.f("common.minutes", Fmt.minutes(m))).rmText(.numeroXL).accessibilityIdentifier("session-duration")
             }
             Text(subtitle).rmText(.detalhe, RM.Palette.textoSecundario)

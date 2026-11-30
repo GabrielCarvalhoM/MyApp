@@ -103,6 +103,26 @@ final class PlanWeekSummaryTests: XCTestCase {
         XCTAssertNotEqual(later.days.flatMap(\.rows).first { $0.session.id == "w0-run-d6" }?.state, .noRecord)
     }
 
+    /// #135 survey (FD-3 interim): a run stopped with minutes is partial for the engine, so it is never "não feita". No capture keeps a
+    /// stopped planned run as its own row (the only stop with minutes is the athlete's voice in `P-logged-conflict`: completed false,
+    /// 5 min, SYMPTOM), so the engine's own not-done Thursday row of `P-logged-after-w0` is read with those two values of that voice.
+    func testAStopWithMinutesIsNeverNotDone() throws {
+        let conflict = try XCTUnwrap(logged("P-logged-conflict").entries.first?.voices.first { $0.channel.raw == "ATHLETE" })
+        XCTAssertEqual(conflict.completed, false)
+        let minutes = try XCTUnwrap(conflict.minutes)
+        XCTAssertGreaterThan(minutes, 0)
+        var obj = try Repo.store.object("P-logged-after-w0")
+        var rows = try XCTUnwrap(obj["entries"] as? [[String: Any]])
+        let i = try XCTUnwrap(rows.firstIndex { $0["sessionId"] as? String == "w0-run-d3" })
+        rows[i]["minutes"] = minutes; rows[i]["stopReason"] = conflict.stopReason?.raw
+        obj["entries"] = rows
+        let stoppedLog = try JSONDecoder().decode(LoggedEntries.self, from: JSONSerialization.data(withJSONObject: obj))
+        let s = WeekSummary(week: week, logged: stoppedLog, weekPlan: nil, today: plan.today, currentIndex: plan.weekIndex)
+        XCTAssertEqual(state(s, "w0-run-d3"), .stopped, "a stop with minutes is not 'não feita'")
+        XCTAssertEqual(s.doneSessions, 5, "nor complete: not counted as done")
+        XCTAssertEqual(state(summary("P-logged-after-w0"), "w0-run-d3"), .missed, "the engine's not-done row, no minutes: 'não feita'")
+    }
+
     /// QRE #131 P3-1 (until FD-16): a past day with no record that is not "sem registro" reads as past: never next, never planned ahead.
     func testAPastSessionWithoutARecordNeverLooksUpcoming() {
         let s = summary("P-logged-two-voices")

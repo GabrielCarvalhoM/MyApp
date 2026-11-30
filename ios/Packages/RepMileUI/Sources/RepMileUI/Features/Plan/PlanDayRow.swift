@@ -61,6 +61,8 @@ struct DayRow: View {
         case .noRecord: detail = L.t("plan.row.noRecord")
         // Taken out of the week by the engine: no dose shown, no label invented (no Figma frame names this row; FD-4).
         case .skipped, .elapsed: detail = ""
+        // Only what the record keeps (its own minutes); no label, no check, no cross (FD-3 interim, #135).
+        case .stopped: detail = r.entry?.minutes.map { L.f("common.minutes", Fmt.minutes($0)) } ?? ""
         case .planned, .next:
             let base = PlanRowDetail.planned(s, presentation: presentation)
             // The next session carries its time of day in the line ("· à noite"); the others show it on the right.
@@ -80,7 +82,7 @@ struct DayRow: View {
             case .done: RMIconView(.check, size: 16).foregroundStyle(RM.Palette.positivo).accessibilityLabel(L.t("today.card.done"))
             case .missed: RMIconView(.fechar, size: 16).foregroundStyle(RM.Palette.negativo).accessibilityLabel(L.t("today.card.missed"))
             case .next: TagLabel(text: L.t("plan.next"), strong: true)
-            case .noRecord, .skipped, .elapsed: EmptyView()
+            case .noRecord, .skipped, .elapsed, .stopped: EmptyView()
             case .planned: if let t = L.code("turn.short", s.turn) { Text(t).rmText(.detalhe, RM.Palette.textoTerciario) }
             }
         }
