@@ -26,7 +26,7 @@ import {createCustody} from './custody.mjs';
 import {checkReportVoice} from './report-voices.mjs';
 import {canonical} from '../value.mjs';
 import * as CORE from '../v1-safety-index.mjs';
-import {LIMITS,OBSERVATION_KEYS,observationError,requestError,safetyFieldsOf,intakeError,statesSafetySignal} from './admission.mjs';
+import {LIMITS,OBSERVATION_KEYS,observationError,requestError,safetyFieldsOf,intakeError,statesSafetySignal,retentionReturnError} from './admission.mjs';
 import {declarationErrors,appendProfile,eraseDeclarations} from '../v1-heart-rate-profile.mjs';
 
 export const INTEGRATION_SCHEMA='V1INT-CARRIED-1';
@@ -60,7 +60,7 @@ class Collision extends Error{}
  * - clock: epoch ms (native: the device clock); each operation reads it once, to the second.
  * - anchor (optional): {get(id) → {version, docMac}|null, set(id, v), clear(id)}, kept apart from the store (native: Keychain item).
  */
-export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine=CORE,newId,syntheticOnly=true}={}){
+export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine=CORE,newId,syntheticOnly=true,retentionMerges=false}={}){
  if(!store||!key)throw new Error('integration needs a store and a key');
  const hmac=text=>createHmac('sha256',key).update(text).digest('hex');
  // A comparison of two MACs whose time does not depend on where they differ (no Buffer: portable to a bare JavaScriptCore context).
@@ -170,7 +170,7 @@ export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,en
    return take(engine.evaluateProgram(program,full,o),full,program?.hash);},
   restartProgram(input,o){const full={...input,...(isObj(input?.intake)?{intake:Object.fromEntries(Object.entries(input.intake).filter(([k])=>!CARRIED_RECORDS.includes(k)))}:{}),...recordsIn()};return take(engine.restartProgram(full,o),full,null);},
  };
- const custody=createCustody({store:carriedStore,key,now:()=>op?op.at:Math.floor(clock()/1000)*1000,newId,syntheticOnly,engine:tapped});
+ const custody=createCustody({store:carriedStore,key,now:()=>op?op.at:Math.floor(clock()/1000)*1000,newId,syntheticOnly,engine:tapped,retentionMerges});
 
  const CODES={RECORD_LOST:['RECORD_LOST','The record this device kept is missing; nothing is planned without it'],
   RECORD_ROLLED_BACK:['RECORD_ROLLED_BACK','The stored record is older than the last one kept; nothing is planned over it'],
@@ -353,7 +353,8 @@ export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,en
  return {
   CHANNELS,
   /** The first plan (custody.enroll), its carried records kept with it. */
-  enroll:args=>run(args?.actor,true,()=>{const e=intakeError(args?.intake)??hrIntakeError(args?.intake);if(e)return fail(e.code,'The intake is not one the coach admits',e);
+  // CCP-D24 (#125): an enrolment may carry retentionReturn (the return from an onboarding retention), admitted by its size and structure.
+  enroll:args=>run(args?.actor,true,()=>{const e=intakeError(args?.intake)??hrIntakeError(args?.intake)??retentionReturnError(args?.retentionReturn);if(e)return fail(e.code,'The intake is not one the coach admits',e);
    if(isObj(args.intake.athlete?.eligibility))op.screen=clone(args.intake.athlete.eligibility);return withScreen(custody.enroll(args));},'enroll'),
   /** The athlete's own review (the app's forms; channel ATHLETE). Every api.mjs operation reaches this. */
   submit:args=>run(args?.actor,true,()=>review(CHANNELS.ATHLETE,args??{}),'submit'),

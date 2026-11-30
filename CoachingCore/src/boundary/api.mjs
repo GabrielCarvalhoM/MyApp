@@ -21,7 +21,8 @@ export function createBoundary({custody,now=()=>Date.now(),log=()=>{}}){
  return {
   CLIENT_STATES,
   /** Onboarding: the athlete's initial data (R6-INTAKE-1 fields) and explicit consents; the first plan. */
-  onboard:({actor,intake,consents,clientRequestId})=>done('onboard',custody.enroll({actor,intake,consents,clientRequestId}),actor),
+  // CCP-D24 (#125): with retentionReturn, the return from an onboarding retention (the same enrolment; absent, the enrolment is unchanged).
+  onboard:({actor,intake,consents,clientRequestId,retentionReturn})=>done('onboard',custody.enroll({actor,intake,consents,clientRequestId,...(retentionReturn!==undefined?{retentionReturn}:{})}),actor),
   /** The plan in force and its state; `week` picks a week (default: the current one). */
   plan:({actor,week=null})=>{const o=custody.read({actor});if(!o.ok){log(telemetryOf('plan',o));return {ok:false,error:o.error,state:stateOfError(o.error)};}return {ok:true,view:planView(o.doc,{nowMs:now(),week})};},
   /** Every week's sessions with the same executable/projected flags (a hold returns no prescription). */

@@ -9,7 +9,8 @@
 // - Declared breaks and their conservative return (R7-C, R7-D) are the one way a stop is read.
 // This module sets the scope option; a caller's own value for it is overwritten. Every other option (an authority, an event extension) is the
 // caller's: custody passes none, and an integration must pass none (QRE-V1FC-05). Development and tests pass their development authorities here.
-import {generateProgram as generate,evaluateProgram as evaluate,restartProgram as restart,validProgram} from './r6-index.mjs';
+import {generateProgram as generate,evaluateProgram as evaluate,restartProgram as restart,validProgram,retentionReturnDecision as retentionDecision,RETENTION_MERGES,RETENTION_RETURN_VERSION,MERGE_VERSION} from './r6-index.mjs';
+import {RESTART_FACTS} from './r6-intake.mjs';
 import {V1_SCOPE,V1_UNAVAILABLE,WITHHOLDABLE} from './r6-adaptation.mjs';
 import {freeze} from './value.mjs';
 import {WELLBEING_DECLARED} from './v1-f08.mjs';
@@ -24,3 +25,7 @@ export const evaluateProgram=(program,review,options={})=>v1Program(program)?eva
 /** QRE-V1FC-04: a record that holds a temporary-reduction report was not kept by V1; no new plan is made over it (its reviews would all hold). */
 const foreign=record=>Array.isArray(record)&&record.some(x=>x?.fact===WELLBEING_DECLARED);
 export const restartProgram=(input,options={})=>!v1Intake(input?.intake)?refused('INVALID_INPUT','This version plans from the onboarding intake only',['intake.version']):foreign(input?.record)?refused('HOLD','This record holds a temporary-reduction report, which this version does not plan from: no new plan is made over it',['record.outsideV1Scope']):restart(input,{...options,scope:V1_SCOPE});
+/** CCP-D24 (#125): the decision of a return from an onboarding retention (r6-index.mjs), inside the V1 scope; READY hands back the intake and the
+ * readiness restart facts, which custody passes to the composed generateProgram under RESTART_FACTS (the only caller that sets it). */
+export {RESTART_FACTS,RETENTION_MERGES,RETENTION_RETURN_VERSION,MERGE_VERSION};
+export const retentionReturnDecision=(input,options={})=>!v1Intake(input?.intake)?refused('INVALID_INPUT','This version plans from the onboarding intake only',['intake.version']):retentionDecision(input,options);

@@ -35,7 +35,8 @@ export function assessCapability(c,op=null){
  const longPause=longFor('RUN'),rs=c.restart??null,held=sp=>Array.isArray(rs?.notReady)&&rs.notReady.includes(sp);
  // C-Q08-2: a new plan from the record never starts a sport above the in-program return of the same pause (past the short class: the entry), and
  // after a clinical hold never above the readiness restart (the MODERATE floor).
- const floorFor=sp=>!!rs?.fromRecord&&(rs.minimumClass==='MODERATE'||screened&&daysOf(sp)>(op?.return?.shortMaxDays??10));
+ // CCP-D24 (#125): the first plan after an onboarding retention (fromRetention) takes the same MODERATE floor as a restart from the record.
+ const floorFor=sp=>(!!rs?.fromRecord||rs?.fromRetention===true)&&(rs.minimumClass==='MODERATE'||screened&&daysOf(sp)>(op?.return?.shortMaxDays??10));
  const current=a.knownRuns.filter(t=>t.current&&!t.implausible);
  const run={programmed:runGoal!=='NONE'&&s.runDays.length>0&&!held('RUN'),experience:a.runExperience,basis:r.basis,weeklyMinutes:r.runMinutesPerWeek,daysPerWeek:r.runDaysPerWeek,longestMinutes:r.longestRunMinutes,...(Number.isFinite(r.longestFromRace)?{longestFromRace:r.longestFromRace}:{}),familiarQuality:a.knownRuns.filter(t=>t.current&&['THRESHOLD','CRUISE','TEN_K_SPECIFIC','HALF_MARATHON_SPECIFIC'].includes(t.prescription?.family)),
   // B0-C02 / B0-C10: other current familiar tasks by category; they never change the run class (classification equals the reviewed binding).

@@ -8,11 +8,13 @@
 // monitoring, rate limits, and the legal basis, texts and periods of consent and retention (G07). It runs the shadow engine on synthetic data only.
 import {createHmac,createHash,timingSafeEqual} from 'node:crypto';
 import {canonical,hash} from '../value.mjs';
-import {generateProgram,evaluateProgram,restartProgram} from '../v1-index.mjs';
+import {generateProgram,evaluateProgram,restartProgram,retentionReturnDecision,RESTART_FACTS,RETENTION_MERGES} from '../v1-index.mjs';
 import {validProgram} from '../r6-program.mjs';
-import {readableF08,standingHolds,isF08Fact,erasureFact,WELLBEING_DECLARED,WELLBEING_CHECKED,READINESS_DECLARED} from '../v1-f08.mjs';
+import {readableF08,standingHolds,isF08Fact,erasureFact,sealed,WELLBEING_DECLARED,WELLBEING_CHECKED,READINESS_DECLARED} from '../v1-f08.mjs';
 
 export const CUSTODY_SCHEMA='V1CIB-CUSTODY-3';
+/** CCP-D24 (#125): the closed origin mark of a readiness declaration made to return from an onboarding retention (no cause is recorded). */
+export const RETENTION_ORIGIN='ONBOARDING_RETENTION';
 /** The review fields the app may send (anything else is refused, never forwarded: SEC-V1CP-02 server part). */
 export const CLIENT_REVIEW_FIELDS=Object.freeze(['kind','observations','eligibility','interruption','changes','choices','wellbeing','wellbeingCheck','readiness','loadConfirmations','substitution','targetSessionId','signals','currentDemonstration']);
 /** The fields only custody sets: a request carrying any of them is refused (the app never builds, edits, re-seals or drops this state). */
@@ -48,7 +50,7 @@ const weekIndexOf=(program,day)=>Math.floor((Date.parse(day+'T00:00:00Z')-Date.p
  * The custody service. `store` is a store adapter (store.mjs); `key` the server's integrity key (a Buffer or string the app never holds); `now` the
  * server clock (epoch ms); `newId` the opaque id source. Every operation takes `actor` = {athleteId} from the authentication layer (PENDING).
  */
-export function createCustody({store,key,now=()=>Date.now(),newId,syntheticOnly=true,engine={generateProgram,evaluateProgram,restartProgram}}={}){
+export function createCustody({store,key,now=()=>Date.now(),newId,syntheticOnly=true,engine={generateProgram,evaluateProgram,restartProgram},retentionMerges=false}={}){
  if(!store||!key)throw new Error('custody needs a store and a key');
  const hmac=text=>createHmac('sha256',key).update(text).digest('hex');
  /** SEC-V1CIB-04: the digest a chain entry keeps of its row is keyed. An erased slot keeps it (the chain still verifies), and without the server key
@@ -218,10 +220,35 @@ export function createCustody({store,key,now=()=>Date.now(),newId,syntheticOnly=
   * is dated before today, so adopting it would plan training behind the athlete. A session it only marks as not done is no such change. */
  const daysPassed=(program,proposal,day)=>{const now=new Map(program.weeks.flatMap(w=>w.sessions).map(x=>[x.id,x])),planned=x=>!!x?.prescription&&x.status!=='SKIPPED';
   return proposal.weeks.flatMap(w=>w.sessions).some(x=>{if(!planned(x)||!(x.date<day))return false;const y=now.get(x.id);return !y||y.date!==x.date||!planned(y)||hash(y.prescription)!==hash(x.prescription);});};
+ /**
+  * CCP-D24 (#125; SSCTR_MINIMAL_RETURN.md section 3): a first plan for an athlete whose onboarding was retained, with the readiness declaration that
+  * answers the retention (retentionReturnDecision). Anything but a PROPOSED plan records nothing and leaves the retention as it is. A PROPOSED plan
+  * is stored with the sealed declaration (READINESS_DECLARED, origin ONBOARDING_RETENTION, no cause) in one commit, and the plan names it
+  * (restart.readinessEventId), so every later restart reads it. The health-signals consent is required: the declaration is an F08 fact.
+  */
+ function returnFromRetention({actor,bound,consents,clientRequestId,retentionReturn,at}){
+  if(consents[PURPOSES.HEALTH_SIGNALS]!==true)return fail('CONSENT_REQUIRED','Declaring your return needs your consent for health signals',{purpose:PURPOSES.HEALTH_SIGNALS});
+  const tz=bound.timezoneOffsetMinutes??0,eventId=id('ev'),declaredAt=localIso(at,tz);
+  const d=retentionReturnDecision({intake:bound,retentionReturn,eventId,asOf:bound.asOf},retentionMerges===true?{[RETENTION_MERGES]:true}:{});
+  const held=x=>({ok:true,status:x.status,missingInputs:x.missingInputs??[],errors:x.errors??[],reason:x.reason??null,enrolled:false,
+   ...(x.guidance?{guidance:{level:x.guidance.level,wordingStatus:x.guidance.wordingStatus}}:{}),...(Array.isArray(x.warningSigns)&&x.warningSigns.length?{warningSigns:[...x.warningSigns]}:{})});
+  if(d.status!=='READY')return held(d);
+  const g=engine.generateProgram(d.intake,{[RESTART_FACTS]:d.facts});
+  if(g.status!=='PROPOSED')return held(g);
+  if(!validProgram(g.program)||g.program.canonical?.restart?.readinessEventId!==eventId||g.program.canonical?.restart?.fromRetention!==true)return fail('ENGINE_CONTRACT_VIOLATION','The plan made is not one this version keeps; nothing was stored');
+  const r=d.retentionReturn,row=sealed({fact:READINESS_DECLARED,eventId,athleteId:actor.athleteId,declaredAt,origin:RETENTION_ORIGIN,
+   readiness:{declaredRecovered:true,sports:r.readiness.sports,warningSigns:r.readiness.warningSigns,hold:null,...(r.merged?{merged:r.merged}:{})},inputHash:hash(retentionReturn),provenance:{firstRecordedAt:declaredAt}});
+  const stamp=new Date(at).toISOString(),decisionId=id('dc');
+  const doc=seal(append({schema:CUSTODY_SCHEMA,athleteId:actor.athleteId,version:1,createdAt:stamp,program:g.program,pending:null,reference:null,model:null,
+   consents:Object.fromEntries(Object.values(PURPOSES).map(p=>[p,{granted:consents[p]===true,at:stamp}])),rows:[],chain:[],
+   decisions:[{decisionId,eventId,kind:'RETENTION_RETURN',at:stamp,status:'PROPOSED',programHash:g.program.hash}],requests:{}},[row],at));
+  const c=store.commit(actor.athleteId,null,doc);if(!c.ok)return fail('CONFLICT_ALREADY_ENROLLED','This athlete already has a plan');
+  return {ok:true,status:'PROPOSED',enrolled:true,version:1,programHash:g.program.hash,clientRequestId:clientRequestId??null,release:{basis:'READINESS_DECLARATION',readinessEventId:eventId}};
+ }
  return {
   verify,subjectOf,
   /** First plan: the athlete's intake (closed by the engine), bound to the authenticated athlete; consents are explicit acts (PENDING G07 texts). */
-  enroll({actor,intake,consents={},clientRequestId}){
+  enroll({actor,intake,consents={},clientRequestId,retentionReturn}){
    if(!isObj(actor)||typeof actor.athleteId!=='string'||!actor.athleteId)return fail('UNAUTHENTICATED','No authenticated athlete');
    if(store.tombstoneOf(subjectOf(actor.athleteId)))return fail('GONE','This account was erased; a new account is a new athlete');
    if(store.load(actor.athleteId))return fail('CONFLICT_ALREADY_ENROLLED','This athlete already has a plan; a new plan is a restart');
@@ -230,6 +257,7 @@ export function createCustody({store,key,now=()=>Date.now(),newId,syntheticOnly=
    if(consents[PURPOSES.COACHING]!==true)return fail('CONSENT_REQUIRED','Coaching needs the athlete\'s consent',{purpose:PURPOSES.COACHING});
    // The athlete and the generation day are bound by the server (its clock in the plan's offset), never taken from the app.
    const at=now(),day=localIso(at,intake.timezoneOffsetMinutes??0).slice(0,10),bound={...intake,asOf:day,athlete:{...(intake.athlete??{}),id:actor.athleteId},learningConsent:consents[PURPOSES.LEARNING]===true};
+   if(retentionReturn!==undefined)return returnFromRetention({actor,bound,consents,clientRequestId,retentionReturn,at});
    const g=engine.generateProgram(bound);
    if(g.status!=='PROPOSED')return {ok:true,status:g.status,missingInputs:g.missingInputs??[],errors:g.errors??[],reason:g.reason??null,enrolled:false};
    // SEC-V1FC-02: a plan custody could not read back is never stored (it would lock the record).

@@ -1,0 +1,24 @@
+# CCP-D24 replay on the runtime BEFORE CCP-D24 (71b6b14, AMENDMENT-4), node v24.19.0
+=== 1 urgent first (chest pain "Sim", everything else unanswered)
+  retained: CLINICAL_HUMAN_REQUIRED enrolled=false | return: PROPOSED enrolled=true
+  FAIL CLINICAL_HUMAN_REQUIRED at URGENT_CARE_ADVISED, nothing stored
+=== 2 a "Sim" mid-form (swelling), the rest answered
+  PROPOSED enrolled=true
+  FAIL retention kept at PROFESSIONAL_ASSESSMENT with the sign named, nothing stored
+=== 3 missing answers (fever unanswered, strength readiness unanswered)
+  PROPOSED enrolled=true
+  FAIL ASK listing only the missing items, nothing stored
+=== 4 not recovered
+  PROPOSED enrolled=true
+  FAIL NOT_READY_TO_RETURN twice (no ASK loop), nothing stored
+=== 5 a single sport ready (strength not ready)
+  PROPOSED enrolled=true notReady=undefined strength=true
+  FAIL PROPOSED with running only, strength left out
+=== 6 ONBOARDING_UNCONFIRMED (the onboarding status never confirmed: ASK), returning with the full instrument
+  retained: ASK missing=["athlete.eligibility.currentNonclinicalAssessment"] enrolled=false | return: PROPOSED enrolled=true
+  FAIL PROPOSED through the same path, fromRetention
+=== 7 the release: a MODERATE-floored first plan with the declaration stored
+  PROPOSED enrolled=true run class EASY_CURRENT (the same athlete without the return: EASY_CURRENT); strength returnFloor=undefined, known=0; row origin=undefined eventId== release
+  FAIL PROPOSED, release {READINESS_DECLARATION}, declaration row sealed with its origin and no cause, restart.readinessEventId = the row
+  FAIL the MODERATE floor: run RESTART (EASY_CURRENT without the return), declared strength loads not used
+RESULT: 0 pass, 8 fail

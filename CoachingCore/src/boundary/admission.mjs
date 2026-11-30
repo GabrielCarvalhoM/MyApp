@@ -103,6 +103,12 @@ export function intakeError(intake){
  if(bytes(intake)>LIMITS.intakeBytes)return {code:'LIMIT_EXCEEDED',limit:'intakeBytes'};
  const s=structureError(intake,{arrayLength:LIMITS.intakeArrayLength});return s?{code:'LIMIT_EXCEEDED',limit:s.limit,at:s.at}:null;
 }
+/** CCP-D24 (#125): the return-from-retention block of an enrolment, by its size and structure only (the engine reads its content). Absent: null. */
+export function retentionReturnError(rr){
+ if(rr===undefined)return null;
+ if(bytes(rr)>LIMITS.requestBytes)return {code:'LIMIT_EXCEEDED',limit:'requestBytes',field:'retentionReturn'};
+ const s=structureError(rr);return s?{code:'LIMIT_EXCEEDED',limit:s.limit,at:s.at,field:'retentionReturn'}:null;
+}
 const refuse=(code,extra={})=>({ok:false,error:{code,...extra}});
 /**
  * The shape of one observation from `channel`. Returns {ok:true} or a refusal {code, index, field|limit, at}. It does not build the engine's
