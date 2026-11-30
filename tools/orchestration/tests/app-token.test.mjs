@@ -140,7 +140,8 @@ test('routing: off by default; gh gets GH_TOKEN in the environment; board calls 
 });
 
 test('sh.mjs: git under the flag sees only the app credential helper; without it, today\'s configuration', () => {
-  const helpers = () => run('git', ['config', '--get-all', 'credential.https://github.com.helper'], { allowFail: true }).out.split('\n');
+  // -z: NUL-terminated values, so an empty helper (the reset) survives run()'s trim even when it is the first entry.
+  const helpers = () => run('git', ['config', '-z', '--get-all', 'credential.https://github.com.helper'], { allowFail: true }).out.split('\0').slice(0, -1);
   const before = helpers();
   process.env.REPMILE_AGENT_IDENTITY = 'app';
   try {
