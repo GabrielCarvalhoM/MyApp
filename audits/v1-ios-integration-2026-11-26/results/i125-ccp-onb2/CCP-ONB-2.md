@@ -47,10 +47,8 @@ C escolhe `weeks` como a menor entrada de `byWeeks` cuja janela contém a data (
 | Caso urgente | Rascunho das respostas da rota com sinal urgente (dor no peito) guardado, saída, relançamento, recuperado; enviado depois → BLOCKED, `URGENT_CARE_ADVISED`. Com a pausa de pé, um novo rascunho continua sendo guardado e sobrevive a outro relançamento (guardar nunca é bloqueado por uma pausa) | idem |
 | Quando descartar | Só quando o relato é mantido (`WriteOutcome.kept`), quando uma revisão sem relato (as respostas da rota) é respondida `ok`, ou quando a pessoa descarta. Réplica do motor: o relato com parada por sintoma é **mantido** já no primeiro envio (`kept` não vazio) e abre a rota (`warningSignScreen REQUIRED`) — os fatos da sessão não se perdem; o que pode ficar sem envio são as respostas da rota | idem |
 | Sem perda silenciosa | 32 rascunhos no máximo: o 33º é recusado (LIMIT_EXCEEDED), nenhum outro é descartado; mesma chave substitui; payload > 64 KiB e chave inválida recusados; escrita que falha responde PERSISTENCE_FAILURE e o arquivo fica como estava; arquivo ilegível nunca é lido como "sem rascunhos" nem sobrescrito | `testDraftLimitsAndAnUnreadableFileLoseNothing` |
-| Apagamento | Apagado com a conta (`completeErasure`, inclusive temporários órfãos) | teste A6, passo 5 |
-
-**Para SEC/QRE:** o rascunho pode conter respostas de sinais clínicos ainda não enviadas. Ele fica só neste aparelho, com a proteção do
-registro, e sai com a conta; o apagamento de fatos de saúde (`eraseHealthFacts`, por id de evento) não o alcança. Decidir se deve alcançar.
+| Apagamento da conta | Apagado com a conta (`completeErasure`, inclusive temporários órfãos) | teste A6, passo 5 |
+| Apagamento de fatos de saúde (SEC, #125) | `eraseHealthFacts` apaga **todos** os rascunhos: o conteúdo é opaco para o host, então não dá para separar os que têm respostas de saúde (sinais, triagem, condições). Ordem durável, como a da conta: (1) se há arquivo de rascunhos (verificado sob o lock do atleta; sem arquivo não há o que apagar), a marca `draftsErasurePending` vai ao disco na mesma escrita do sinal da triagem pós-apagamento — sem marca durável, nada é enviado; (2) o arquivo de rascunhos é removido; (3) a marca é liberada só depois que o arquivo sumiu; (4) o apagamento vai ao motor. Enquanto a marca vale, nenhum rascunho é lido nem escrito; o próximo acesso (ou o próximo processo) termina o apagamento antes de qualquer coisa. Sinais ilegíveis: nada é lido e nada é removido (falha fechada, sem apagar por engano). Os rascunhos saem mesmo que o motor recuse o apagamento (ato de apagar da pessoa; privacidade primeiro) | `testEraseHealthFactsErasesEveryReportDraft`, `testAFailureBetweenTheErasureStepsNeverLeavesADraftReadable` (remoção falha depois da marca; morte do processo logo após a marca) |
 
 ## Contrato (aditivo)
 
@@ -63,10 +61,20 @@ registro, e sai com a conta; o apagamento de fatos de saúde (`eraseHealthFacts`
 
 ## Entrega para C
 
-- Hoje: `onboardingRetention()` não nulo → "Hoje · retido por segurança"; "Declarar" indisponível para quem não tem registro (D24-exit).
+- Hoje: `onboardingRetention()` não nulo → "Hoje · retido por segurança". **Até a decisão do Founder sobre a saída D24 (#125):** C não
+  promete a saída "Declarar" para quem não tem registro e **nunca** sugere apagar a conta como forma de sair da retenção.
 - Onboarding: `CLINICAL_RETENTION` nunca aparece como falha genérica: é o estado retido.
 - Data da prova: `raceWindow` alimenta a roda e o erro de 04; `weeks` vem de `byWeeks`.
 - Relato (A6 opção B): guardar o rascunho antes de enviar e a cada mudança; ‹ sai sem perguntar; descartar só pelas regras acima.
+- **Rascunho da rota não enviado = ainda não há pausa** (o motor só decide quando recebe as respostas). Por isso C mantém a orientação urgente
+  estática em toda tela de sinais (843:1923), mesmo antes do envio, e mostra em Hoje um aviso para retomar um relato não enviado.
+- **C nunca classifica urgência:** o nível (`URGENT_CARE_ADVISED` / `PROFESSIONAL_ASSESSMENT`) vem só da resposta do motor (`plan.hold.guidance`).
+
+## Revisão SSCTR (PR #137 @ d83b5cb2): APPROVE_WITH_CONDITIONS
+
+A saída da D24 virou Founder Decision no #125: nenhuma saída é construída aqui. Condições aplicadas: comentário de `raceWindow` (5K é limitado),
+teste da janela para todos os tipos contra a matrícula real (5K, 10K, meia, maratona, ULTRA, desconhecido), teste A6 com plano e nível da pausa
+inalterados depois de cada `saveReportDraft` e do relançamento, e sem pausa antes do envio; entrega para C acima.
 
 ## Evidência
 

@@ -69,6 +69,11 @@ final class OnboardingHostStateTests: XCTestCase {
 
     // MARK: #114 A6
 
+    /// SSCTR (PR #137): saving or recovering a draft never changes the plan: its state and the hold's level, as the engine's view gives them.
+    func planState(_ h: CoachingHost) async throws -> String {
+        let p = try await h.plan(week: nil).get(); return "\(p.state)/\(p.hold?.guidance.level.raw ?? "no-hold")"
+    }
+
     func testReportDraftSurvivesTheClinicalRouteTheUrgentCaseAndARelaunch() async throws {
         let f = try await HostFixture.make("a6"); defer { TestEnv.cleanup("a6") }
         _ = await f.host.onboard(Athlete.answers(), consents: Athlete.all)
@@ -79,7 +84,9 @@ final class OnboardingHostStateTests: XCTestCase {
                                                  actual: PlannedRunActual(completed: false, minutes: 12, rpe: 7, stop: RunStop(reason: .symptom)), response: .unknown)
         let report = ReviewRequest(.sessionReports([stop]), eligibility: Athlete.screen("2026-11-17"))
         f.clock.set(day: "2026-11-17", "19:00")
+        let p0 = try await planState(f.host)
         _ = try await f.host.saveReportDraft(ReportDraft(key: "run:w0-run-d1:2026-11-17", savedAt: Date(timeIntervalSince1970: 1_795_000_000), payload: try enc.encode(report))).get()
+        let p0b = try await planState(f.host); XCTAssertEqual(p0b, p0, "saving a draft changes nothing")
         let route = await f.host.submit(report)
         XCTAssertEqual(route.answer.warningSignScreen?.status, "REQUIRED"); XCTAssertFalse(route.kept.isEmpty, "the report's facts are kept")
         _ = try await f.host.discardReportDraft(key: "run:w0-run-d1:2026-11-17").get()
@@ -90,8 +97,12 @@ final class OnboardingHostStateTests: XCTestCase {
         for x in urgent.warningSigns.asked { try urgent.warningSigns.answer(x, x == "chestPainPressureOrTightness") }
         let routeReview = ReviewRequest(.notFeeling100(urgent, reports: []), eligibility: Athlete.screen("2026-11-17"))
         let key = "route:w0-run-d1:2026-11-17", payload = try enc.encode(routeReview)
+        let p1 = try await planState(f.host)
         _ = try await f.host.saveReportDraft(ReportDraft(key: key, savedAt: Date(timeIntervalSince1970: 1_795_000_100), payload: payload)).get()
+        let p1b = try await planState(f.host); XCTAssertEqual(p1b, p1, "a draft with an urgent sign is not a hold")
         let g = try await f.reopen()
+        let p1c = try await planState(g.host); XCTAssertEqual(p1c, p1, "nor after the relaunch")
+        XCTAssertFalse(p1c.contains("blocked") || p1c.contains("URGENT"), "no hold before the route's answers are sent: \(p1c)")
         let back = try await g.host.reportDrafts().get()
         XCTAssertEqual(back.map(\.key), [key]); XCTAssertEqual(back.first?.payload, payload, "no silent loss")
         // 3. Sent after the relaunch: the urgent hold (BLOCKED, URGENT_CARE_ADVISED). Answer ok → C discards the route draft.
@@ -102,8 +113,11 @@ final class OnboardingHostStateTests: XCTestCase {
         // 4. While the urgent hold stands, a new report draft is still kept (saving is never blocked by a hold) and survives a relaunch.
         let loose = AthleteObservation.unplannedRun(occurrenceDate: "2026-11-18", observedAt: "2026-11-18T18:00:00-03:00", actual: UnplannedRunActual(completed: true, minutes: 20, rpe: 3), response: .unknown)
         let later = try enc.encode(ReviewRequest(.sessionReports([loose]), eligibility: nil))
+        let p2 = try await planState(g.host)
         _ = try await g.host.saveReportDraft(ReportDraft(key: "unplanned:2026-11-18", savedAt: Date(timeIntervalSince1970: 1_795_090_000), payload: later)).get()
+        let p2b = try await planState(g.host); XCTAssertEqual(p2b, p2, "the hold stands, unchanged")
         let h = try await g.reopen()
+        let p2c = try await planState(h.host); XCTAssertEqual(p2c, p2, "the hold stands after the relaunch")
         let underHold = try await h.host.reportDrafts().get(); XCTAssertEqual(underHold.map(\.payload), [later])
         // 5. The account erasure takes the drafts file.
         let file = CoachingHost.draftsFile(TestEnv.rootNoClean("a6"), h.host.tag)
@@ -134,5 +148,54 @@ final class OnboardingHostStateTests: XCTestCase {
         guard case .failure = await f.host.reportDrafts() else { return XCTFail("unreadable read as empty") }
         guard case .failure = await f.host.saveReportDraft(ReportDraft(key: "new", savedAt: Date(), payload: Data())) else { return XCTFail("overwrote") }
         XCTAssertEqual(try Data(contentsOf: file), Data("garbage".utf8))
+    }
+
+    // MARK: SEC (#125): the health-facts erasure takes every report draft (their payload may hold sign answers; it is opaque to the host)
+
+    /// Health facts on record (a "não estou 100%" declaration with a sign answered yes): their event ids, as the history lists them.
+    func healthFacts(_ f: HostFixture) async -> [String] {
+        f.clock.set(day: "2026-11-17", "19:00")
+        guard let set = try? await f.host.warningSignSet(condition: "MINOR_DISCOMFORT").get(),
+              var w = try? WellbeingDeclaration(condition: .minorDiscomfort, set: set, intent: .reduceLight, days: 2) else { return [] }
+        for x in w.warningSigns.asked { try? w.warningSigns.answer(x, x == "swelling") }
+        _ = await f.host.submit(ReviewRequest(.notFeeling100(w, reports: []), eligibility: Athlete.screen("2026-11-17")))
+        return ((try? await f.host.history().get())?.facts ?? []).map(\.eventId)
+    }
+
+    func testEraseHealthFactsErasesEveryReportDraft() async throws {
+        let f = try await HostFixture.make("a6-erase"); defer { TestEnv.cleanup("a6-erase") }
+        _ = await f.host.onboard(Athlete.answers(), consents: Athlete.all)
+        let ids = await healthFacts(f); XCTAssertFalse(ids.isEmpty)
+        for k in ["route:w0-run-d1:2026-11-17", "unplanned:2026-11-18"] { _ = try await f.host.saveReportDraft(ReportDraft(key: k, savedAt: Date(), payload: Data("signs".utf8))).get() }
+        let file = CoachingHost.draftsFile(TestEnv.rootNoClean("a6-erase"), f.host.tag)
+        let erased = await f.host.eraseHealthFacts(eventIds: ids); XCTAssertTrue(erased.answer.ok, "\(erased.answer)")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path)); XCTAssertFalse(f.host.signals.current.draftsErasurePending, "released once the file is gone")
+        let none = try await f.host.reportDrafts().get(); XCTAssertEqual(none, [])
+        let g = try await f.reopen(); let after = try await g.host.reportDrafts().get(); XCTAssertEqual(after, [])
+        emit("ccp-onb-2-erase-health-facts", ["drafts": "2 removed with the health facts", "marker": "released", "afterRelaunch": "none"])
+    }
+
+    func testAFailureBetweenTheErasureStepsNeverLeavesADraftReadable() async throws {
+        let f = try await HostFixture.make("a6-erase-fail"); defer { TestEnv.cleanup("a6-erase-fail") }
+        _ = await f.host.onboard(Athlete.answers(), consents: Athlete.all)
+        let ids = await healthFacts(f)
+        _ = try await f.host.saveReportDraft(ReportDraft(key: "route:w0-run-d1:2026-11-17", savedAt: Date(), payload: Data("chest pain: yes".utf8))).get()
+        let file = CoachingHost.draftsFile(TestEnv.rootNoClean("a6-erase-fail"), f.host.tag)
+        // The removal fails after the marker is on disk: the marker stays, and no draft is read or written while it does.
+        f.host.drafts.removeHook = { false }
+        _ = await f.host.eraseHealthFacts(eventIds: ids)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path)); XCTAssertTrue(f.host.signals.current.draftsErasurePending)
+        guard case .failure = await f.host.reportDrafts() else { return XCTFail("a draft the erasure asked to remove was read") }
+        guard case .failure = await f.host.saveReportDraft(ReportDraft(key: "new", savedAt: Date(), payload: Data())) else { return XCTFail("written over a pending erasure") }
+        // The next process completes it before anything else.
+        let g = try await f.reopen()
+        let after = try await g.host.reportDrafts().get(); XCTAssertEqual(after, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path)); XCTAssertFalse(g.host.signals.current.draftsErasurePending)
+        // A process that died right after writing the marker (nothing removed yet) is completed the same way.
+        _ = try await g.host.saveReportDraft(ReportDraft(key: "again", savedAt: Date(), payload: Data("x".utf8))).get()
+        _ = await g.host.onQueue { g.host.signals.update { $0.draftsErasurePending = true } }
+        let h = try await g.reopen(); let gone = try await h.host.reportDrafts().get(); XCTAssertEqual(gone, [])
+        emit("ccp-onb-2-erase-health-facts-failure", ["removalFailed": "marker kept, drafts unreadable and unwritable", "nextProcess": "completed, marker released",
+                                                      "deathAfterMarker": "completed on the next read"])
     }
 }

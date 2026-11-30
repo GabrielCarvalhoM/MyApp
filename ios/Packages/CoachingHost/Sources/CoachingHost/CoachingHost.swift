@@ -141,6 +141,8 @@ public final class CoachingHost: @unchecked Sendable {
         // #49 P2-1: every read-modify-write of the signals file runs under the athlete's kernel lock, over the file as it is now.
         signals.withLock = { body in try s.withLock(id) { body() } }
         drafts.erased = { f.state(tag) != nil }; drafts.withLock = { body in try s.withLock(id) { try body() } }
+        let sig = signals; drafts.erasurePending = { sig.flush(); return sig.unreadable ? nil : sig.current.draftsErasurePending }
+        drafts.releaseErasure = { sig.update { $0.draftsErasurePending = false } }
         self.queueControl = queueControl
     }
 

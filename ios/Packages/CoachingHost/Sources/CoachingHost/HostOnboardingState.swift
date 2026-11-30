@@ -80,12 +80,30 @@ final class DraftStore {
     var erased: () -> Bool = { false }
     /// Tests only: returns false to make the next write fail.
     var writeHook: (() -> Bool)?
+    /// Tests only: returns false to make the next removal of the file fail.
+    var removeHook: (() -> Bool)?
+    /// The health-facts erasure's marker (the athlete's signals): `erasurePending` reads it (nil: the signals cannot be read, so it is unknown),
+    /// `releaseErasure` clears it once the file is gone.
+    var erasurePending: () -> Bool? = { false }
+    var releaseErasure: () -> Void = {}
     private struct Disk: Codable { var version = 1; var drafts: [ReportDraft] }
     static let unavailable = BoundaryError(code: "RECORD_UNAVAILABLE")
 
     init(file: URL) { self.file = file }
+    /// Whether a drafts file is on disk (read under the athlete's lock by the erasure, which marks it only then: no file, nothing to erase).
+    var exists: Bool { FileManager.default.fileExists(atPath: file.path) }
 
+    /// A pending health-facts erasure is completed before anything else: the file goes, then the marker. Returns whether none is pending now.
+    @discardableResult
+    func settlePendingErasure() -> Bool {
+        guard let pending = erasurePending() else { return false }      // unknown: nothing is read and nothing is removed
+        guard pending else { return true }
+        if removeHook?() != false { try? FileManager.default.removeItem(at: file) }
+        guard !FileManager.default.fileExists(atPath: file.path) else { return false }
+        releaseErasure(); return true
+    }
     func read() -> Result<[ReportDraft], BoundaryError> {
+        guard settlePendingErasure() else { return .failure(Self.unavailable) }      // never read drafts an erasure asked to remove
         guard FileManager.default.fileExists(atPath: file.path) else { return .success([]) }
         guard let d = try? Data(contentsOf: file), let disk = try? JSONDecoder().decode(Disk.self, from: d), disk.version == 1 else { return .failure(Self.unavailable) }
         return .success(disk.drafts)

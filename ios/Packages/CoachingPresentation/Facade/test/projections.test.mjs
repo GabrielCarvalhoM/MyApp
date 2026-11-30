@@ -121,17 +121,23 @@ test('special population: the engine reads the key at enroll and restart; the ke
  assert.equal(t.api.plan({actor:t.actor}).view.state,'VALID_PLAN');
 });
 
-test('CCP-ONB-2 raceWindow: read from the frozen intake reader; its bounds are the boundary\'s own (D04)',()=>{
- const w=raceWindow({kind:'10K',startDate:'2026-11-16'});
- assert.equal(w.ok,true);assert.equal(w.limited,true);assert.deepEqual(w.planWeeks,[4,8,12,16]);
- for(const b of w.byWeeks){
-  const enrol=(gap,id)=>{const t=athlete({newId,id,weeks:b.weeks}),i=athleteA({weeks:b.weeks,id});i.weeks=b.weeks;
-   i.athlete.goals.run={kind:'RACE',event:{kind:'10K',date:new Date(Date.parse('2026-11-16T00:00:00Z')+gap*864e5).toISOString().slice(0,10)}};
-   return t.it.enroll({actor:t.actor,intake:i,consents:{COACHING:true}});};
-  assert.equal(enrol(b.minDays,'rw-min-'+b.weeks).status,'PROPOSED');assert.equal(enrol(b.maxDays,'rw-max-'+b.weeks).status,'PROPOSED');
-  assert.equal(enrol(b.minDays-1,'rw-below-'+b.weeks).status,'INVALID_INPUT');assert.equal(enrol(b.maxDays+1,'rw-above-'+b.weeks).status,'INVALID_INPUT');
+test('CCP-ONB-2 raceWindow: read from the frozen intake reader; for every kind its answer is what the real enrolment does (D04)',()=>{
+ // Every kind against the real boundary (the program's own authority, not the probe's defaults): a limited window's edges enrol and the
+ // days just outside are refused; an unlimited kind enrols on any probed day (a plan is made: the marathon's preparatory plan); an
+ // unsupported kind never enrols an event plan.
+ let n=0;const enrol=(kind,weeks,gap)=>{const id='rw-'+(++n),t=athlete({newId,id,weeks}),i=athleteA({weeks,id});i.weeks=weeks;
+  i.athlete.goals.run={kind:'RACE',event:{kind,date:new Date(Date.parse('2026-11-16T00:00:00Z')+gap*864e5).toISOString().slice(0,10)}};
+  return t.it.enroll({actor:t.actor,intake:i,consents:{COACHING:true}}).status;};
+ for(const kind of ['5K','10K','HALF_MARATHON']){
+  const w=raceWindow({kind,startDate:'2026-11-16'});
+  assert.equal(w.ok,true);assert.equal(w.supported,true);assert.equal(w.limited,true,kind);assert.deepEqual(w.planWeeks,[4,8,12,16]);
+  for(const b of w.byWeeks){
+   assert.equal(enrol(kind,b.weeks,b.minDays),'PROPOSED',kind+' min '+b.weeks);assert.equal(enrol(kind,b.weeks,b.maxDays),'PROPOSED',kind+' max '+b.weeks);
+   assert.equal(enrol(kind,b.weeks,b.minDays-1),'INVALID_INPUT',kind+' below '+b.weeks);assert.equal(enrol(kind,b.weeks,b.maxDays+1),'INVALID_INPUT',kind+' above '+b.weeks);
+  }
  }
- assert.equal(raceWindow({kind:'MARATHON',startDate:'2026-11-16'}).limited,false);
- assert.equal(raceWindow({kind:'ULTRA',startDate:'2026-11-16'}).supported,false);
+ const m=raceWindow({kind:'MARATHON',startDate:'2026-11-16'});assert.equal(m.supported,true);assert.equal(m.limited,false);
+ for(const b of m.byWeeks)for(const g of [b.minDays,b.maxDays])assert.equal(enrol('MARATHON',b.weeks,g),'PROPOSED','MARATHON '+b.weeks+'/'+g);
+ for(const kind of ['ULTRA','XYZ']){const w=raceWindow({kind,startDate:'2026-11-16'});assert.equal(w.supported,false,kind);assert.notEqual(enrol(kind,16,60),'PROPOSED',kind);}
  assert.equal(raceWindow({kind:'10K',startDate:'nope'}).ok,false);
 });

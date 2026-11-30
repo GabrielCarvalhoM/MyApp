@@ -150,8 +150,9 @@ function timeInZonesOf(readings,series,{durationSeconds=null,enabled=false}={}){
 /**
  * CCP-ONB-2 (#125, D04): the race dates the engine accepts for an event, READ FROM the frozen intake reader (`r6-intake.mjs canonicalizeIntake`),
  * so no Swift code repeats its rules (7 days, 16 weeks). Nothing is restated: the reader is asked, for this event kind and start date, which
- * plan lengths it accepts and, for each, which day gaps to the race it does not refuse with `event.withinHorizonAndNotImmediate`. A kind the
- * engine sets no such limit for (a 5K is context only; a marathon outside the window becomes the preparatory plan) answers `limited:false`.
+ * plan lengths it accepts and, for each, which day gaps to the race it does not refuse with `event.withinHorizonAndNotImmediate`. 5K, 10K and
+ * half marathon are limited today; a kind the engine sets no such limit for (a marathon outside the window becomes the preparatory plan)
+ * answers `limited:false`.
  * Probe bounds: plan lengths 1..PROBE_MAX_WEEKS, gaps 0..(weeks + 2) * 7 days. An unknown kind answers `supported:false`.
  */
 const PROBE_MAX_WEEKS=60;

@@ -265,7 +265,8 @@ extension CoachingHost: CoachingWriting {
                 let a = self.perform("eraseHealthFacts", [("eventIds", ids)], versioned: true, clockRule: .exempt); return Write(answer: a, outcome: self.outcome(a))
             }
             var before = false        // #49 P2-1: read under the lock, from the file as it is now
-            guard self.signals.update({ before = $0.screenRequiredAfterErasure; $0.screenRequiredAfterErasure = true }) else { return self.notDurable() }
+            guard self.signals.update({ before = $0.screenRequiredAfterErasure; $0.screenRequiredAfterErasure = true; if self.drafts.exists { $0.draftsErasurePending = true } }) else { return self.notDurable() }
+            self.drafts.settlePendingErasure()      // CCP-ONB-2: every report draft goes with the health facts (marked first, removed, then released)
             let a = self.perform("eraseHealthFacts", [("eventIds", ids)], versioned: true, clockRule: .exempt)
             if !a.ok && !before { self.signals.update { $0.screenRequiredAfterErasure = false } }
             return Write(answer: a, outcome: self.outcome(a))
