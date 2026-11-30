@@ -1,17 +1,10 @@
-# Gates on c084c308 (code HEAD of #102 after the QRE #131 re-check items; the next commit adds only this evidence)
+# Gates on e82ddcee (code HEAD of #102: "não feita" only without minutes, FD-3 interim; the next commit adds only this evidence)
 guard: 770 caminhos alterados · 770 OK · 0 exigem aprovação · 0 proibidos · exit 0
 swift-size: 147 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline · exit 0
-copy: gen_strings.py → 693 keys x 3 languages; 184 key-locales pending translation (Copy/PENDING_TRANSLATION.txt); regeneration leaves
-the three Localizable.strings unchanged; keys lost against front C 437efd06 (629) and the previous #102 head 4d05cb6d (693): none.
-
-RepMileUI unit tests (unit-tests.txt): Executed 252 tests, with 0 failures (0 unexpected)
-  new in this round: PlanWeekSummaryTests.testAHoldAlwaysHasAWayBack, testAPastSessionWithoutARecordNeverLooksUpcoming,
-  testShortDatePerLocale (pt "Qui, 12 nov", es "Jue, 12 nov", en "Thu, Nov 12"); the B2 SKIPPED test now with a weekPlan.
-
-sim.sh all --sim RepMile-C-3 (pinned by name; app and runner uninstalled first; at most two UI suites on the Mac):
-exit 0 · sim: tests Passed · 96/96 passed · 0 failed · 0 skipped · evidence sim-manifest-all.json (ios/.build/sim-runs/20261130T155458Z)
-
-Captures (captures/, captures.sh at c084c308; all 3 capture tests re-run in every configuration, a superset of the states touched):
-15 screens × 8 configurations = 120 real simulator screenshots (PT-BR, EN, ES light and dark; PT-BR dark AccessibilityL and XXXL),
-every run 3/3 passed, 603 × 1311, checksums in captures/SHA256SUMS. EN/ES show PT-BR where the copy is PENDING_TRANSLATION.
-No fidelity judgement here.
+copy: unchanged since c084c308 (693 keys, none lost; 184 key-locales pending translation).
+RepMileUI unit tests (unit-tests.txt): Executed 253 tests, with 0 failures (0 unexpected); new: PlanWeekSummaryTests.testAStopWithMinutesIsNeverNotDone.
+sim.sh all --sim RepMile-C-3 (app and runner uninstalled first): exit 0 · 96/96 passed · 0 failed · 0 skipped · sim-manifest-all.json
+  (ios/.build/sim-runs/20261130T171250Z).
+Captures: PT-BR light and dark retaken at e82ddcee on a clean tree (the configurations with the not-done states 592:109 and 645:807;
+no engine capture holds a stop with minutes, so that state has no screenshot); the other six configurations are from c084c308, whose
+screens this change does not alter. 120 screenshots, captures/SHA256SUMS updated. No fidelity judgement here.
