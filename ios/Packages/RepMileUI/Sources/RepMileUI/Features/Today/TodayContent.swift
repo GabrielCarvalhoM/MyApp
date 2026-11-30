@@ -37,6 +37,8 @@ struct TodayContent: Equatable {
         let id: Int
         let name: String?
         let timing: Int  // -1 past, 0 current, 1 ahead
+        /// The engine's `RACE_WEEK` phase: the track draws it as the flag (#122).
+        var raceWeek = false
     }
 
     let header: String
@@ -162,7 +164,8 @@ struct TodayContent: Equatable {
         return TodayContent(header: header, paused: paused, signalAt: holdLayout ? plan.hold?.since.flatMap { Fmt.instant($0) } : nil, heroLead: lead, heroRest: rest, body: body, weekLabel: weekLabel, days: days, summary: summary, next: next,
                             startability: next.map { startability($0.session) }, race: race(plan: plan, presentation: presentation, today: today),
                             phaseName: phaseName(plan: plan, weekPlan: weekPlan), phaseWeek: L.f("today.race.week", weekNo, weeksTotal),
-                            phases: (weekPlan?.weeks ?? []).map { Phase(id: $0.index, name: L.code("phase", $0.phase), timing: $0.index < plan.weekIndex ? -1 : $0.index == plan.weekIndex ? 0 : 1) })
+                            phases: (weekPlan?.weeks ?? []).map { Phase(id: $0.index, name: L.code("phase", $0.phase), timing: $0.index < plan.weekIndex ? -1 : $0.index == plan.weekIndex ? 0 : 1,
+                                                                           raceWeek: $0.phase?.raw == "RACE_WEEK") })
     }
 
     static func title(_ s: PlannedSession) -> String {

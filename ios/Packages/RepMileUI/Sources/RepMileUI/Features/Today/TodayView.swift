@@ -10,10 +10,11 @@ struct TodayView: View {
     var startSession: (PlannedSession) -> Void
     var openChanges: () -> Void
     var openReadiness: () -> Void
-    /// Opens scrolled to the week strip (the Debug `-route today/week` of #98, for captures below the fold). False in every other launch.
-    var scrollToWeek = false
-    /// Called once the scroll is done, so the owner clears `scrollToWeek` (a later return to Hoje opens at the top, QRE P3).
-    var scrolledToWeek: () -> Void = {}
+    /// Opens scrolled to the week strip or the race card (the Debug `-route today/week` of #98 and `today/race` of #122, for captures below
+    /// the fold). Nil in every other launch.
+    var scrollTo: TodayAnchor?
+    /// Called once the scroll is done, so the owner clears `scrollTo` (a later return to Hoje opens at the top, QRE P3).
+    var scrolled: () -> Void = {}
 
     var body: some View {
         if let plan = model.plan {
@@ -28,13 +29,13 @@ struct TodayView: View {
                     banner(plan)
                     WeekPanels(days: content.days, label: content.weekLabel) { openSession($0.session) }
                         .padding(.top, 22)
-                        .id(Self.weekAnchor)
+                        .id(TodayAnchor.week)
                     if let s = content.summary {
                         Text(s).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.top, 6).padding(.horizontal, RM.Space.gutter)
                     }
                     actions(content)
-                    if let race = content.race { raceCard(race, content: content).padding(.top, 28).padding(.horizontal, RM.Space.gutter) }
+                    if let race = content.race { raceCard(race, content: content).padding(.top, 28).padding(.horizontal, RM.Space.gutter).id(TodayAnchor.race) }
                     VStack(spacing: 16) {
                         RMDivider()
                         Button(action: openChanges) { ChevronRow(title: L.t("today.changed.title"), detail: L.t("today.changed.detail")) }
@@ -46,16 +47,14 @@ struct TodayView: View {
             .scrollIndicators(.hidden)
             .background(alignment: .top) { RMGlow(color: Self.glowColor(content)) }
             .accessibilityIdentifier("screen-today")
-            .task(id: scrollToWeek) {
-                guard scrollToWeek else { return }
-                proxy.scrollTo(Self.weekAnchor, anchor: .top)
-                scrolledToWeek()
+            .task(id: scrollTo) {
+                guard let scrollTo else { return }
+                proxy.scrollTo(scrollTo, anchor: .top)
+                scrolled()
             }
             }
         }
     }
-
-    private static let weekAnchor = "today-week-strip"
 
     /// The light of the next session's sport; neutral when nothing may start (a hold or a host gate, #99) or nothing is planned today.
     static func glowColor(_ c: TodayContent) -> Color {
@@ -221,37 +220,7 @@ struct RangeBar: View {
     }
 }
 
-/// "Fases até a prova · o branco é a semana de agora": one dot per week of `weekPlan`, phase names under their first week.
-struct PhaseTrack: View {
-    let phases: [TodayContent.Phase]
-    var body: some View {
-        let groups = phases.reduce(into: [(name: String?, first: Int, count: Int)]()) { acc, p in
-            if let last = acc.last, last.name == p.name { acc[acc.count - 1].count += 1 } else { acc.append((p.name, p.id, 1)) }
-        }
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 0) {
-                ForEach(phases) { p in
-                    ZStack {
-                        if p.id != phases.first?.id { Rectangle().fill(p.timing <= 0 ? RM.Palette.textoSecundario : RM.Palette.fundoTrilho).frame(height: 1.5).offset(x: -8) }
-                        Circle().fill(p.timing < 0 ? RM.Palette.textoSecundario : p.timing == 0 ? RM.Palette.agora : RM.Palette.fundoApp)
-                            .overlay(Circle().strokeBorder(p.timing > 0 ? RM.Palette.fundoTrilho : .clear, lineWidth: 1.5))
-                            .frame(width: p.timing == 0 ? 12 : 7, height: p.timing == 0 ? 12 : 7)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                RMIconView(.prova, size: 16).foregroundStyle(RM.Palette.marco)
-            }
-            GeometryReader { g in
-                let unit = (g.size.width - 16) / CGFloat(max(phases.count, 1))
-                ForEach(groups, id: \.first) { grp in
-                    if let n = grp.name {
-                        Text(n).rmText(.tab, phases.first { $0.id == grp.first }?.timing == 0 || (phases.first { $0.id == grp.first }?.timing ?? 1) < 0 ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
-                            .fixedSize().offset(x: CGFloat(grp.first - (phases.first?.id ?? 0)) * unit + 2)
-                    }
-                }
-            }
-            .frame(height: 12)
-        }
-        .accessibilityHidden(true)
-    }
+/// Where Hoje can open scrolled to (the Debug routes `today/week` and `today/race`).
+enum TodayAnchor: Hashable {
+    case week, race
 }
