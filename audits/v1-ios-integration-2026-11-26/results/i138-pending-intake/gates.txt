@@ -1,0 +1,19 @@
+== HEAD 21df36d0
+== CoachingCore diff vs 6bc43620 (must be empty)
+== build.sh --twice
+build.sh: bundle 098fe812a3d3e6e452359c931e4bf7f2119379e662cc9b4c564bdd5ee49615f5; manifest checked; fixtures reproduced
+== swift-size
+swift-size: 216 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
+== guard
+guard: branch=claude/v1-ios-integration-i138-pending-intake papel=Integração base=v1-abc-ready-2026-11-26 head=HEAD
+guard: 727 caminhos alterados · 692 OK · 35 exigem aprovação · 0 proibidos
+guard: só entra com a decisão registrada (contrato §11 / emenda) e o rótulo `governance:approved` aplicado depois do último commit do PR.
+== tests
+	 Executed 82 tests, with 1 test skipped and 0 failures (0 unexpected) in 152.752 (152.765) seconds
+  BUILD_OK       CoachingHost (tests compiled, run on the native gate)
+  PASS           CoachingPresentation · Executed 43 tests, with 0 failures (0 unexpected) in 11.415 (11.421) seconds
+  BUILD_OK       HealthKitIngest (tests compiled, run on the native gate)
+  PASS           IntegrationContracts · Executed 10 tests, with 0 failures (0 unexpected) in 0.275 (0.277) seconds
+  IOS_BUILD_OK   RepMileUI (iOS-only, tests compiled; tests run in sim.sh test)
+  BUILD_OK       RunRecorder (tests compiled, run on the native gate)
+== mutation: with update() instead of updateOrDiscard() the new test fails at ReviewFixTests.swift:118,121,123
