@@ -19,7 +19,8 @@ struct OBWheelColumn: View {
             ScrollView(.vertical) {
                 LazyVStack(spacing: 0) {
                     ForEach(0...values.count, id: \.self) { i in
-                        Text(i == 0 ? "—" : label(values[i - 1])).rmText(.numeroM).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                        // Audit #163 P21 (`835:2245`): "—" is the unanswered row (D17); once a value is chosen the row above it is blank, as drawn.
+                        Text(i == 0 ? (selection == nil ? "—" : " ") : label(values[i - 1])).rmText(.numeroM).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity, minHeight: rowHeight)
                             .scrollTransition(.interactive) { c, p in c.opacity(p.isIdentity ? 1 : 0.4 - 0.25 * abs(p.value)).scaleEffect(p.isIdentity ? 1 : 0.86) }
                             .id(i)

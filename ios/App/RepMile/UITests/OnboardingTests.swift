@@ -67,6 +67,8 @@ final class OnboardingUITests: XCTestCase {
         attach(app, "10 · 33 Assinar · build de teste (1491:8865)")
         app.buttons["ob-test-continue"].tap()
         XCTAssertTrue(app.buttons["ob-go-today"].waitForExistence(timeout: 10), "34 Primeira semana")
+        XCTAssertFalse(app.buttons["ob-change-days"].exists, "audit #163 I9: no inert link")
+        attach(app, "163 34 837-1239 primeira semana sem link inerte")
         app.buttons["ob-go-today"].tap()
         XCTAssertTrue(app.buttons["tab-today"].waitForExistence(timeout: 15))
         attach(app, "Hoje — depois do cadastro")
@@ -149,6 +151,19 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ob-outside-ok"].isEnabled)
         app.buttons["ob-outside-ok"].tap()
         XCTAssertTrue(app.buttons["ob-resume-continue"].waitForExistence(timeout: 10), "Retomar, no dead end")
+    }
+
+    /// Audit #163 P21: 04 (`835:2245`) shows no "—" row once a date is chosen; 10 (`836:390`) draws the dot over the long-run day.
+    @MainActor
+    func testTheDateWheelAndTheLongRunDayAsDrawn() {
+        var app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "raceDate", "-onboardingPhase", "form"])
+        XCTAssertTrue(app.staticTexts["Quando é a prova?"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["—"].exists, "a chosen date has no unanswered row on screen")
+        attach(app, "163 04 835-2245 data da prova sem linhas vazias")
+        app.terminate()
+        app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "longRun", "-onboardingPhase", "form"])
+        XCTAssertTrue(app.staticTexts["Qual é o dia da corrida mais longa?"].waitForExistence(timeout: 10))
+        attach(app, "163 10 836-390 dia do longao com o ponto")
     }
 
     /// #158: only the contract's own hold keeps the send (the combined gestação/parto item, D02); Rafa (no race, D03 lifted by CCP-ONB-1)

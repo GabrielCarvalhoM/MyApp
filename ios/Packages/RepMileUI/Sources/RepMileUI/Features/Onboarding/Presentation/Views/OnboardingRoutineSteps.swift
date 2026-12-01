@@ -8,7 +8,9 @@ extension OnboardingFormView {
         case .week: week
         case .longRun:
             OBQuestion(stage: 2, title: L.t("ob.longRun.title"))
-            OBWeekGrid(runs: true, lifts: false, runDays: vm.draft.runDays, strengthDays: [], toggle: { _, _ in }).allowsHitTesting(false)
+            // `836:390` (audit #163 P21): the run days, the dot over the long-run day chosen, the strength slots left empty.
+            OBWeekGrid(runs: true, lifts: vm.draft.lifts, runDays: vm.draft.runDays, strengthDays: [], longRun: vm.draft.longRunDay, toggle: { _, _ in })
+                .allowsHitTesting(false)
                 .padding(.top, 20)
             OBPills(items: vm.draft.runDays.sorted().map { ("\($0)", OBDays.short($0)) },
                     selected: Set([vm.draft.longRunDay.map(String.init)].compactMap { $0 })) { vm.draft.longRunDay = Int($0) }
