@@ -47,6 +47,10 @@ final class PlanCapturesUITests: XCTestCase {
         let e = el(app, id)
         XCTAssertTrue(e.waitForExistence(timeout: timeout), id)
         scrollToReach(app, e)
+        // At XXXL a hittable element can still end under the visible tab bar, and a tap on its centre then lands on the bar: scroll it clear.
+        let bar = app.buttons["tab-today"]
+        var tries = 0
+        while bar.isHittable && e.exists && e.frame.maxY > bar.frame.minY && tries < 3 { app.swipeUp(); tries += 1 }
         return e
     }
 
