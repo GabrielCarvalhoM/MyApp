@@ -46,8 +46,13 @@ jobs:
           if [ "$EVENT" != pull_request ]; then echo "no PR: no CI status"; exit 0; fi
           # A fork PR's token is read-only: it can post nothing, so its PR never gets `CI` (fails closed).
           if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then echo "::notice::fork PR: no CI status"; exit 0; fi
-          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
-            -f state=pending -f context=CI -f description="Gates running" -f target_url="$TARGET_URL" >/dev/null
+          # Retried: if this POST never lands, no later job runs or posts, and an earlier `CI` value would stay (QRE P3, documented).
+          for i in 1 2 3 4 5; do
+            gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+              -f state=pending -f context=CI -f description="Gates running" -f target_url="$TARGET_URL" >/dev/null && exit 0
+            sleep $((i * 10))
+          done
+          echo "::error::could not set CI to pending"; exit 1
 
   repo:
     name: Repository integrity and ownership

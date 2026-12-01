@@ -30,8 +30,9 @@ um PR de fork executaria código no Mac mini, que tem o iPhone, o Keychain e dad
   momento (o status vai para esse SHA); um commit novo exige reaplicar o rótulo depois dele. Aprovar = aplicar o rótulo **por último**,
   após a decisão (contrato §11 ou emenda).
 - **Revogação:** toda execução que roda os gates começa pondo `CI` em `pending` no head (job `CI pending`, só `statuses: write`, sem
-  checkout); assim uma execução que revoga e é cancelada, não termina ou não consegue publicar deixa o PR bloqueado, nunca num sucesso
-  antigo. Rodam os gates (e revogam, por rodar sem o rótulo): push de commit, abrir/reabrir, sair de rascunho, remover o rótulo e
+  checkout, com 5 tentativas); assim uma execução que revoga e é cancelada, não termina ou não consegue publicar o resultado deixa o PR
+  bloqueado. Resíduo: se nem o `pending` conseguir ser publicado (API do GitHub fora nas 5 tentativas), o job falha e nada é publicado,
+  então o valor anterior de `CI` permanece; confira o job `CI pending` antes de um merge depois de remover o rótulo. Rodam os gates (e revogam, por rodar sem o rótulo): push de commit, abrir/reabrir, sair de rascunho, remover o rótulo e
   trocar a base do PR (`edited` com mudança de base). Não rodam nada nem cancelam a execução em curso: eventos de **outros** rótulos e
   edição de título/corpo. Exceção exata: re-executar a execução original do rótulo, no mesmo SHA e com o rótulo ainda no PR, volta a
   publicar sucesso (conteúdo idêntico ao aprovado); sem o rótulo ou com o head mudado, a re-execução publica falha (conferência pela
