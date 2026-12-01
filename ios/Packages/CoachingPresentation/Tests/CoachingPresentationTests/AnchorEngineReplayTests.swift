@@ -51,6 +51,8 @@ final class AnchorEngineReplayTests: XCTestCase {
         // After: a finished, tolerated 50-min race is read as a recent run of 50 min (V1CP E2), and disclosed.
         XCTAssertEqual(try recentRun("A1-anchor-complete")?["longestFromRace"], .number(50))
         XCTAssertTrue(try raceDisclosed("A1-anchor-complete"))
+        // QRE #184 P3: the race read changes no week-1 dose for this athlete (the dose rule is SSCTR I179 B, a Core CCP).
+        XCTAssertEqual(try read("A0-before-anchor-incomplete")["firstWeekRun"], try read("A1-anchor-complete")["firstWeekRun"])
         // Not tolerated: `completed` omitted, nothing read as exposure.
         XCTAssertEqual(try recentRun("A2-not-tolerated")?["longestFromRace"], nil)
         XCTAssertFalse(try raceDisclosed("A2-not-tolerated"))
