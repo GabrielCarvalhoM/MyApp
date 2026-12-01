@@ -31,6 +31,8 @@ final class LiveComposition {
     let recordings: RecordingStore
     let recorder: RunRecorder
     let model: AppModel
+    /// C's onboarding folder (`LiveStores.onboarding()`); nil: its standard place.
+    let onboardingDirectory: URL?
     private let reader: HealthKitReader
     private let sink: DeviceActivitySinkProxy
     private let identity: AthleteIdentityStore
@@ -54,9 +56,9 @@ final class LiveComposition {
     static func launch(_ mode: LaunchMode) { opener.launch(mode) }
 
     private init(athleteId: String, host: CoachingHost, ingestor: HealthKitIngestor, reader: HealthKitReader, recordings: RecordingStore,
-                 recorder: RunRecorder, sink: DeviceActivitySinkProxy, identity: AthleteIdentityStore) {
+                 recorder: RunRecorder, sink: DeviceActivitySinkProxy, identity: AthleteIdentityStore, onboardingDirectory: URL?) {
         self.athleteId = athleteId; self.host = host; self.ingestor = ingestor; self.reader = reader; self.recordings = recordings
-        self.recorder = recorder; self.sink = sink; self.identity = identity
+        self.recorder = recorder; self.sink = sink; self.identity = identity; self.onboardingDirectory = onboardingDirectory
         // No account layer yet (#28): the profile shows no name rather than an invented one.
         model = AppModel(reader: host, writer: host, health: ingestor, athleteName: "")
     }
@@ -81,7 +83,7 @@ final class LiveComposition {
         precondition(hostsOpened == 1, "one CoachingHost per athlete per process")
         guard sink.bind(host) else { preconditionFailure("one CoachingHost per process") }
         let c = LiveComposition(athleteId: athleteId, host: host, ingestor: ingestor, reader: reader, recordings: recordings, recorder: recorder,
-                                sink: sink, identity: identity)
+                                sink: sink, identity: identity, onboardingDirectory: stores.onboarding())
         #if DEBUG
         if stores != .standard {
             c.reconciliationProbe = LiveStores.reconciliationProbe(outcome: host.reconciliation.rawValue, before: keychainBefore,

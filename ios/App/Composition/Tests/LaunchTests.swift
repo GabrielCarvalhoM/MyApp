@@ -182,6 +182,7 @@ final class LiveStoresTests: XCTestCase {
         XCTAssertEqual(host.athleteId, "rm1-0123")
         XCTAssertEqual(host.root, CoachingHost.defaultRoot())
         XCTAssertEqual(host.keychainService, CoachingHost.keychainService)
+        XCTAssertNil(stores.onboarding(), "C's onboarding store keeps its standard place (RepMileShell.Live: nil)")
     }
 
     #if DEBUG
@@ -219,6 +220,23 @@ final class LiveStoresTests: XCTestCase {
         XCTAssertEqual(host.keychainService, "fit.vilumo.repmile.lab.coachinghost.uitest-isolated")
         XCTAssertNotEqual(host.keychainService, CoachingHost.keychainService)
         XCTAssertNil(LiveStores.standard.isolatedKeychainItems(), "a standard launch never lists a Keychain service")
+    }
+
+    /// Sync C4 QRE P2: the live UI tests never touch C's standard onboarding store (#101). An isolated launch hands the shell a folder inside
+    /// the token's folder whose last path component is neither the standard `Onboarding` nor another token's: the store keys its app-wide
+    /// erasure-pending marker by that component, so an erasure in a test can never mark, settle or remove the athlete's own folder.
+    /// `LiveComposition.make` passes `stores.onboarding()` and `LiveRoot` hands it to `RepMileShell.Live.onboardingDirectory`.
+    func testTheOnboardingStoreOfAnIsolatedLaunchIsItsOwnNeverTheStandardOne() throws {
+        let stores = LiveStores.of(["-isolatedLiveStores", "run-3"], temporary: tmp)
+        let root = tmp.appendingPathComponent("uitest-live-run-3", isDirectory: true)
+        let folder = try XCTUnwrap(stores.onboarding())
+        XCTAssertEqual(folder, root.appendingPathComponent("Onboarding-uitest-live-run-3", isDirectory: true))
+        let standard = try XCTUnwrap(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first)
+            .appendingPathComponent("RepMile/Onboarding", isDirectory: true)
+        XCTAssertNotEqual(folder.lastPathComponent, standard.lastPathComponent, "its own erasure-pending key")
+        XCTAssertFalse(folder.standardizedFileURL.path.hasPrefix(standard.deletingLastPathComponent().standardizedFileURL.path))
+        let other = try XCTUnwrap(LiveStores.of(["-isolatedLiveStores", "run-4"], temporary: tmp).onboarding())
+        XCTAssertNotEqual(other.lastPathComponent, folder.lastPathComponent, "nor another token's")
     }
 
     /// #83 review P2-1: what the reinstall UI test reads. Only items still there with the same bytes are leftovers that remain.
