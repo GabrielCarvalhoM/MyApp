@@ -51,7 +51,6 @@ struct SessionRunDetail: View {
             items.append(.init(value: "≈ " + Fmt.distance(km: lo).replacingOccurrences(of: Fmt.usesMiles ? " mi" : " km", with: "") + "–" + Fmt.distance(km: hi), label: L.t("session.distance")))
         }
         if let main, main.kind.raw == "STEADY", let s = main.target.seconds { items.append(.init(value: L.f("common.minutes", Fmt.minutes(s / 60)), label: L.t("session.continuous"))) }
-        if let t = L.code("turn.short", session.turn) { items.append(.init(value: t, label: L.t("session.turn"))) }
         return items
     }
 

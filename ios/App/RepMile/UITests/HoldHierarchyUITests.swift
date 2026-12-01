@@ -67,6 +67,7 @@ final class HoldHierarchyUITests: XCTestCase {
         XCTAssertTrue(el(app, "guidance-urgent").exists)
         XCTAssertTrue(el(app, "today-headline").exists)
         XCTAssertTrue(app.buttons["hold-declare"].exists)
+        reach(app, app.buttons["hold-declare"])   // #163 I14: "Como voltar" sits above it
         app.buttons["hold-declare"].tap()
         XCTAssertTrue(el(app, "flow-readiness").waitForExistence(timeout: 5), "the declaration opens the readiness flow")
     }
