@@ -72,7 +72,7 @@ struct LoadErrorView: View {
     /// `577:2095` "Semana em painéis": the week's panels with nothing in them, the focused one saying there is no data now.
     private func panels(_ c: LoadErrorContent) -> some View {
         GeometryReader { geo in
-            let mid = geo.size.width / 2, focus: CGFloat = min(190, geo.size.width - 120)
+            let mid = geo.size.width / 2, focus: CGFloat = max(40, min(190, geo.size.width - 120))   // never negative (first layout pass)
             ZStack(alignment: .topLeading) {
                 ForEach([-3, -2, -1, 1, 2, 3], id: \.self) { i in
                     let x = i < 0 ? mid - focus / 2 - 4 - CGFloat(-i) * 44 : mid + focus / 2 + 4 + CGFloat(i - 1) * 44

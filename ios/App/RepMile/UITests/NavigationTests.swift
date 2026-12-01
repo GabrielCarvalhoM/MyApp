@@ -90,16 +90,16 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-today"].exists)
         XCTAssertTrue(app.buttons["state-retry"].exists)
         attach(app, "577:2074 — erro ao carregar com a tab bar")
-        app.buttons["tab-add"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["add-run-blocked"].waitForExistence(timeout: 5), "no unplanned run without a plan read")
-        attach(app, "577:2074 — + sem corrida avulsa")
-        app.swipeDown(velocity: .fast)
         let saved = app.buttons["state-saved-plan"]
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
-        while !saved.isHittable { app.swipeUp() }
+        var tries = 0
+        while !saved.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
         saved.tap()
         XCTAssertTrue(app.descendants(matching: .any)["screen-plan"].waitForExistence(timeout: 5))
         attach(app, "577:2074 → Plano salvo")
+        app.buttons["tab-add"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["add-run-blocked"].waitForExistence(timeout: 5), "no unplanned run without a plan read")
+        attach(app, "577:2074 — + sem corrida avulsa")
     }
 
     /// Handoff C §8.8 / §9.4: large text keeps the decision and the main action reachable (no crash, start still present).

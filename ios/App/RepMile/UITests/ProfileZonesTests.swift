@@ -104,7 +104,8 @@ final class ProfileZonesTests: XCTestCase {
         app.buttons["open-profile"].tap()
         let row = app.buttons["profile-data-privacy"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        while !row.isHittable { app.swipeUp() }
+        var tries = 0
+        while !row.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
         row.tap()
         XCTAssertTrue(el(app, "screen-data-privacy").waitForExistence(timeout: 5))
         return app
@@ -119,7 +120,8 @@ final class ProfileZonesTests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Dar consentimento"].exists, "no grant button on screen before the menu opens")
         XCTAssertFalse(app.buttons["Retirar consentimento"].exists, "no revoke button on screen before the menu opens")
-        while !menu.isHittable { app.swipeUp() }
+        var tries = 0
+        while !menu.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
         menu.tap()
         let revoke = app.buttons["Retirar consentimento"].firstMatch
         XCTAssertTrue(revoke.waitForExistence(timeout: 5))
@@ -137,7 +139,8 @@ final class ProfileZonesTests: XCTestCase {
     func testEraseAccountReachesTheErasedState() {
         let app = openDataPrivacy("today")
         let erase = app.buttons["profile-erase-account"]
-        while !erase.isHittable { app.swipeUp() }
+        var tries = 0
+        while !erase.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
         erase.tap()
         app.buttons["profile-erase-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "state-gone").waitForExistence(timeout: 5))
