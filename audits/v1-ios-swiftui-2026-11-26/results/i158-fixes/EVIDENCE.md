@@ -15,7 +15,9 @@ ALL PASS): on the day of onboarding, before week 1 starts, every condition answe
 failed validation"), nothing recorded, and the record keeps it as an open question (plan view `NEEDS_INPUT`, `question.missingInputs: []`).
 From the first day of week 1 the same declarations answer KEEP / CLINICAL_HUMAN_REQUIRED.
 
-- `NotFeeling100ViewModel.outcome`: `HOLD` maps to `.held` (after the clinical route and ASK; unknown statuses still fail closed).
+- `NotFeeling100ViewModel.outcome`: `HOLD` maps to `.held` when the engine's view is NEEDS_INPUT (after the clinical route and ASK). QRE #165
+  P2: a HOLD without a view keeps the clinical hold the app already holds (`.blocked` at its level, never lowered), and without one fails
+  closed (`.failed("HOLD")`); unknown statuses still fail closed.
 - `NotFeeling100Flow`: `.held` shows the plan state the engine returned with the copy the app already uses for it (Hoje and "Não posso neste
   dia": `state.needsInput.title` / `state.needsInput.body`, "Falta uma resposta sua"). No new copy. Identifier `nf-held`.
 - Fixture mode mirrors the engine: `FixtureCoachingWriter(scenario:store:)` answers a "Não estou 100%" with the HOLD captures when the
@@ -34,6 +36,8 @@ gaps 7–112 days, every accepted length): the engine accepts only 4/8/12/16 wee
 week `floor(gap / 7) + 1` (its RACE_WEEK phase) and plans POST_EVENT / NEXT_BLOCK weeks after it. Start 7 Dec, race 5 Jan (29 days): 8 weeks,
 race in week 5.
 
+- Note (QRE #165 P3): the 04/08 count is date arithmetic (`gap / 7 + 1`) that the replay shows equal to the engine's RACE_WEEK for every
+  case run; it is not re-checked against the engine in CI. 31/33 read the engine's own RACE_WEEK.
 - 04 (`835:2245`) and 08 (`835:2475`): "N semanas até lá" / "N semanas até os seus 10 km" and the timeline read `OnboardingViewModel.weeksToRace`
   (`OnboardingDraft.raceWeek`: the week holding the race, from the dates) — 5, not 8. The request still carries `planWeeks` (8): the shortest
   horizon the engine accepts.

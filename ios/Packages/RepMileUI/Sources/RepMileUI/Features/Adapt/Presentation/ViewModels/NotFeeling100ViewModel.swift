@@ -143,7 +143,9 @@ final class NotFeeling100ViewModel {
         case "ASK": return .needsAnswers
         case "KEEP": return .kept
         case "MODIFY": return .modified
-        case "HOLD": return .held
+        // QRE #165 P2: an answer without a view tells no plan state; the hold the app holds stands (never lowered to `held`), and
+        // without one only the engine's NEEDS_INPUT view is `held`; anything else fails closed.
+        case "HOLD": return floor.map { .blocked($0) } ?? (a.view?.state == .needsInput ? .held : .failed("HOLD"))
         default: return .failed(a.status?.raw ?? "UNRECOGNIZED")
         }
     }

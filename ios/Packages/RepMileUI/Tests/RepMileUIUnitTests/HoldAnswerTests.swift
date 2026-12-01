@@ -9,14 +9,15 @@ import XCTest
 final class HoldAnswerTests: XCTestCase {
     private func capture(_ name: String) throws -> BoundaryAnswer { try Repo.store.decode(BoundaryAnswer.self, name) }
 
-    func testTheEnginesHoldIsHeldNeverFailed() throws {
+    func testTheEnginesHoldWithItsViewIsHeldNeverFailed() throws {
         let a = try capture("nf-hold-before-week1")
         XCTAssertTrue(a.ok)
         XCTAssertEqual(a.status?.raw, "HOLD")
         XCTAssertEqual(a.view?.state, .needsInput, "the record keeps the hold as an open question")
         XCTAssertEqual(a.recorded ?? [], [], "nothing recorded")
         XCTAssertEqual(NotFeeling100ViewModel.outcome(a), .held)
-        XCTAssertEqual(NotFeeling100ViewModel.outcome(try Safety.answer(#"{"ok":true,"status":"HOLD"}"#)), .held, "HOLD without a view")
+        XCTAssertEqual(NotFeeling100ViewModel.outcome(try Safety.answer(#"{"ok":true,"status":"HOLD"}"#)), .failed("HOLD"),
+                       "HOLD without a view and no hold held: no plan state to show, fails closed")
     }
 
     /// Before week 1 the engine gives a red flag no clinical route either (HOLD, no guidance, plan not BLOCKED): the app shows that answer
@@ -48,6 +49,17 @@ final class HoldAnswerTests: XCTestCase {
         XCTAssertEqual(vm.phase, .outcome(.held))
         await vm.send()
         XCTAssertEqual(try Safety.submits(w.journal).count, 1, "an answer is never sent again")
+    }
+
+    /// QRE #165 P2: a HOLD without a view while the app holds a clinical hold keeps that hold at its level (never `held`, never lower).
+    func testAHoldWithoutAViewKeepsTheStandingClinicalHold() throws {
+        let bare = try Safety.answer(#"{"ok":true,"status":"HOLD"}"#)
+        XCTAssertEqual(NotFeeling100ViewModel.outcome(bare, floor: .urgentCare), .blocked(.urgentCare))
+        XCTAssertEqual(NotFeeling100ViewModel.outcome(bare, floor: .professionalAssessment), .blocked(.professionalAssessment))
+        var noView = try Repo.store.object("nf-hold-before-week1"); noView["view"] = nil
+        let a = try JSONDecoder().decode(BoundaryAnswer.self, from: JSONSerialization.data(withJSONObject: noView))
+        XCTAssertEqual(NotFeeling100ViewModel.outcome(a, floor: .urgentCare), .blocked(.urgentCare), "the real HOLD capture, view dropped")
+        XCTAssertEqual(NotFeeling100ViewModel.outcome(a), .failed("HOLD"))
     }
 
     func testAnUnknownStatusStillFailsClosed() throws {

@@ -98,7 +98,8 @@ final class EligibilityRestUITests: XCTestCase {
     /// red flag, which the engine routes nowhere before week 1 (reported on #160).
     @MainActor
     func testBeforeWeek1TheEnginesHoldIsShownNotAnError() {
-        for (condition, yes) in [("MINOR_DISCOMFORT", nil), ("MILD_ILLNESS", "chestPainPressureOrTightness")] as [(String, String?)] {
+        // The condition of the captures (`nf-hold-before-week1*`, MINOR_DISCOMFORT), with and without the red flag.
+        for (condition, yes) in [("MINOR_DISCOMFORT", nil), ("MINOR_DISCOMFORT", "chestPainPressureOrTightness")] as [(String, String?)] {
             let app = launch("first-week")
             openNotFeeling(app, condition)
             XCTAssertTrue(app.buttons["sign-feverOrChills-no"].waitForExistence(timeout: 5))
