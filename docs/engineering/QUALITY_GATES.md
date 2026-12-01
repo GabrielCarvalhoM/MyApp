@@ -42,12 +42,21 @@ um PR de fork executaria código no Mac mini, que tem o iPhone, o Keychain e dad
   job (fechado). Fork não pode aplicar rótulo nem publicar status (token só leitura), e PR cuja origem não é este repositório conta
   como fork. PRs abertos antes desta mudança ainda carregam check runs `CI` antigos no head; um commit novo (merge da integração) os
   libera.
-- **Passos do fundador nos rulesets** (não feitos por agente):
-  1. Fixar a origem do check `CI` exigido no app GitHub Actions (`integration_id` 15368), para que um status `CI` postado com token
-     pessoal não satisfaça o ruleset.
-  2. Ruleset de push restringindo `.github/workflows/**` em todas as branches, com só o fundador como bypass (se o plano do GitHub
-     oferecer rulesets de push para este repositório); a partir daí mudança de workflow entra só por commit do fundador.
-  3. Exigir revisão de code owner na branch de integração (hoje não exigida por #29, §4).
+- **O que o GitHub impõe de fato (auditoria de 01/12; repositório público de conta pessoal, GitHub Free):** ruleset de branch com PR +
+  check `CI` exigido (hoje `CI@any`, origem não fixada), sem force-push/exclusão. **Não** existe ruleset de push por caminho de arquivo
+  neste plano (é recurso de repositórios privados/internos em planos pagos). Os agentes usam a identidade do fundador (token com `repo` e
+  `workflow`): **tecnicamente** podem aplicar o rótulo, publicar um workflow e postar status; hoje isso é barrado só pelas regras dos
+  agentes, não pelo GitHub.
+- **Passos do fundador** (não feitos por agente), nesta ordem:
+  1. **Antes do merge deste PR:** fixar a origem do check `CI` exigido no app GitHub Actions (`integration_id` 15368). Sem isso, um status
+     `CI` postado com token pessoal satisfaria o ruleset. Teste negativo depois de fixar: um `CI`=success postado com token pessoal não
+     libera o merge.
+  2. **Identidade própria dos agentes (#29, PR #133):** GitHub App **sem** permissão `workflows` nem `administration`. É a mitigação no
+     plano Free para o que o ruleset de push faria: o app não consegue criar nem alterar `.github/workflows/**`, então não consegue fabricar
+     um `CI` pelo Actions; e o rótulo aplicado pelo app deixa de valer como o do fundador.
+  3. Depois do 2: exigir revisão de code owner na integração (com identidade compartilhada é impossível: o autor do PR não aprova o próprio).
+- **Risco residual até o passo 2:** quem tem o token do fundador (inclusive os agentes) consegue contornar o rótulo e o `CI`. Não há
+  equivalência fingida: o controle hoje é comportamental.
 - Limite que o repositório não resolve sozinho: o arquivo do workflow vem do próprio PR (comportamento do GitHub). A defesa é a revisão exigida de code owner (`.github/CODEOWNERS`) no ruleset da branch de integração (§4).
 
 ## 2. Gate nativo — Mac mini (Xcode do Mac mini, simulador)
