@@ -13,6 +13,14 @@ extension LiveStores {
     static let isolatedKeychainService = CoachingHost.keychainService + ".uitest-isolated"
     #endif
 
+    /// C's onboarding store folder (#101, `RepMileShell.Live.onboardingDirectory`); nil: its standard place. Isolated: `Onboarding-<token
+    /// folder>` inside the token's folder. Its last path component is its own on purpose: the store keys its erasure-pending marker (app-wide
+    /// UserDefaults) by it, so an isolated launch never marks, settles or removes the standard `Onboarding` folder, nor another token's.
+    func onboarding() -> URL? {
+        isolatedFolder("Onboarding").map { $0.deletingLastPathComponent() }
+            .map { $0.appendingPathComponent("Onboarding-" + $0.lastPathComponent, isDirectory: true) }
+    }
+
     func recordings() -> RecordingStore { isolatedFolder("RunRecorder").map { RecordingStore(directory: $0) } ?? RecordingStore.standard() }
 
     func queue() throws -> FileQueueStore {

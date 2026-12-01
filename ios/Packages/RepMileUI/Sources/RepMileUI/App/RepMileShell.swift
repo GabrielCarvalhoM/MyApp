@@ -7,13 +7,18 @@ import SwiftUI
 /// CoachingHost and front B's adapter instead, and nothing below changes.
 public struct RepMileShell: View {
     /// What the production composition root (`ios/App/Composition`, #16) hands the shell besides the model: the athlete id the host was
-    /// opened with (the intake carries it) and the hook run once the account is known erased (the next launch is a new account, CCP-A-05).
+    /// opened with (the intake carries it), the onboarding's folder and the hook run once the account is known erased (the next launch is a
+    /// new account, CCP-A-05).
     public struct Live {
         public let athleteId: String
+        /// The onboarding store's folder; nil: its standard place (`FileOnboardingStore.standardDirectory`). Set only by an isolated Debug
+        /// launch (`-isolatedLiveStores`, #83), so a live UI test never reads, writes or erases the athlete's onboarding answers.
+        public let onboardingDirectory: URL?
         public let accountErased: @MainActor () -> Void
-        public init(athleteId: String, accountErased: @escaping @MainActor () -> Void) {
-            self.athleteId = athleteId; self.accountErased = accountErased
+        public init(athleteId: String, onboardingDirectory: URL? = nil, accountErased: @escaping @MainActor () -> Void) {
+            self.athleteId = athleteId; self.onboardingDirectory = onboardingDirectory; self.accountErased = accountErased
         }
+        var onboardingFolder: URL { onboardingDirectory ?? FileOnboardingStore.standardDirectory }
     }
 
     @State private var model: AppModel
@@ -79,7 +84,7 @@ public struct RepMileShell: View {
     /// The live composition: the recorder is the composition's (its `RecordingStore` is also front B's `AppRecordingIndex`).
     public init(model: AppModel, recorder: RunRecorder, live: Live) {
         RMFonts.register(); _model = State(initialValue: model); _recorder = State(initialValue: recorder); self.live = live
-        onboardingStore = FileOnboardingStore(directory: FileOnboardingStore.standardDirectory)
+        onboardingStore = FileOnboardingStore(directory: live.onboardingFolder)
     }
 
     public var body: some View {
