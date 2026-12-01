@@ -22,7 +22,9 @@ Portões em 8a411dc3:
   CoachingHost 72 com 1 pulado (MacKeychainIntegrationTests, opt-in CH_REAL_KEYCHAIN=1, conhecido); RepMileUI IOS_BUILD_OK.
 - CoachingCore npm ci && npm test: 1952/1952.
 - guard.mjs: base tag v1-abc-ready-2026-11-26 -> 43 APPROVAL, todos já presentes na integração a507102e (governança e CCP-ONB-1);
-  --base a507102e -> 1329 caminhos OK, 0 aprovação. swift-size: 0 acima do limite.
+  --base a507102e -> 1329 caminhos OK, 0 aprovação.
+- swift-size: CORREÇÃO (QRE #157) - a linha anterior "0 acima do limite" era falsa: foi rodada antes do commit 8a411dc3, e
+  LiveCompositionTests.swift tinha 379 linhas (limite 350). Corrigido em 8dab3149 (abaixo).
 
 Telas: live-onboarding/ (primeira conta de testRealOnboardingCreatesAPlanThenEraseMakesTheNextLaunchANewAccount, metade da resolução,
 atleta sintético). Integridade: SHA256SUMS.
@@ -37,3 +39,19 @@ Achados (para a frente C; não editados aqui):
    (04-data-da-prova.png, 31-plano-pronto.png).
 
 Merge não é Verified (AGENTS regra 12).
+
+QRE #157 (CHANGES_NEEDED em d20c169f) -> 8dab3149:
+- P2 tamanho: o driver do onboarding (tapNext, turnWheel, count, chooseRaceDate, enroll) foi para UITests/LiveOnboardingDriver.swift
+  (extensão de LiveCompositionTests, nomes e assinaturas iguais; pbxproj 157A0/157A1; 128 objetos, 0 duplicados/indefinidos; plutil OK).
+  LiveCompositionTests.swift 206 linhas, LiveOnboardingDriver.swift 179. swift-size em 8dab3149: 0 acima do limite fora do baseline.
+- P2 isolamento: o lançamento isolado (-isolatedLiveStores) passa ao shell a pasta do onboarding por RepMileShell.Live.onboardingDirectory
+  (nil = FileOnboardingStore.standardDirectory): LiveStores.onboarding() = <pasta do token>/Onboarding-<pasta do token>, último componente
+  próprio (a chave de apagamento pendente no UserDefaults deriva dele). Teste:
+  LiveStoresTests.testTheOnboardingStoreOfAnIsolatedLaunchIsItsOwnNeverTheStandardOne (e o ramo padrão dá nil).
+- sim.sh all --sim RepMile-C-4 em 8dab3149: 147/152 (ios/.build/sim-runs/20261201T162157Z/manifest.json); os 4 testes ao vivo e os de
+  composição passaram. Falhas:
+  - ExecutionAndSafetyTests.testPlannedStrengthConfirmedAsPrescribed: passou ao rodar de novo no mesmo simulador (instável).
+  - AppearanceUITests (4 testes, escuro: luminância ~244-255): falham também em 8a411dc3 no RepMile-C-4 (controle, mesmo teste), que
+    passou 151/151 no RepMile-C-2. É do simulador novo (XCUIDevice.appearance = .dark não chega ao app), não destas mudanças, que não
+    tocam aparência nem a composição de fixtures. Precisa ser revalidado num simulador onde o escuro funciona.
+- guard (base padrão): 0 proibidos, 43 de aprovação já presentes na integração.
