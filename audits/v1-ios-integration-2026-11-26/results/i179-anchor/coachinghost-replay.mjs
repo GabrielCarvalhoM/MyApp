@@ -15,7 +15,7 @@ for(const c of input.cases){
  globalThis.__chstore={load:id=>docs.get(id)??null,raw:id=>docs.get(id)??null,commit:(id,v,none,text)=>{const cur=docs.has(id)?JSON.parse(docs.get(id)).version:null;if(cur!==(none?null:v))return JSON.stringify({conflict:true});docs.set(id,text);return JSON.stringify({ok:true});},
   remove:id=>{docs.delete(id);},tombstone:()=>null,tombstoneOf:()=>null,setRaw:(id,t)=>{docs.set(id,t);}};
  const req=c.steps[0].intake, id=req.answers?.athlete?.id??req.athlete?.id??'swift-a';
- const o=JSON.parse(F.open(JSON.stringify({athleteId:id,keyRef:'i179-synthetic-key',store:'native',anchor:'none',ids:'shared'})));
+ const o=JSON.parse(F.open(JSON.stringify({athleteId:id,keyRef:'i179-synthetic-key',store:'native',anchor:'none',ids:'shared'}))); // gitleaks:allow — 'i179-synthetic-key' is a synthetic store key reference for this replay, not a secret
  const clock=Date.parse(req.asOf+'T12:00:00-03:00');
  const r=JSON.parse(F.onboard(JSON.stringify({intake:req,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:true},clientRequestId:c.name}),clock));
  const doc=[...docs.values()].map(t=>{try{return JSON.parse(t);}catch{return null;}}).find(d=>find(d,'recentRun'));
