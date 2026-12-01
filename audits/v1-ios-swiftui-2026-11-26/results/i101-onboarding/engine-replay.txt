@@ -1,0 +1,148 @@
+=== 0 replica == Swift golden (OnboardingTests.lucasGolden)
+  PASS the JS replica encodes exactly the Swift golden answers
+=== 1 personas the onboarding sends today
+  lucas: status=PROPOSED enrolled=true weeks=8 phases=ESTABLISHMENT,BUILD,SPECIFIC,TAPER,RACE_WEEK
+    week 1: 2026-10-26 STRENGTH STRENGTH_LOWER | 2026-10-27 RUN EASY | 2026-10-28 STRENGTH STRENGTH_UPPER | 2026-10-29 RUN EASY | 2026-10-29 STRENGTH STRENGTH_FULL_B | 2026-10-31 RUN LONG | 2026-11-01 RUN EASY
+  PASS lucas: accepted (PROPOSED, enrolled) · ""
+  PASS lucas: plan of 8 weeks
+  PASS lucas: calibrated by the 5 km result (31 "Ritmos calibrados") · CALIBRATED
+  PASS lucas: a 10 km estimate exists (31 "Capacidade atual nos 10 km")
+  marathon: status=PROPOSED enrolled=true weeks=16 phases=ESTABLISHMENT,BUILD,CONSOLIDATION,SPECIFIC,TAPER,RACE_WEEK
+    week 1: 2026-11-09 RUN EASY | 2026-11-10 RUN EASY | 2026-11-11 STRENGTH STRENGTH_FULL_A | 2026-11-12 RUN EASY | 2026-11-13 RUN EASY | 2026-11-15 RUN LONG
+  PASS marathon: accepted (PROPOSED, enrolled) · ""
+  PASS marathon: plan of 16 weeks
+  PASS marathon with every criterion: a race-shaped plan (specific/taper/race week)
+  marathon-prep: status=PROPOSED enrolled=true weeks=16 phases=ESTABLISHMENT,DEVELOPMENT,CONSOLIDATION
+    week 1: 2026-11-09 STRENGTH STRENGTH_FULL_A | 2026-11-10 RUN EASY | 2026-11-11 STRENGTH STRENGTH_FULL_B | 2026-11-12 RUN EASY | 2026-11-15 RUN LONG
+  PASS marathon-prep: accepted (PROPOSED, enrolled) · ""
+  PASS marathon-prep: plan of 16 weeks
+  PASS marathon without the base: the preparatory plan (no specific, taper or race week)
+=== 2 personas held by D03 (no plan length without a race): weeks=12 is a REPLAY ASSUMPTION (the engine default), never sent by the app
+  rafa: run goal=PERFORMANCE recent={"longestRunMinutes":80,"runDaysPerWeek":4,"runMinutesPerWeek":200,"strengthDaysPerWeek":3} status=PROPOSED
+    week 1: 2026-11-09 STRENGTH STRENGTH_FULL_A | 2026-11-10 RUN EASY | 2026-11-12 RUN EASY | 2026-11-15 RUN LONG
+  PASS rafa: accepted once weeks is given · ""
+  marina: run goal=GENERAL recent={"longestRunMinutes":0,"runDaysPerWeek":0,"runMinutesPerWeek":0,"strengthDaysPerWeek":0} status=PROPOSED
+    week 1: 2026-11-10 RUN WALK_JOG | 2026-11-11 STRENGTH STRENGTH_FULL_A | 2026-11-12 RUN WALK_JOG | 2026-11-14 RUN WALK_JOG
+  PASS marina: accepted once weeks is given · ""
+  PASS marina (never trained, bodyweight): week-1 strength has no external load (25 note "prática com o peso do corpo") · STRENGTH_FULL_A:sit-to-stand/wall-pushup/prone-row-practice
+=== 3 outcomes the screens map
+  PASS a marked sign: CLINICAL_HUMAN_REQUIRED (→ 838:3689) · status=CLINICAL_HUMAN_REQUIRED enrolled=false
+  PASS age 16: UNSUPPORTED, not enrolled (D16 → 838:4053) · status=UNSUPPORTED
+  PASS a race 4 days after the start: INVALID_INPUT (D04 → 838:3972) · status=INVALID_INPUT
+  PASS D02 option ["PREGNANCY"] (flags unanswered): UNSUPPORTED, not enrolled · status=UNSUPPORTED
+  PASS D02 option ["POSTPARTUM"] (flags unanswered): UNSUPPORTED, not enrolled · status=UNSUPPORTED
+  PASS D02 option ["PREGNANCY","POSTPARTUM"] (flags unanswered): UNSUPPORTED, not enrolled · status=UNSUPPORTED
+=== 4 SSCTR C4: a clinical answer, then the same athlete onboarding again with "Nenhum destes"
+  first: CLINICAL_HUMAN_REQUIRED enrolled=false · resubmitted with "Nenhum destes": PROPOSED enrolled=true
+  PASS the engine keeps no record of the clinical answer at enrolment (CLINICAL_HUMAN_REQUIRED, not enrolled)
+  PASS so a resubmission with other answers WOULD be enrolled: the app must never resend a held draft (OnboardingViewModel: heldForSafety) · status=PROPOSED
+=== 5 SSCTR C1: a never-trained strength athlete, week 1 and week 2 strength, by strength days and equipment
+  1 day(s) × full gym: week 1 = STRENGTH_FULL_A:sit-to-stand@BODYWEIGHT/wall-pushup@BODYWEIGHT/prone-row-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT/dead-bug-practice@BODYWEIGHT
+             week 2 = STRENGTH_FULL_A:goblet-squat@ESTABLISH/db-floor-press@ESTABLISH/db-row@ESTABLISH/db-calf-raise@ESTABLISH/dead-bug@BODYWEIGHT
+  PASS 1 day(s) × full gym: the 25 note is shown (true) exactly when it is true (true)
+  2 day(s) × full gym: week 1 = STRENGTH_FULL_A:sit-to-stand@BODYWEIGHT/wall-pushup@BODYWEIGHT/prone-row-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT/dead-bug-practice@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/db-row@ESTABLISH/db-floor-press@ESTABLISH/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT
+             week 2 = STRENGTH_FULL_A:goblet-squat@ESTABLISH/db-floor-press@FROM_LOG/db-row@FROM_LOG/db-calf-raise@ESTABLISH/dead-bug@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/db-row@FROM_LOG/db-floor-press@FROM_LOG/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT
+  PASS 2 day(s) × full gym: the 25 note is shown (false) exactly when it is true (false)
+  3 day(s) × full gym: week 1 = STRENGTH_FULL_A:sit-to-stand@BODYWEIGHT/wall-pushup@BODYWEIGHT/prone-row-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT/dead-bug-practice@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/db-row@ESTABLISH/db-floor-press@ESTABLISH/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_CORE:dead-bug-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT
+             week 2 = STRENGTH_FULL_A:goblet-squat@ESTABLISH/db-floor-press@FROM_LOG/db-row@FROM_LOG/db-calf-raise@ESTABLISH/dead-bug@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/db-row@FROM_LOG/db-floor-press@FROM_LOG/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_CORE:dead-bug@BODYWEIGHT/db-calf-raise@ESTABLISH/bird-dog@BODYWEIGHT
+  PASS 3 day(s) × full gym: the 25 note is shown (false) exactly when it is true (false)
+  1 day(s) × dumbbells: week 1 = STRENGTH_FULL_A:sit-to-stand@BODYWEIGHT/wall-pushup@BODYWEIGHT/prone-row-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT/dead-bug-practice@BODYWEIGHT
+             week 2 = STRENGTH_FULL_A:goblet-squat@ESTABLISH/db-floor-press@ESTABLISH/db-row@ESTABLISH/db-calf-raise@ESTABLISH/dead-bug@BODYWEIGHT
+  PASS 1 day(s) × dumbbells: the 25 note is shown (true) exactly when it is true (true)
+  2 day(s) × dumbbells: week 1 = STRENGTH_FULL_A:sit-to-stand@BODYWEIGHT/wall-pushup@BODYWEIGHT/prone-row-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT/dead-bug-practice@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/db-row@ESTABLISH/db-floor-press@ESTABLISH/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT
+             week 2 = STRENGTH_FULL_A:goblet-squat@ESTABLISH/db-floor-press@FROM_LOG/db-row@FROM_LOG/db-calf-raise@ESTABLISH/dead-bug@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/db-row@FROM_LOG/db-floor-press@FROM_LOG/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT
+  PASS 2 day(s) × dumbbells: the 25 note is shown (false) exactly when it is true (false)
+  3 day(s) × dumbbells: week 1 = STRENGTH_FULL_A:sit-to-stand@BODYWEIGHT/wall-pushup@BODYWEIGHT/prone-row-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT/dead-bug-practice@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/db-row@ESTABLISH/db-floor-press@ESTABLISH/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_CORE:dead-bug-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT
+             week 2 = STRENGTH_FULL_A:goblet-squat@ESTABLISH/db-floor-press@FROM_LOG/db-row@FROM_LOG/db-calf-raise@ESTABLISH/dead-bug@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/db-row@FROM_LOG/db-floor-press@FROM_LOG/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_CORE:dead-bug@BODYWEIGHT/db-calf-raise@ESTABLISH/bird-dog@BODYWEIGHT
+  PASS 3 day(s) × dumbbells: the 25 note is shown (false) exactly when it is true (false)
+  1 day(s) × bodyweight: week 1 = STRENGTH_FULL_A:sit-to-stand@BODYWEIGHT/wall-pushup@BODYWEIGHT/prone-row-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT/dead-bug-practice@BODYWEIGHT
+             week 2 = STRENGTH_FULL_A:box-squat-bodyweight@BODYWEIGHT/incline-push-up@BODYWEIGHT/prone-ytw-raise@BODYWEIGHT/standing-calf-raise@BODYWEIGHT/dead-bug@BODYWEIGHT
+  PASS 1 day(s) × bodyweight: the 25 note is shown (false) exactly when it is true (false)
+  2 day(s) × bodyweight: week 1 = STRENGTH_FULL_A:sit-to-stand@BODYWEIGHT/wall-pushup@BODYWEIGHT/prone-row-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT/dead-bug-practice@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/incline-push-up@BODYWEIGHT/prone-ytw-raise@BODYWEIGHT/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT
+             week 2 = STRENGTH_FULL_A:box-squat-bodyweight@BODYWEIGHT/incline-push-up@BODYWEIGHT/prone-ytw-raise@BODYWEIGHT/standing-calf-raise@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/incline-push-up@BODYWEIGHT/prone-ytw-raise@BODYWEIGHT/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT
+  PASS 2 day(s) × bodyweight: the 25 note is shown (false) exactly when it is true (false)
+  3 day(s) × bodyweight: week 1 = STRENGTH_FULL_A:sit-to-stand@BODYWEIGHT/wall-pushup@BODYWEIGHT/prone-row-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT/dead-bug-practice@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/incline-push-up@BODYWEIGHT/prone-ytw-raise@BODYWEIGHT/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_CORE:dead-bug-practice@BODYWEIGHT/supported-calf-raise@BODYWEIGHT
+             week 2 = STRENGTH_FULL_A:box-squat-bodyweight@BODYWEIGHT/incline-push-up@BODYWEIGHT/prone-ytw-raise@BODYWEIGHT/standing-calf-raise@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_FULL_B:glute-bridge@BODYWEIGHT/incline-push-up@BODYWEIGHT/prone-ytw-raise@BODYWEIGHT/reverse-lunge@BODYWEIGHT/dead-bug@BODYWEIGHT STRENGTH_CORE:dead-bug@BODYWEIGHT/standing-calf-raise@BODYWEIGHT/bird-dog@BODYWEIGHT
+  PASS 3 day(s) × bodyweight: the 25 note is shown (false) exactly when it is true (false)
+  PASS C1 matrix: 1/2/3 strength days × full gym, dumbbells, bodyweight
+=== 6 #126: the four 06 strength-aim lines, every prescribed week of 8 cases
+  PASS full gym 3 days · STRENGTH: accepted · PROPOSED
+  PASS full gym 3 days · HYPERTROPHY: accepted · PROPOSED
+  PASS full gym 3 days · GENERAL: accepted · PROPOSED
+  PASS full gym 3 days · MAINTAIN: accepted · PROPOSED
+  full gym 3 days: sets/week H 30,37,37,37,37,37,22 · G 22,22,22,22,22,22,15 · M 22,22,22,15,15,15,15 · S 30,37,37,37,37,37,22
+  PASS full gym 2 days · STRENGTH: accepted · PROPOSED
+  PASS full gym 2 days · HYPERTROPHY: accepted · PROPOSED
+  PASS full gym 2 days · GENERAL: accepted · PROPOSED
+  PASS full gym 2 days · MAINTAIN: accepted · PROPOSED
+  full gym 2 days: sets/week H 20,26,26,26,26,26,16 · G 16,16,16,16,16,16,10 · M 16,16,16,10,10,10,10 · S 20,26,26,26,26,26,16
+  PASS full gym 1 day · STRENGTH: accepted · PROPOSED
+  PASS full gym 1 day · HYPERTROPHY: accepted · PROPOSED
+  PASS full gym 1 day · GENERAL: accepted · PROPOSED
+  PASS full gym 1 day · MAINTAIN: accepted · PROPOSED
+  full gym 1 day: sets/week H 10,13,13,13,13,13,8 · G 8,8,8,8,8,8,5 · M 8,8,8,5,5,5,5 · S 10,13,13,13,13,13,8
+  PASS dumbbells · STRENGTH: accepted · PROPOSED
+  PASS dumbbells · HYPERTROPHY: accepted · PROPOSED
+  PASS dumbbells · GENERAL: accepted · PROPOSED
+  PASS dumbbells · MAINTAIN: accepted · PROPOSED
+  dumbbells: sets/week H 30,37,37,37,37,37,22 · G 22,22,22,22,22,22,15 · M 22,22,22,15,15,15,15 · S 30,37,37,37,37,37,22
+  PASS bodyweight only · STRENGTH: accepted · PROPOSED
+  PASS bodyweight only · HYPERTROPHY: accepted · PROPOSED
+  PASS bodyweight only · GENERAL: accepted · PROPOSED
+  PASS bodyweight only · MAINTAIN: accepted · PROPOSED
+  bodyweight only: sets/week H 28,33,33,33,33,33,19 · G 19,19,19,19,19,19,14 · M 19,19,19,14,14,14,14 · S 28,33,33,33,33,33,19
+  PASS beginner (gym) · STRENGTH: accepted · PROPOSED
+  PASS beginner (gym) · HYPERTROPHY: accepted · PROPOSED
+  PASS beginner (gym) · GENERAL: accepted · PROPOSED
+  PASS beginner (gym) · MAINTAIN: accepted · PROPOSED
+  beginner (gym): sets/week H 17,26,26,34,34,34,22 · G 15,19,19,22,22,22,15 · M 15,19,19,15,15,15,15 · S 17,26,26,35,35,35,22
+  PASS beginner (bodyweight) · STRENGTH: accepted · PROPOSED
+  PASS beginner (bodyweight) · HYPERTROPHY: accepted · PROPOSED
+  PASS beginner (bodyweight) · GENERAL: accepted · PROPOSED
+  PASS beginner (bodyweight) · MAINTAIN: accepted · PROPOSED
+  beginner (bodyweight): sets/week H 17,26,26,31,31,31,18 · G 14,17,17,18,18,18,13 · M 14,17,17,13,13,13,13 · S 17,26,26,31,31,31,18
+  PASS strength only · STRENGTH: accepted · PROPOSED
+  PASS strength only · HYPERTROPHY: accepted · PROPOSED
+  PASS strength only · GENERAL: accepted · PROPOSED
+  PASS strength only · MAINTAIN: accepted · PROPOSED
+  strength only: sets/week H 30,37,37,37,37,37,22 · G 22,22,22,22,22,22,15 · M 22,22,22,15,15,15,15 · S 30,37,37,37,37,37,22
+  PASS Hipertrofia "mais séries que no objetivo Geral": every prescribed week before the race week (weeks 1–7), every case · 8/8
+  PASS Hipertrofia "sempre sobrando algumas repetições": RIR >= 2 in every prescribed week, race week included (weeks 1–8), every case · 8/8
+  PASS Geral "Treina o corpo todo, com progressão gradual.": lower, upper and core, never HOLD, programmed reps rise with no log, every prescribed week before the race week (weeks 1–7), every case · 8/8
+  PASS race week (week 8): the same short lower-body session for Hipertrofia and Geral in every case, so neither comparison line describes it
+  PASS Manutenção "Prioriza manter seu nível atual, sem buscar aumentar as cargas.": HOLD with no load increase, every prescribed week, race week included (weeks 1–8), every case · 8/8
+  PASS Força "Foco em desenvolver força": the LOAD development mode, every prescribed week, race week included (weeks 1–8), every case · 8/8
+  PASS Força "com repetições ajustadas ao seu equipamento": bodyweight-only repetitions differ from the full gym (trained and beginner)
+=== 7 #120 item 10 B: Lucas with a "Teste" result
+  PASS no anchor is sent, and no MANUAL measurement
+  PASS accepted by the engine (the onboarding is not held) · PROPOSED
+  PASS the plan is the same as with no result at all (nothing calibrated by the Teste)
+=== 8 #120 copy: 23, 24 Teste, 25 beginner
+  PASS 23 a recent official 5 km finished without pain is calibrated (6 days old) · CALIBRATED
+  PASS 23 a recent track 5 km finished without pain is calibrated (6 days old) · CALIBRATED
+  PASS 23 a recent official 10 km finished without pain is calibrated (6 days old) · CALIBRATED
+  PASS 23 a recent official half marathon finished without pain is calibrated (6 days old) · CALIBRATED
+  PASS 23 finished with pain: NONE, not CALIBRATED · NONE
+  PASS 23 2 months old: PRESUMED, not CALIBRATED · PRESUMED
+  PASS 23 4 months old: NONE, not CALIBRATED · NONE
+  PASS 23 5 months old: NONE, not CALIBRATED · NONE
+  PASS 23 a marathon (not converted downward): NONE, not CALIBRATED · NONE
+  PASS 24 "O teste fica registrado, mas não calibra o plano nesta versão.": Teste is not calibrated · NONE
+  25 1 day(s) × full gym: first session 15 of 55 min, practice true, bodyweight true
+  25 2 day(s) × full gym: first session 15 of 55 min, practice true, bodyweight true
+  25 3 day(s) × full gym: first session 15 of 55 min, practice true, bodyweight true
+  25 1 day(s) × dumbbells: first session 15 of 55 min, practice true, bodyweight true
+  25 2 day(s) × dumbbells: first session 15 of 55 min, practice true, bodyweight true
+  25 3 day(s) × dumbbells: first session 15 of 55 min, practice true, bodyweight true
+  25 1 day(s) × bodyweight: first session 15 of 55 min, practice true, bodyweight true
+  25 2 day(s) × bodyweight: first session 15 of 55 min, practice true, bodyweight true
+  25 3 day(s) × bodyweight: first session 15 of 55 min, practice true, bodyweight true
+  PASS 25 "Sem carga conhecida, a primeira sessão de força é uma prática curta com o peso do corpo": true in every case · 9/9
+=== 9 SSCTR N1: 10 strength minutes (screen 11 allows it)
+  PASS 10 strength minutes: accepted and enrolled · PROPOSED
+  PASS every strength slot of every week is REST_BY_DESIGN with no prescription (the engine prescribes no strength) · 24 slots
+  engine explanation: The chosen time cannot hold a supported strength session; more time on this day is needed
+  PASS 31/34 counting rule (prescribed, not REST_BY_DESIGN): 4 runs and 0 strength in week 1
+  PASS the same rule with 55 minutes: 3 strength sessions in week 1
+
+all checks passed

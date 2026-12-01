@@ -32,6 +32,11 @@ final class NotFeeling100ViewModel {
     /// Answered here, for this declaration only (#68 rule): nothing pre-answered (nil ≠ false), never an earlier screen.
     var eligibility = EligibilityScreen.unanswered
     var intent: WellbeingIntent?
+    /// The condition marked on "O que está acontecendo?" (Figma `843:1631`): nothing is marked until the athlete taps one; "Continuar"
+    /// then reads its set.
+    var selection: WellbeingCondition?
+    /// The order of the Figma list (`843:1657`…`843:1680`).
+    static let conditionOrder: [WellbeingCondition] = [.unusualFatigue, .mildIndisposition, .mildIllness, .minorDiscomfort, .needRest]
 
     private let reader: CoachingReading
     private let writer: CoachingWriting
@@ -71,8 +76,28 @@ final class NotFeeling100ViewModel {
         pendingCondition = nil
         guard case .success(let set) = read else { return }
         answers = [:]
+        lastSet = set
         phase = .answering(condition, set)
     }
+
+    /// A set is being read: the options and "Continuar" wait (QRE #131 P3-3).
+    private(set) var reading = false
+
+    /// "Continuar": reads the set of the marked condition (nothing marked, nothing read; one read at a time).
+    func continueWithSelection() async {
+        guard let selection, !reading else { return }
+        reading = true
+        defer { reading = false }
+        await choose(selection)
+    }
+
+    /// The asked signs all answered "não" (the kept screen's "nenhum sinal" line); false while any is unanswered or "sim".
+    var allAnsweredNo: Bool {
+        guard let set = lastSet else { return false }
+        return !set.warningSigns.isEmpty && set.warningSigns.allSatisfy { answers[$0] == false }
+    }
+    /// The set of the last condition read (kept after the outcome for the kept screen's count).
+    private(set) var lastSet: WarningSignQuestionSet?
 
     /// Sends the declaration once. `apply` wraps the change to the outcome (the view's animation; plain in tests).
     func send(applying apply: (_ change: () -> Void) -> Void = { $0() }) async {
