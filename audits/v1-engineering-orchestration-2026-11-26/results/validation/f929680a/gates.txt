@@ -1,0 +1,6 @@
+# Post-integration pass on integration f929680a (sync C 4 + #158 + #149), simulator RepMile-C-3, 2026-12-01
+sim.sh all --sim RepMile-C-3: 155/155 passed, 0 failed, 0 skipped. Clean tree (manifest.json, test-summary.json, test-tree.json).
+RepMileUI unit (xcodebuild test -scheme RepMileUI): 308 tests, 0 failures.
+swift-packages.sh --fronts=test: CoachingPresentation 40/0, HealthKitIngest 165/0, IntegrationContracts 10/0, RunRecorder 14/0. CoachingHost: 72 tests, 0 failures, 1 skipped (the opt-in real-keychain test, CH_REAL_KEYCHAIN). The gate reports that package as SKIPPED_OR_EMPTY.
+CoachingCore npm ci --ignore-scripts && npm test: active suite 1952/1952 pass (historical 53 declared, not run here).
+Screenshots (screenshots/): live journeys on the composed app (real CoachingHost and engine, fresh isolated install, no -scenario).
