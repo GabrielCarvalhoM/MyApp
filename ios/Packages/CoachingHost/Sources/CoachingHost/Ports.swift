@@ -97,6 +97,7 @@ extension CoachingHost: CoachingWriting {
         return await write {
             guard let i = try? JSONText.encode(intake), let c = try? JSONText.encode(consents) else { return self.invalid() }
             return self.underAthleteLock {
+            if let held = self.onboardingMark() { return held }    // CCP-ONB-2 D24: retention refusal, then the durable in-flight marker
             // CCP-A-04 (Security R1 F1, code review R1 #1/#5c): the enrolment's checks and its seal run under the athlete's lock and then the
             // install lock, the same order as an erasure's key removal, so the two never interleave. Nothing is enrolled while any erasure is
             // incomplete or a B purge is owed (that purge must reach B before a new athlete's data does; #49 P2-2: also a fresh-install or
@@ -118,6 +119,7 @@ extension CoachingHost: CoachingWriting {
                 } }
             } catch NativeStore.StoreError.io { a = Self.hostFailure(HostCode.hostUnavailable, "The record cannot be opened now") } catch {}
             var w = Write(answer: a, outcome: self.outcome(a))
+            if let notKept = self.resolveOnboarding(a.ok ? w.outcome.answer : nil, since: intake.asOf) { return notKept }
             if a.ok {
                 self.afterIntake(w.outcome.answer)
                 // enroll (contract §4.2): only when a record now exists (a refusal by scope enrols nothing).
@@ -138,7 +140,7 @@ extension CoachingHost: CoachingWriting {
             // CCP-A-04 F5: no side file is recreated for an erased athlete (the custody answers GONE).
             return self.underAthleteLock {
             if self.fencedOnQueue { let a = self.perform("restart", [("intake", i)], versioned: true, clockRule: .bounded); return Write(answer: a, outcome: self.outcome(a)) }
-            guard self.signals.update({ $0.pendingIntake = true }) else { return self.notDurable() }
+            guard self.signals.updateOrDiscard({ $0.pendingIntake = true }) else { return self.notDurable() }   // #138: never replayed if not sent
             let a = self.perform("restart", [("intake", i)], versioned: true, clockRule: .bounded)
             var w = Write(answer: a, outcome: self.outcome(a))
             if a.ok { self.afterIntake(w.outcome.answer); if w.outcome.answer.planOutcome == .planCreated { w.signalConditions = true } }
@@ -264,7 +266,8 @@ extension CoachingHost: CoachingWriting {
                 let a = self.perform("eraseHealthFacts", [("eventIds", ids)], versioned: true, clockRule: .exempt); return Write(answer: a, outcome: self.outcome(a))
             }
             var before = false        // #49 P2-1: read under the lock, from the file as it is now
-            guard self.signals.update({ before = $0.screenRequiredAfterErasure; $0.screenRequiredAfterErasure = true }) else { return self.notDurable() }
+            guard self.signals.update({ before = $0.screenRequiredAfterErasure; $0.screenRequiredAfterErasure = true; if self.drafts.exists { $0.draftsErasurePending = true } }) else { return self.notDurable() }
+            self.drafts.settlePendingErasure()      // CCP-ONB-2: every report draft goes with the health facts (marked first, removed, then released)
             let a = self.perform("eraseHealthFacts", [("eventIds", ids)], versioned: true, clockRule: .exempt)
             if !a.ok && !before { self.signals.update { $0.screenRequiredAfterErasure = false } }
             return Write(answer: a, outcome: self.outcome(a))

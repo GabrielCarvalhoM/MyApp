@@ -17,27 +17,45 @@ struct HostSignals: Codable, Equatable {
     /// A18a (ii) and handoff 5.4: an answer asked for the warning signs (`warningSignScreen` REQUIRED, or `missingInputs` naming warning signs).
     /// Released only by the answer to a request that carries sign answers or a screen (QRE-A-05), never by an unrelated report.
     var warningSignsAsked = false
+    /// CCP-ONB-2 D24: an onboarding the engine answered CLINICAL_HUMAN_REQUIRED (`enrolled: false`, nothing recorded). While set, `onboard`
+    /// sends nothing (CLINICAL_RETENTION). Released only by the account erasure (no engine path for a readiness declaration without a record).
+    var onboardingRetention: Retention? = nil
+    /// CCP-ONB-2 (SEC, #125): an `eraseHealthFacts` asked for every report draft to go (their payload may hold sign answers). Set durably with
+    /// the erasure's own signal before anything is removed; cleared only once the drafts file is gone. While set, no draft is ever read.
+    var draftsErasurePending = false
+    /// `since` nil: an onboarding sent and never resolved (no answer kept, no record): held as retained (fail closed, QRE P2-1).
+    struct Retention: Codable, Equatable { let since: String? }
+    /// QRE P2-1: an onboarding is in flight. Written before it is sent, resolved from its answer; found set with no record on this install,
+    /// it reads as a retention (fail closed); with a record (the enrolment happened) it is cleared.
+    var onboardingInFlight = false
 
     enum Scope: String, Codable, Equatable { case outsideV1Scope = "OUTSIDE_V1_SCOPE", clinicalHumanRequired = "CLINICAL_HUMAN_REQUIRED" }
     /// `change` applied, keeping every signal at least as strict as it is now (a set signal stays set; a scope is replaced, never cleared).
     func tightened(by change: (inout HostSignals) -> Void) -> HostSignals {
         var n = self; change(&n)
         return HostSignals(screenRequiredAfterErasure: screenRequiredAfterErasure || n.screenRequiredAfterErasure, scope: n.scope ?? scope,
-                           pendingIntake: pendingIntake || n.pendingIntake, warningSignsAsked: warningSignsAsked || n.warningSignsAsked)
+                           pendingIntake: pendingIntake || n.pendingIntake, warningSignsAsked: warningSignsAsked || n.warningSignsAsked,
+                           onboardingRetention: n.onboardingRetention ?? onboardingRetention,
+                           draftsErasurePending: draftsErasurePending || n.draftsErasurePending, onboardingInFlight: onboardingInFlight || n.onboardingInFlight)
     }
     /// In memory only, while the file cannot be read (QRE-A-08: never written to disk as a fact).
     static let failClosed = HostSignals(screenRequiredAfterErasure: true, scope: nil, pendingIntake: true, warningSignsAsked: true)
 
-    init(screenRequiredAfterErasure: Bool = false, scope: Scope? = nil, pendingIntake: Bool = false, warningSignsAsked: Bool = false) {
+    init(screenRequiredAfterErasure: Bool = false, scope: Scope? = nil, pendingIntake: Bool = false, warningSignsAsked: Bool = false,
+         onboardingRetention: Retention? = nil, draftsErasurePending: Bool = false, onboardingInFlight: Bool = false) {
         self.screenRequiredAfterErasure = screenRequiredAfterErasure; self.scope = scope; self.pendingIntake = pendingIntake; self.warningSignsAsked = warningSignsAsked
+        self.onboardingRetention = onboardingRetention; self.draftsErasurePending = draftsErasurePending; self.onboardingInFlight = onboardingInFlight
     }
-    enum CodingKeys: String, CodingKey { case screenRequiredAfterErasure, scope, pendingIntake, warningSignsAsked }
+    enum CodingKeys: String, CodingKey { case screenRequiredAfterErasure, scope, pendingIntake, warningSignsAsked, onboardingRetention, draftsErasurePending, onboardingInFlight }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         screenRequiredAfterErasure = try c.decodeIfPresent(Bool.self, forKey: .screenRequiredAfterErasure) ?? false
         scope = try c.decodeIfPresent(Scope.self, forKey: .scope)
         pendingIntake = try c.decodeIfPresent(Bool.self, forKey: .pendingIntake) ?? false
         warningSignsAsked = try c.decodeIfPresent(Bool.self, forKey: .warningSignsAsked) ?? false
+        onboardingRetention = try c.decodeIfPresent(Retention.self, forKey: .onboardingRetention)
+        draftsErasurePending = try c.decodeIfPresent(Bool.self, forKey: .draftsErasurePending) ?? false
+        onboardingInFlight = try c.decodeIfPresent(Bool.self, forKey: .onboardingInFlight) ?? false
     }
 }
 
@@ -112,6 +130,22 @@ final class SignalStore {
             // The lock cannot be had (another process holds it past the wait; the folder is unavailable): memory only, fail closed.
             pending.append(Change(apply: f, base: nil)); if !unreadable { f(&current) }
             return false
+        }
+        return ok
+    }
+
+    /// QRE re-check P2 (PR #137): all or nothing. A change that is not on disk when this returns is dropped from memory as well (never
+    /// replayed later by `flush`), and `current` is the file plus the earlier pending changes again. For a mark written BEFORE an operation
+    /// that is then not sent (the onboarding's in-flight marker): replaying it later would assert something that never happened.
+    @discardableResult
+    func updateOrDiscard(_ f: @escaping (inout HostSignals) -> Void) -> Bool {
+        let before = pending
+        var ok = false
+        do { try withLock { ok = self.applyLocked(f) } } catch { return false }
+        if !ok {
+            pending = before
+            reload()
+            if !unreadable { let disk = current; var s = disk; for c in pending { if c.base == disk { c.apply(&s) } else { s = s.tightened(by: c.apply) } }; current = s }
         }
         return ok
     }

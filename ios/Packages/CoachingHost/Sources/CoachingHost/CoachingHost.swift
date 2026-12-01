@@ -46,6 +46,8 @@ public final class CoachingHost: @unchecked Sendable {
     let productionKey: KeychainIntegrityKey?
     let clock: TrustedClock
     let signals: SignalStore
+    /// CCP-ONB-2 (#114 A6): the athlete's unsent report drafts (HostOnboardingState.swift).
+    let drafts: DraftStore
     /// CCP-A-04: this athlete's erasure fence, its file tag, and the erasures not yet known to be complete (any athlete of this store).
     let fence: ErasureFence
     let tag: String
@@ -131,12 +133,16 @@ public final class CoachingHost: @unchecked Sendable {
         self.tag = tag
         self.clock = TrustedClock(source: clock, file: Self.clockFile(configuration.root, tag))
         signals = SignalStore(file: Self.signalsFile(configuration.root, tag))
+        drafts = DraftStore(file: Self.draftsFile(configuration.root, tag))
         fence = ErasureFence(dir: configuration.root)
         purgeIntent = PurgeIntent(dir: configuration.root)
         let f = fence, s = store, id = configuration.athleteId
         self.clock.erased = { f.state(tag) != nil }; signals.erased = { f.state(tag) != nil }
         // #49 P2-1: every read-modify-write of the signals file runs under the athlete's kernel lock, over the file as it is now.
         signals.withLock = { body in try s.withLock(id) { body() } }
+        drafts.erased = { f.state(tag) != nil }; drafts.withLock = { body in try s.withLock(id) { try body() } }
+        let sig = signals; drafts.erasurePending = { sig.flush(); return sig.unreadable ? nil : sig.current.draftsErasurePending }
+        drafts.releaseErasure = { sig.update { $0.draftsErasurePending = false } }
         self.queueControl = queueControl
     }
 
@@ -148,6 +154,7 @@ public final class CoachingHost: @unchecked Sendable {
             // CCP-A-04 F4: an erasure left REQUESTED (a process death, a failed removal) is completed before anything else runs.
             self.fenceScanUnknown = true
             self.completePendingErasures()
+            self.settleOnOpen()          // CCP-ONB-2 QRE P3-3: a pending drafts erasure completes; a stale onboarding marker resolves
             self.runtime = try EngineRuntime(queue: self.queue, keys: self.keys, exposeModules: exposeModules, testMode: testMode)
             self.runtime.install("__chstore", self.store.jsMembers(fenced: { [weak self] in self?.fencedOnQueue ?? true }))
             self.runtime.install("__chanchor", self.anchor.jsMembers())

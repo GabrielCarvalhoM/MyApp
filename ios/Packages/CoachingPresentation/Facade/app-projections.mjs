@@ -1,5 +1,5 @@
 // RepMile V1 shared app-facade projections (ABC foundation consolidation, 2026-11-26; CHG-UI-2 items 2.1, 2.2, 2.4 and the time-in-zone port;
-// CCP-ONB-1, #109, 2026-11-27: `weekPlan().marathon`, RM-APP-PROJECTIONS-2).
+// CCP-ONB-1, #109, 2026-11-27: `weekPlan().marathon`, RM-APP-PROJECTIONS-2; CCP-ONB-2, #125: `raceWindow`, RM-APP-PROJECTIONS-3).
 //
 // What this is: read-only application code over what the frozen boundary already returns (`integration.read` / `integration.visible`,
 // `integration.presentation`) and re-exports of frozen engine functions. Front A links this file VERBATIM into its production bundle, beside its
@@ -11,8 +11,9 @@
 // keys (provenance, context, source, sourceHash, ...) never cross to Swift (GAP-06 acceptance).
 import {signsFor,exerciseSignsFor,READINESS_SIGNS,CONDITIONS,intentsFor,WARNING_SIGNS,EXERCISE_SIGNS} from '../../../../CoachingCore/src/v1-f08.mjs';
 import {classifySamples} from '../../../../CoachingCore/src/v1-heart-rate-zones.mjs';
+import {canonicalizeIntake,INTAKE_VERSION} from '../../../../CoachingCore/src/r6-intake.mjs';
 
-export const PROJECTIONS_VERSION='RM-APP-PROJECTIONS-2';
+export const PROJECTIONS_VERSION='RM-APP-PROJECTIONS-3';
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 const str=v=>typeof v==='string'&&v.length?v:null;
@@ -144,4 +145,42 @@ function timeInZonesOf(readings,series,{durationSeconds=null,enabled=false}={}){
  // SSCTR-ABC-S3: the gated answer carries no distribution at all (nothing a screen could show by mistake).
  if(!enabled)return {status:'UNAVAILABLE',reason:'SERIES_CHANNEL_NOT_REVIEWED',fromAverageHeartRate:false};
  return {...engine,fromAverageHeartRate:false};
+}
+
+/**
+ * CCP-ONB-2 (#125, D04): the race dates the engine accepts for an event, READ FROM the frozen intake reader (`r6-intake.mjs canonicalizeIntake`),
+ * so no Swift code repeats its rules (7 days, 16 weeks). Nothing is restated: the reader is asked, for this event kind and start date, which
+ * plan lengths it accepts and, for each, which day gaps to the race it does not refuse with `event.withinHorizonAndNotImmediate`. 5K, 10K and
+ * half marathon are limited today; a kind the engine sets no such limit for (a marathon outside the window becomes the preparatory plan)
+ * answers `limited:false`.
+ * Probe bounds: plan lengths 1..PROBE_MAX_WEEKS, gaps 0..(weeks + 2) * 7 days. An unknown kind answers `supported:false`.
+ */
+const PROBE_MAX_WEEKS=60;
+const isDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'));
+const plusDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+// QRE P3-4: one probe per kind and start date (the answer only depends on them and on the frozen reader).
+const RACE_WINDOWS=new Map();
+/** #138: tests count the probes through an optional global hook; nothing is exported for it and nothing runs unless a test installs it. */
+const probeTap=()=>{if(typeof globalThis.__raceWindowProbeTap==='function')globalThis.__raceWindowProbeTap();};
+export function raceWindow({kind,startDate}={}){
+ const key=typeof kind==='string'&&isDay(startDate)?kind+'|'+startDate:null;
+ if(key&&RACE_WINDOWS.has(key))return JSON.parse(RACE_WINDOWS.get(key));
+ const r=probeRaceWindow({kind,startDate});if(key)RACE_WINDOWS.set(key,JSON.stringify(r));return r;
+}
+function probeRaceWindow({kind,startDate}){
+ probeTap();
+ if(typeof kind!=='string'||!isDay(startDate))return {ok:false,error:{code:'INVALID_REQUEST',fields:['kind','startDate'].filter(k=>k==='kind'?typeof kind!=='string':!isDay(startDate))}};
+ const read=(weeks,gap)=>canonicalizeIntake({version:INTAKE_VERSION,synthetic:true,purpose:'SHADOW_REFERENCE',asOf:startDate,startDate,weeks,
+  athlete:{goals:{run:{kind:'RACE',event:{kind,date:plusDays(startDate,gap)}}}}});
+ const first=read(16,28);
+ if(first.errors.includes('event.supported10KOrHalfMarathon')||first.scope==='EVENT_DISTANCE_OUTSIDE_V1')return {ok:true,kind,startDate,supported:false,limited:false,planWeeks:[],byWeeks:[]};
+ const planWeeks=[];for(let w=1;w<=PROBE_MAX_WEEKS;w++)if(!read(w,0).errors.includes('weeks.4/8/12/16'))planWeeks.push(w);
+ const byWeeks=planWeeks.map(weeks=>{const ok=[];let refused=false;for(let g=0;g<=(weeks+2)*7;g++){if(read(weeks,g).errors.includes('event.withinHorizonAndNotImmediate'))refused=true;else ok.push(g);}
+  // QRE P3-4: a window the engine does not limit has no edges (the probe's own range is never reported as one).
+  if(!refused||!ok.length)return {weeks,limited:refused,minDays:null,maxDays:null,earliestDate:null,latestDate:null};
+  return {weeks,limited:true,minDays:ok[0],maxDays:ok.at(-1),earliestDate:plusDays(startDate,ok[0]),latestDate:plusDays(startDate,ok.at(-1))};});
+ const limited=byWeeks.some(b=>b.limited),lim=byWeeks.filter(b=>b.limited&&b.minDays!==null);
+ return {ok:true,kind,startDate,supported:true,limited,planWeeks,byWeeks,
+  minDays:limited&&lim.length?Math.min(...lim.map(b=>b.minDays)):null,maxDays:limited&&lim.length?Math.max(...lim.map(b=>b.maxDays)):null,
+  earliestDate:limited&&lim.length?plusDays(startDate,Math.min(...lim.map(b=>b.minDays))):null,latestDate:limited&&lim.length?plusDays(startDate,Math.max(...lim.map(b=>b.maxDays))):null};
 }

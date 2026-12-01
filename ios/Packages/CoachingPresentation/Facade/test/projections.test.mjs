@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {athlete,athleteA,ELIG,addDays,U} from '../../../../../CoachingCore/test/v1int-helpers.mjs';
 import {signsFor,exerciseSignsFor,READINESS_SIGNS,CONDITIONS} from '../../../../../CoachingCore/src/v1-f08.mjs';
-import {loggedEntries,keepsReport,weekPlan,warningSignSet,warningSignSets,timeInZones,timeInZonesForReviewOnly,TIME_IN_ZONE_GATE} from '../app-projections.mjs';
+import {loggedEntries,keepsReport,weekPlan,warningSignSet,warningSignSets,timeInZones,timeInZonesForReviewOnly,TIME_IN_ZONE_GATE,raceWindow} from '../app-projections.mjs';
 
 let idSeq=0;const newId=p=>`${p}_${String(++idSeq).padStart(6,'0')}`;
 const RESERVED=['provenance','context','source','sourceHash','canonicalActivityId','athleteId','reportedAt','localDate','fact','inputHashes','parts'];
@@ -119,4 +119,30 @@ test('special population: the engine reads the key at enroll and restart; the ke
  t.set('2026-11-20','10:00');const r=athleteA({weeks:8,id:'p-sp-dropped'});r.asOf='2026-11-20';r.startDate='2026-11-23';r.athlete.eligibility.assessedAt='2026-11-20';r.athlete.specialPopulation=['POSTPARTUM'];
  const a=t.api.restart({actor:t.actor,intake:r,expectedVersion:t.version()});assert.equal(a.status,'UNSUPPORTED');
  assert.equal(t.api.plan({actor:t.actor}).view.state,'VALID_PLAN');
+});
+
+test('CCP-ONB-2 raceWindow: read from the frozen intake reader; for every kind its answer is what the real enrolment does (D04)',()=>{
+ // Every kind against the real boundary (the program's own authority, not the probe's defaults): a limited window's edges enrol and the
+ // days just outside are refused; an unlimited kind enrols on any probed day (a plan is made: the marathon's preparatory plan); an
+ // unsupported kind never enrols an event plan.
+ let n=0;const enrol=(kind,weeks,gap)=>{const id='rw-'+(++n),t=athlete({newId,id,weeks}),i=athleteA({weeks,id});i.weeks=weeks;
+  i.athlete.goals.run={kind:'RACE',event:{kind,date:new Date(Date.parse('2026-11-16T00:00:00Z')+gap*864e5).toISOString().slice(0,10)}};
+  return t.it.enroll({actor:t.actor,intake:i,consents:{COACHING:true}}).status;};
+ for(const kind of ['5K','10K','HALF_MARATHON']){
+  const w=raceWindow({kind,startDate:'2026-11-16'});
+  assert.equal(w.ok,true);assert.equal(w.supported,true);assert.equal(w.limited,true,kind);assert.deepEqual(w.planWeeks,[4,8,12,16]);
+  for(const b of w.byWeeks){
+   assert.equal(enrol(kind,b.weeks,b.minDays),'PROPOSED',kind+' min '+b.weeks);assert.equal(enrol(kind,b.weeks,b.maxDays),'PROPOSED',kind+' max '+b.weeks);
+   assert.equal(enrol(kind,b.weeks,b.minDays-1),'INVALID_INPUT',kind+' below '+b.weeks);assert.equal(enrol(kind,b.weeks,b.maxDays+1),'INVALID_INPUT',kind+' above '+b.weeks);
+  }
+ }
+ const m=raceWindow({kind:'MARATHON',startDate:'2026-11-16'});assert.equal(m.supported,true);assert.equal(m.limited,false);
+ assert.ok(m.byWeeks.every(b=>b.minDays===null&&b.maxDays===null&&b.earliestDate===null&&b.latestDate===null),'no edges for an unlimited kind');
+ for(const b of m.byWeeks)for(const g of [0,b.weeks*7-1,b.weeks*7+7])assert.equal(enrol('MARATHON',b.weeks,g),'PROPOSED','MARATHON '+b.weeks+'/'+g);
+ let probes=0;globalThis.__raceWindowProbeTap=()=>{probes++;};
+ const first=raceWindow({kind:'10K',startDate:'2027-01-04'}),p1=probes,again=raceWindow({kind:'10K',startDate:'2027-01-04'});delete globalThis.__raceWindowProbeTap;
+ assert.equal(p1,1,'a new key probes once');assert.equal(probes,1,'a cache hit probes nothing');
+ assert.deepEqual(again,first);assert.notEqual(again,first,'a cache hit is an equal, distinct object (a caller cannot change the cache)');
+ for(const kind of ['ULTRA','XYZ']){const w=raceWindow({kind,startDate:'2026-11-16'});assert.equal(w.supported,false,kind);assert.notEqual(enrol(kind,16,60),'PROPOSED',kind);}
+ assert.equal(raceWindow({kind:'10K',startDate:'nope'}).ok,false);
 });
