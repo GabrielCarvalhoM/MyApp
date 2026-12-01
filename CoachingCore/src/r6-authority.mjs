@@ -64,6 +64,11 @@ export const PLAN_QUALITY=Object.freeze({
   beginner:Object.freeze({sets:2,reps:12,repRange:Object.freeze([12,15]),minimumRir:4})
  })
 });
+/**
+ * CCP-PLAN-2 phase A (SSCTR recheck P1): a plan made under the view says so (`ruleView`). A caller that states no `planQuality` reviews it under the
+ * view it was made with, so a plan-quality plan is never reviewed under R6 by a caller that only forgot the flag; an explicit flag decides.
+ */
+export const viewOptions=(program,options={})=>options.planQuality===undefined&&program?.ruleView===PLAN_QUALITY.version?{...options,planQuality:true}:options;
 const viewed=new WeakMap();
 /** The operational view with the plan-quality values (cached per policy object), or the view unchanged without them. */
 export function planQualityPolicy(policy,pq=PLAN_QUALITY){

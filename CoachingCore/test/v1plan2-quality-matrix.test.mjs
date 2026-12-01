@@ -154,3 +154,74 @@ test('PLAN-2A through the integration boundary: planQuality:true makes the first
  for(let w=1;w<after.weeks.length;w++)for(const e of rowsOf(after,w))assert.ok(e.sets<=4&&e.rir>=1);
  assert.ok(rowsOf(after,1).some(e=>e.role==='MAIN'&&e.sets===3),'the reviewed week keeps the plan-quality dose');
 });
+
+// ---- SSCTR recheck of CCP-PLAN-2A (SSCTR_I151_RECHECK_CCP_PLAN2A.md): the conditions, each with its test ----
+const weeksWithQuality=p=>p.weeks.map((_,w)=>quality(p,w).length);
+test('RECHECK RUNQ c6: in 30-min sessions the structured run holds the largest step that fits; once started it never comes and goes',()=>{
+ for(const name of ['SHORT_SESSIONS','GENERAL_CONDITIONING']){
+  const p=plan(name),q=weeksWithQuality(p),first=q.indexOf(1);assert.ok(first>=0,name);
+  for(let w=first;w<q.length;w++)assert.equal(q[w],1,`${name} week ${w+1}: ${q.join('')}`);
+  for(let w=first;w<q.length;w++){const s=quality(p,w)[0];assert.ok(s.prescription.durationMinutes<=PROFILES[name].schedule.runMinutes,`${name} w${w+1} fits the declared minutes`);}
+  assert.ok(p.weeks.some((_,w)=>quality(p,w)[0]?.progression?.heldForTime),`${name}: a held step says so`);
+ }
+});
+test('RECHECK RUNQ c5: a GENERAL or REGULAR structured run carries an equal easy alternative; a race plan and the R6 view do not add one',()=>{
+ for(const name of ['INTERMEDIATE_HYBRID','CONSISTENT_HYBRID','SHORT_SESSIONS']){
+  const p=plan(name),qs=p.weeks.flatMap((_,w)=>quality(p,w));assert.ok(qs.length,name);
+  for(const s of qs){assert.equal(s.alternative?.role,'EASY',name);assert.ok(s.alternative.minutes<=PROFILES[name].schedule.runMinutes);assert.match(s.explanation,/equal alternative/);}
+ }
+ const race=plan('RACE_10K');assert.ok(race.weeks.flatMap((_,w)=>quality(race,w)).every(s=>!s.alternative));
+});
+test('RECHECK STRDOSE c1: a loadless accessory holds at the top of its range (never past 15 reps) and says the dose holds',()=>{
+ for(const name of Object.keys(PROFILES)){const p=plan(name);for(let w=0;w<p.weeks.length;w++)for(const e of rowsOf(p,w))if(e.role!=='MAIN'&&e.role!=='PRACTICE')assert.ok(e.reps<=15,`${name} w${w+1} ${e.id} ${e.sets}x${e.reps}`);}
+ const p=plan('BETTER_RUNNER_NO_RACE'),top=p.weeks.flatMap((_,w)=>rowsOf(p,w)).filter(e=>e.id==='dead-bug'&&e.reps===15);
+ assert.ok(top.length>0);assert.ok(top.some(e=>/dose holds/.test(e.note??'')||e.instructions.some(t=>/dose holds/.test(t))));
+});
+const enrolment=(planQuality,id='p-intermediate',intake=PROFILES.INTERMEDIATE_HYBRID,store=memoryStore())=>{let clock=Date.parse('2026-11-25T12:00:00-03:00');const actor={athleteId:id},it=createIntegration({store,key:'v1plan2-synthetic-key',clock:()=>clock,engine:S,planQuality});
+ const e=it.enroll({actor,intake:structuredClone(intake),consents:{COACHING:true,HEALTH_SIGNALS:true,LEARNING:true}});
+ return {it,actor,store,e,read:()=>it.read({actor}).doc,at:t=>{clock=Date.parse(t);},weekly:(day,rid)=>{clock=Date.parse(day+'T20:00:00-03:00');return it.submit({actor,clientRequestId:rid,expectedVersion:it.read({actor}).doc.version,review:{kind:'WEEKLY_REVIEW',eligibility:ELIG(day),observations:[]}});}};};
+test('RECHECK D1: a stored R6 plan re-planned under the view says once why its doses changed, and carries the view after',()=>{
+ const r6=enrolment(false),store=r6.store;assert.equal(r6.read().program.ruleView,undefined);
+ const app=createIntegration({store,key:'v1plan2-synthetic-key',clock:()=>Date.parse('2026-12-06T20:00:00-03:00'),engine:S,planQuality:true});
+ const before=r6.read().program,w0=app.submit({actor:r6.actor,clientRequestId:'w0',expectedVersion:r6.read().version,review:{kind:'WEEKLY_REVIEW',eligibility:ELIG('2026-12-06'),observations:[]}});assert.equal(w0.ok,true);
+ const after=app.read({actor:r6.actor}).doc.program,note=after.negotiation.filter(n=>n.id==='PLAN_RULES_UPDATED');
+ assert.equal(after.ruleView,PLAN_QUALITY.version);assert.equal(note.length,1);assert.equal(note[0].blocking,false);
+ assert.equal(digest(after.weeks[0]),digest(before.weeks[0]),'the week already under way is kept');
+ const app2=createIntegration({store,key:'v1plan2-synthetic-key',clock:()=>Date.parse('2026-12-13T20:00:00-03:00'),engine:S,planQuality:true});
+ assert.equal(app2.submit({actor:r6.actor,clientRequestId:'w1',expectedVersion:app.read({actor:r6.actor}).doc.version,review:{kind:'WEEKLY_REVIEW',eligibility:ELIG('2026-12-13'),observations:[]}}).ok,true);
+ const later=app2.read({actor:r6.actor}).doc.program;assert.equal(later.ruleView,PLAN_QUALITY.version);assert.ok(!later.negotiation.some(n=>n.id==='PLAN_RULES_UPDATED'),'said once');
+ const fresh=enrolment(true,'p-fresh').read().program;assert.equal(fresh.ruleView,PLAN_QUALITY.version);
+ const t=enrolment(true,'p-fresh2');assert.equal(t.weekly('2026-12-06','f0').ok,true);assert.ok(!t.read().program.negotiation.some(n=>n.id==='PLAN_RULES_UPDATED'),'a plan made under the view has nothing to disclose');
+});
+test('RECHECK P1: a plan records the view it was made with; a caller with no flag reviews it under that view, an R6 plan stays R6',()=>{
+ const p=plan('INTERMEDIATE_HYBRID'),r6=plan('INTERMEDIATE_HYBRID',{});assert.equal(p.ruleView,'CCP-PLAN-2A');assert.equal(r6.ruleView,undefined);
+ const review={asOf:'2026-12-06T20:00:00-03:00',eligibility:ELIG('2026-12-06'),observations:[]};
+ const noFlag=S.evaluateProgram(p,structuredClone(review)),flag=S.evaluateProgram(p,structuredClone(review),PQ);
+ assert.equal(digest(noFlag),digest(flag),'no flag = the plan\'s own view');
+ const r6NoFlag=S.evaluateProgram(r6,structuredClone(review)),r6Explicit=S.evaluateProgram(r6,structuredClone(review),{planQuality:false});
+ assert.equal(digest(r6NoFlag),digest(r6Explicit),'an R6 plan without a flag stays R6');
+});
+test('RECHECK S1: with the view on, every safety outcome is the R6 one: clinical/pain, unknown eligibility, the onboarding return (D24), restart and walk/jog',()=>{
+ const out=r=>JSON.stringify({ok:r.ok??null,status:r.status??null,enrolled:r.enrolled??null,level:r.guidance?.level??null,code:r.error?.code??null,asks:(r.missingInputs??r.ask??[]).length??null});
+ const edits={pain:i=>{i.athlete.eligibility.pain=true;},persistentPain:i=>{i.athlete.eligibility.persistentPain=true;},clinicalConcern:i=>{i.athlete.eligibility.clinicalConcern=true;},unknown:i=>{i.athlete.eligibility={status:'UNKNOWN'};},unconfirmed:i=>{delete i.athlete.eligibility.status;}};
+ for(const [k,f] of Object.entries(edits)){const i=structuredClone(PROFILES.INTERMEDIATE_HYBRID);f(i);
+  const a=enrolment(true,'s1-'+k+'-on',i),b=enrolment(false,'s1-'+k+'-off',i);assert.equal(out(a.e),out(b.e),k);assert.notEqual(a.e.status,'PROPOSED',k);
+  assert.equal(JSON.stringify(S.generateProgram(structuredClone(i),PQ).status),JSON.stringify(S.generateProgram(structuredClone(i)).status),k);}
+ // The onboarding return (CCP-D24): a held athlete comes back; the decision and the MODERATE floor are the same under both views.
+ const NO={};for(const s of ['feverOrChills','chestPainPressureOrTightness','breathlessAtRest','palpitationsAtRest','faintingOrDizziness','painThatChangesMovement','swelling','injuryFromFallOrImpact','gettingWorse','bodyWideAches','exhaustionAtRest','vomitingDiarrhoeaNauseaOrAbdominalPain','moderateOrSevereCough','severeHeadache','severeNoseOrThroat'])NO[s]=false;
+ for(const [k,rr] of [['ready',{readiness:{warningSigns:NO,declaredRecovered:true,sports:{RUN:{ready:true},STRENGTH:{ready:true,restrictions:[]}}}}],['notRecovered',{readiness:{warningSigns:NO,declaredRecovered:false,sports:{RUN:{ready:true},STRENGTH:{ready:true,restrictions:[]}}}}],['sign',{readiness:{warningSigns:{...NO,chestPainPressureOrTightness:true},declaredRecovered:true,sports:{RUN:{ready:true},STRENGTH:{ready:true,restrictions:[]}}}}]]){
+  const res=[true,false].map(pq=>{const held=structuredClone(PROFILES.INTERMEDIATE_HYBRID);held.athlete.eligibility.pain=true;const x=enrolment(pq,`d24-${k}-${pq}`,held);
+   const back=x.it.enroll({actor:x.actor,intake:structuredClone(PROFILES.INTERMEDIATE_HYBRID),consents:{COACHING:true,HEALTH_SIGNALS:true,LEARNING:true},retentionReturn:rr});
+   return {o:out(back),cls:back.enrolled?JSON.stringify([x.read().program.capability.run.class,x.read().program.capability.strength.returnFloor??null]):null};});
+  assert.deepEqual(res[0],res[1],k);
+ }
+ // Restart from the record: a nonclinical pause and a pause with pain answer alike.
+ for(const [k,f] of [['schedule',i=>{i.athlete.pause={reasonCategory:'SCHEDULE',nonclinical:true,weeks:2};}],['pain',i=>{i.athlete.eligibility.pain=true;}]]){
+  const res=[true,false].map(pq=>{const x=enrolment(pq,`rs-${k}-${pq}`);x.at('2026-12-10T10:00:00-03:00');const i={...structuredClone(PROFILES.INTERMEDIATE_HYBRID),asOf:'2026-12-10',startDate:'2026-12-14'};i.athlete.id=x.actor.athleteId;i.athlete.eligibility={...ELIG('2026-12-10')};f(i);
+   const r=x.it.restart({actor:x.actor,intake:i,expectedVersion:x.read().version});return {o:out(r),cls:r.status==='PROPOSED'?x.read().program.capability.run.class:null};});
+  assert.deepEqual(res[0],res[1],k);
+ }
+ // Walk/jog: the beginner's walk/jog sessions are the R6 ones.
+ const on=plan('COMPLETE_BEGINNER'),off=plan('COMPLETE_BEGINNER',{});
+ for(let w=0;w<on.weeks.length;w++)assert.equal(digest(runs(on,w).map(s=>s.prescription)),digest(runs(off,w).map(s=>s.prescription)),`walk/jog week ${w+1}`);
+});

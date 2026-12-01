@@ -1,6 +1,6 @@
 import {clone,freeze,hash} from './value.mjs';
 import {EVENT_BOUNDARIES,allowsEvent} from './v1-events.mjs';
-import {r6Authority,allows} from './r6-authority.mjs';
+import {r6Authority,allows,viewOptions} from './r6-authority.mjs';
 import {validProgram,programHash,skeletonOf,noviceDensityApplies,firstStrengthBoundary,slotsInUse,advanceRun,advanceStrength,strengthAtBreak,historicalStrength,historicalRun,loggedLoadDecision,adoptionBasis,asEstablishment,heldKnownLoad,resolveExercisePrescription,dayPhaseOf,startStrengthReturn,eventCompletionItem,marathonProjectionItem,validateWeeks,peakOf,contextOf,arrangementCandidates,arrangementDisclosures,strengthTemplates,planPhases,buildGoalModel,blocksFrom,goalDose,runTarget,runMinutesOf,plannedOf,plannedStrengthOf,anchoredStart,projectedStart,WEEK_START,EVENT_PHASES,DEVELOPMENT,BLOCK_INTENT} from './r6-program.mjs';
 import {chooseBalanced,interferenceCosts,SEVERITY} from './r6-balanced.mjs';
 import {substitutesFor,catalogueEntry,CATALOGUE as CATALOG_CONFIGURATIONS} from './r6-catalogue.mjs';
@@ -456,6 +456,12 @@ function replayHeld(ctx,s){
 }
 function finishProposal(program,sk,next,decision){
  const proposal=clone(program);proposal.weeks=next.weeks;proposal.stateTrace=next.stateTrace??program.stateTrace;
+ // CCP-PLAN-2 phase A (SSCTR recheck D1): the review that first re-plans a plan under the plan-quality view says once why the doses changed; the
+ // plan then carries the view (ruleView) and the note leaves at the next review. Without the view nothing here applies.
+ const view=sk?.op?.planQuality?.version??null;
+ if(view){const rest=(proposal.negotiation??[]).filter(n=>n.id!=='PLAN_RULES_UPDATED');
+  if(proposal.ruleView!==view){proposal.ruleView=view;proposal.negotiation=[...rest,{id:'PLAN_RULES_UPDATED',blocking:false,informational:true,ruleView:view,detail:'Your plan now follows the updated training rules: fuller strength sessions (main lifts at 3 sets, accessories at their own rep ranges) and, once your easy weeks are done, a weekly structured run. Nothing you already did changes.',options:['Got it']}];}
+  else if(rest.length!==(proposal.negotiation??[]).length)proposal.negotiation=rest;}
  // The earlier contexts still in force for some weeks travel with the program (R7-A.1 C2).
  if('contextBefore' in next){if(next.contextBefore)proposal.contextBefore=clone(next.contextBefore);else delete proposal.contextBefore;}
  // So do the novice (density-capped) templates of the context in force (B0-C08; QE-R7B-R2-01): a change that rebuilt them stores them, one whose
@@ -495,7 +501,7 @@ export function evaluateProgram(program,input,options={}){
  const finish=(status,action,reason,extra={})=>freeze(withHoldFact(program,input,guided(withReference(program,input,{...base,status,action,reason,...extra}))));
  if(!validProgram(program))return finish('HOLD','HOLD','Program integrity or version is invalid');
  // The repertoire authority is read at the review's date; the program must have been planned under the same catalog (R7-B, fail closed).
- const authority0=r6Authority(options),authority={...authority0,repertoire:authority0.repertoire??repertoireAuthority({...options,asOf:typeof input?.asOf==='string'?input.asOf:null})};
+ const authority0=r6Authority(viewOptions(program,options)),authority={...authority0,repertoire:authority0.repertoire??repertoireAuthority({...options,asOf:typeof input?.asOf==='string'?input.asOf:null})};
  if(!authority.policy||authority.policyHash!==program.policyHash||!allows(authority,'R6-PLANNED-PROGRESSION'))return finish('UNSUPPORTED','UNSUPPORTED','Current independent program authority is missing or does not match the program policy');
  if(!authority.repertoire.valid||program.repertoire?.catalogSha256!==authority.repertoire.catalogSha256)return finish('UNSUPPORTED','UNSUPPORTED','The program was not planned under the bound repertoire catalog, or that catalog and its SSCTR records are unavailable');
  // V1 Final Closure (V1X-EVENTS, fail closed): a program planned for an extension event is reviewed only under the same extension bytes, enabled.
@@ -2506,7 +2512,7 @@ function withFactualReplan(f,d){
  * - `state`, the same history as a state in the planner's terms (historicalStrength), which is what a return reads (I13).
  */
 export function historicalStateOf(program,{asOf,actualLedger=[]},options={}){
- const authority=r6Authority(options),cut=utcTimestamp(asOf);
+ const authority=r6Authority(viewOptions(program,options)),cut=utcTimestamp(asOf);
  if(!validProgram(program)||!authority.policy||!cut)return null;
  const tz=program.timezoneOffsetMinutes??0,day=localDate(cut,tz),sk=skeletonOf(program,authority);
  const k=program.weeks.findIndex(x=>day>=x.startDate&&day<=onDate(x.startDate,6));if(k<0)return null;

@@ -1594,7 +1594,8 @@ Object.defineProperties(__exports, {
   "allows": { enumerable: true, get: () => allows },
   "loadR6Policy": { enumerable: true, get: () => loadR6Policy },
   "planQualityPolicy": { enumerable: true, get: () => planQualityPolicy },
-  "r6Authority": { enumerable: true, get: () => r6Authority }
+  "r6Authority": { enumerable: true, get: () => r6Authority },
+  "viewOptions": { enumerable: true, get: () => viewOptions }
 });
 
 
@@ -1662,6 +1663,11 @@ const PLAN_QUALITY=Object.freeze({
   beginner:Object.freeze({sets:2,reps:12,repRange:Object.freeze([12,15]),minimumRir:4})
  })
 });
+/**
+ * CCP-PLAN-2 phase A (SSCTR recheck P1): a plan made under the view says so (`ruleView`). A caller that states no `planQuality` reviews it under the
+ * view it was made with, so a plan-quality plan is never reviewed under R6 by a caller that only forgot the flag; an explicit flag decides.
+ */
+const viewOptions=(program,options={})=>options.planQuality===undefined&&program?.ruleView===PLAN_QUALITY.version?{...options,planQuality:true}:options;
 const viewed=new WeakMap();
 /** The operational view with the plan-quality values (cached per policy object), or the view unchanged without them. */
 function planQualityPolicy(policy,pq=PLAN_QUALITY){
@@ -2828,8 +2834,12 @@ function qualityFor(sk,row,budget){
  if(bouts){const p=familiarBoutsPrescription(bouts,R,budget);if(p)return {prescription:p,progression:{dimension:'FAMILIAR_BOUTS',value:0,ladder:'FAMILIAR_BOUTS'},familiar:true,bouts:true};}
  const familiar=sk.cap.run.familiarQuality[0],fp=familiar?familiarQualityTask(familiar.prescription,R):null;
  if(fp&&row.qualityStep===(row.familiarStep??0)&&!specific&&fp.durationMinutes<=budget&&!validateR6Prescription({...fp,calibration:{basis:'CURRENT_FAMILIAR_TASK'}}).length)return {prescription:{...fp,calibration:{basis:'CURRENT_FAMILIAR_TASK',observedAt:familiar.observedAt}},progression:{dimension:'THRESHOLD_STEP',value:row.familiarStep??0,ladder:'FAMILIAR'},familiar:true};
- const p=qualityPrescription(specific?recipeOf(ev.kind).quality:'THRESHOLD',ladder[step],{cues:R.effortCues,warmup:R.qualityWarmupMinutes,cooldown:R.qualityCooldownMinutes,budget,firstExposure:specific?row.specificStep===0:row.qualityStep===0});
- return p?{prescription:p,progression:{dimension:specific?'SPECIFIC_STEP':'THRESHOLD_STEP',value:step,ladder:specific?ev.kind:'THRESHOLD'},familiar:false}:null;
+ const make=k=>qualityPrescription(specific?recipeOf(ev.kind).quality:'THRESHOLD',ladder[k],{cues:R.effortCues,warmup:R.qualityWarmupMinutes,cooldown:R.qualityCooldownMinutes,budget,firstExposure:specific?row.specificStep===0:row.qualityStep===0});
+ let p=make(step),held=step;
+ // CCP-PLAN-2 phase A (SSCTR-I151-RUNQ c6): when the step no longer fits the declared minutes, the session holds the largest step that fits, so the
+ // weekly structured run never comes and goes with the ladder.
+ if(!p&&sk.op.planQuality)for(let k=step-1;k>=0&&!p;k--){p=make(k);held=k;}
+ return p?{prescription:p,progression:{dimension:specific?'SPECIFIC_STEP':'THRESHOLD_STEP',value:held,ladder:specific?ev.kind:'THRESHOLD',...(held<step?{heldForTime:true}:{})},familiar:false}:null;
 }
 /** Walk/jog and restart exposures: at most maxWalkJogDaysPerWeek of the chosen run days, spaced by a day where possible. */
 function spacedExposures(op,runDays){
@@ -2866,7 +2876,8 @@ function distributeRun(sk,row,roles,{ceiling=null,firstWeek=false,previousLong=n
  if(longRole){const minutes=Math.max(R.minimumSessionMinutes,Math.min(longBudget,row.long??R.minimumSessionMinutes)),reference=ceiling===null?null:ceiling-R.singleRunCeiling.stepMinutes;out[longRole.id]={role:'LONG',prescription:easyPrescription(minutes,{family:'LONG',cue}),key:true,essential:true,progression:{dimension:'LONG_MINUTES',value:row.long},...(reference!==null&&reference<50&&minutes>reference?{explanation:'Five minutes beyond your longest recent run, which is more than 10% of it: planned only after last week went well, and no other session grows this week'}:{})};}
  // B0-C02 c3 (SSCTR R7B-F5): when paused familiar intervals give way to the threshold ladder, the session says it is a different stimulus.
  const pausedBouts=!!qp&&qp.family!=='FAMILIAR_REPEATED_BOUTS'&&(row.familiarBoutsLapsed||row.familiarBoutsWithdrawn)&&['BUILD','DEVELOPMENT','NEXT_BLOCK','CONSOLIDATION'].includes(row.phase)&&allowsCandidate(sk.repertoire??DEFAULT_REPERTOIRE,'B0-C02')&&(sk.cap.run.familiarBouts??[]).some(b=>!b.missing.length);
- if(quality&&qp)out[quality.id]={role:'QUALITY',prescription:qp,key:true,essential:true,progression:qProgress,...(row.qualityIntroduction?{introduction:true,alternative:{role:'EASY',minutes:Math.min(budget,row.easy??R.minimumSessionMinutes)},explanation:'New harder session, introduced because your last two weeks of running went well: an easy run of the usual length is an equal alternative you can keep without any penalty or catch-up'}:pausedBouts?{replaces:'FAMILIAR_REPEATED_BOUTS',explanation:(row.familiarBoutsWithdrawn?'Your familiar harder intervals are paused after repeated harder-than-usual responses':'Your familiar harder intervals are paused because they are no longer current (a break, or more than four weeks without them)')+': this threshold session takes their place. It is a different, lower stimulus, not an equivalent'}:{})};
+ const easyAlternative=!row.qualityIntroduction&&!!sk.op.planQuality&&['GENERAL','REGULAR'].includes(sk.goal.run.kind);
+ if(quality&&qp)out[quality.id]={role:'QUALITY',prescription:qp,key:true,essential:true,progression:qProgress,...(easyAlternative?{alternative:{role:'EASY',minutes:Math.min(budget,row.easy??R.minimumSessionMinutes)},explanation:'Structured run of the week: an easy run of the usual length is an equal alternative you can choose without any penalty or catch-up (SSCTR-I151-RUNQ)'}:{}),...(row.qualityIntroduction?{introduction:true,alternative:{role:'EASY',minutes:Math.min(budget,row.easy??R.minimumSessionMinutes)},explanation:'New harder session, introduced because your last two weeks of running went well: an easy run of the usual length is an equal alternative you can keep without any penalty or catch-up'}:pausedBouts?{replaces:'FAMILIAR_REPEATED_BOUTS',explanation:(row.familiarBoutsWithdrawn?'Your familiar harder intervals are paused after repeated harder-than-usual responses':'Your familiar harder intervals are paused because they are no longer current (a break, or more than four weeks without them)')+': this threshold session takes their place. It is a different, lower stimulus, not an equivalent'}:{})};
  const easyRoles=runDays.filter(r=>r.role==='EASY'||r.id===quality?.id&&!qp);
  const nextIsKey=r=>runDays.some(k=>(k.role==='LONG'||k.id===quality?.id&&qp)&&(k.day===r.day+1||r.day===6&&k.day===0));
  const optionalStrides=stridesOptional(sk,{modeHistory});
@@ -2961,7 +2972,7 @@ function strengthCandidate(sk,ss,w,slot,entry,{firstOfWeek,phase,date,entryWeek}
  if(needsReestablishment(op,ex,entry,date))return {kind:'REESTABLISH',...counts,cap:Math.min(d.sets,2),rirFloor:Math.max(e.minimumRir,g.startRir),row:{reps:d.reps,mode:'ESTABLISH',establishment:true,note:`Not done for more than ${R.moderateMaxDays} days as of the last review: establish the load again by effort${ex.load!=null?`; do not exceed ${ex.load} ${ex.convention==='PER_HAND'?'kg per hand':'kg'}`:''}`}};
  const hold=['SPECIFIC','TAPER','RACE_WEEK','POST_EVENT','CONSOLIDATION'].includes(phase);
  // A band or assistance level progresses by repetitions inside the goal range and is never a kilogram (B0-C04): at the top the level is the athlete's.
- if(bodyweight)return {kind:'BODYWEIGHT',...counts,...(ex||PQ&&cap.strength.class!=='NONE'?{}:{cap:2}),rirFloor:3,row:{reps:ex?.reps??reps,mode:'BODYWEIGHT',establishment:!ex,note:ordinalResistance(entry)&&(ex?.reps??reps)>=hi?'At the top of the repetition range the dose holds; a harder level is your choice, reported when you make it':null}};
+ if(bodyweight)return {kind:'BODYWEIGHT',...counts,...(ex||PQ&&cap.strength.class!=='NONE'?{}:{cap:2}),rirFloor:3,row:{reps:ex?.reps??reps,mode:'BODYWEIGHT',establishment:!ex,note:(ordinalResistance(entry)||PQ&&!main)&&(ex?.reps??reps)>=hi?'At the top of the repetition range the dose holds; a harder level is your choice, reported when you make it':null}};
  if(!ex){
   const hint=cap.strength.loadHints[entry.id],novice=cap.strength.class==='NONE'&&phase==='ESTABLISHMENT';
   const ladder=slot.directive?.reason==='SKILL_PROGRESSION'?'New step on your skill ladder: technique first, from the lightest load (the empty bar for barbell lifts); you can always step back':null;
@@ -3354,6 +3365,8 @@ function advanceStrength(sk,ss0,w,used,gate={},logged={},{assumeLogged=false,per
   if(k==='REGRESS'){if(ex.mode==='KNOWN'&&ex.load>=step&&step>0)ex.load=Math.round((ex.load-step)*10)/10;else ex.reps=Math.max(lo,(ex.reps??lo)-S.repStep);continue;}
   if(!dev||!executed)continue;
   // One step per week; EARNED may release the load tick but never adds a second step.
+  // CCP-PLAN-2 phase A (SSCTR-I151-STRDOSE c1): under the plan-quality view a loadless accessory row holds at the top of its range.
+  if(ex.mode==='BODYWEIGHT'&&sk.op.planQuality&&(rows.find(x=>x.role)?.role??templateRoleOf(sk,id))!=='MAIN'){ex.reps=Math.max(Math.min(ex.reps??lo,hi),Math.min(hi,(ex.reps??lo)+S.repStep));continue;}
   if(ex.mode==='BODYWEIGHT'){ex.reps=ordinalResistance(catalogueEntry(id))?Math.max(ex.reps??lo,Math.min(hi,(ex.reps??lo)+S.repStep)):Math.min(hi+4,(ex.reps??lo)+S.repStep);continue;}
   if(ex.mode!=='KNOWN'||g.mode==='HOLD')continue;
   // R7-D F03-B (P2, P6): where the existing rule makes a load step due, a machine's next exposure is its next setting (stepDue), never R plus a
@@ -3599,7 +3612,7 @@ function buildWeek(sk,w,rs,ss,priorWeeks,{arrangementOverride=null,equipmentOver
   const common={id:`${sk.sessionNamespace?sk.sessionNamespace+'.':''}w${w}-${r.sport==='RUN'?'run':'str'}-d${r.day}`,weekIndex:w,day:r.day,date:onDate(c.startDate,w*7+r.day),turn:r.turn??null,sport:r.sport,backToBackOrder:r.backToBackOrder,blockId};
   if(r.sport==='RUN'){
    const x=runOut[r.id];if(!x)continue;
-   sessions.push({...common,role:x.role,key:!!x.key,essential:!!x.essential,optional:!!x.optional,prescription:x.prescription,progression:x.progression??null,explanation:x.explanation??(x.converted?x.prescription.instructions[0]:null),converted:x.converted??null,...(x.introduction?{introduction:true,alternative:clone(x.alternative)}:{}),...(x.replaces?{replaces:x.replaces}:{}),status:'PLANNED',plannedPrescriptionHash:x.prescription?hash(x.prescription):null,...(arr?.orderFlexible&&s.sharedDays.includes(r.day)?{orderFlexible:true}:{})});
+   sessions.push({...common,role:x.role,key:!!x.key,essential:!!x.essential,optional:!!x.optional,prescription:x.prescription,progression:x.progression??null,explanation:x.explanation??(x.converted?x.prescription.instructions[0]:null),converted:x.converted??null,...(x.introduction?{introduction:true,alternative:clone(x.alternative)}:x.alternative?{alternative:clone(x.alternative)}:{}),...(x.replaces?{replaces:x.replaces}:{}),status:'PLANNED',plannedPrescriptionHash:x.prescription?hash(x.prescription):null,...(arr?.orderFlexible&&s.sharedDays.includes(r.day)?{orderFlexible:true}:{})});
    continue;
   }
   const t=templatesOn(common.date)[r.templateIndex];
@@ -3958,7 +3971,7 @@ function generateProgram(input,options={}){
  if(goal.run.event?.kind==='MARATHON'&&options?.[MARATHON_PROJECTION]===undefined&&peak.long<(authority.eventExtension?.values?.marathon?.eligibility?.projectedPeakLongRunMinutesAtLeast??0))return generateProgram(input,{...options,[MARATHON_PROJECTION]:peak.long});
  {const note=goal.run.event?.kind==='MARATHON'?marathonProjectionItem(sk,states[plan.raceWeek]?.run,weeks):null;if(note)negotiation.push(note);}
  if(goal.run.event&&peak.long<target)gaps.push({id:'LONG_RUN_PEAK_BELOW_TARGET',detail:`Planned long run peaks at ${peak.long} of ${target} minutes before the taper`,owner:'COACHING',materialToGoal:completionLongRunBelow(sk,goal.run.event.kind)!==null&&peak.long<completionLongRunBelow(sk,goal.run.event.kind)});
- const program={version:PROGRAM_VERSION,id:'program-'+c.hash.slice(0,16),...(ns?{sessionNamespace:ns}:{}),athleteId:c.athlete.id,revision:0,proposalOnly:true,official:false,sourceInputHash:base.inputHash,intakeHash:c.hash,policyHash:authority.policyHash,startDate:c.startDate,weeksCount:c.weeks,timezoneOffsetMinutes:c.timezoneOffsetMinutes,learningConsent:c.learningConsent,canonical:c,goal,capability:cap,schedule:clone(s),phases:plan,blocks,weeks,stateTrace:states,arrangement:Object.fromEntries(Object.entries(sk.arrangement).map(([k,v])=>[k,{id:v.id,quality:v.quality,perm:v.perm,runFirstOnShared:v.runFirstOnShared}])),arrangementSessions:clone(sk.arrangement),templates,...(noviceTemplates?{noviceTemplates}:{}),repertoire:repertoireBinding(rep),...(goal.run.event&&EVENT_BOUNDARIES[goal.run.event.kind]?{eventExtension:extensionBinding(authority.eventExtension)}:{}),archetype:allowsCandidate(rep,'B0-C12')?archetypeOf(goal):null,classification:{run:cap.run.classification??null,strength:cap.strength.class,thresholds:RUN_CLASS_THRESHOLDS},coldStart:{run:{class:cap.run.class,basis:cap.run.basis,weeklyMinutes:cap.run.weeklyMinutes,longestMinutes:cap.run.longestMinutes,entry:cap.run.class==='WALK_JOG'?'walk/jog ladder':cap.run.class==='RESTART'?'restart entry':cap.run.class==='EASY_UNKNOWN'?'reviewed easy entry':'current easy running'},strength:{class:cap.strength.class,known:cap.strength.known.map(k=>k.id),entry:cap.strength.class==='KNOWN_LOAD'?'known doses, others established by effort':cap.strength.class==='NONE'?'movement practice, then effort-guided establishment':'effort-guided establishment'},unknowns:clone(intake.uncertainty).map(u=>({field:u.field,category:u.category})),learning:'Longitudinal learning is R7-C; the first sessions only establish and confirm'},feasibility:feasibilityOf(sk,weeks,negotiation),progression:progressionOf(weeks,blocks),negotiation,uncertainty:clone(intake.uncertainty),gaps,decisions:[],completedWork:clone(c.completedWork),officialPlanState:clone(c.officialPlanState),profileContextUsedForDose:false,assumptions:['Future weeks are conditional proposals, not predictions; each step needs the previous comparable exposure executed without an adverse signal','Effort cues, not paces, define running intensity; any time goal is context only','Loads come from known current loads or effort-guided establishment; nothing is derived from sex, body size or another exercise','Phase lengths are operational choices inside reviewed envelopes, not validated optimal periodization'],authorityRefs:authority.records.map(r=>({boundaryId:r.boundaryId,disposition:r.disposition}))};
+ const program={version:PROGRAM_VERSION,id:'program-'+c.hash.slice(0,16),...(op.planQuality?{ruleView:op.planQuality.version}:{}),...(ns?{sessionNamespace:ns}:{}),athleteId:c.athlete.id,revision:0,proposalOnly:true,official:false,sourceInputHash:base.inputHash,intakeHash:c.hash,policyHash:authority.policyHash,startDate:c.startDate,weeksCount:c.weeks,timezoneOffsetMinutes:c.timezoneOffsetMinutes,learningConsent:c.learningConsent,canonical:c,goal,capability:cap,schedule:clone(s),phases:plan,blocks,weeks,stateTrace:states,arrangement:Object.fromEntries(Object.entries(sk.arrangement).map(([k,v])=>[k,{id:v.id,quality:v.quality,perm:v.perm,runFirstOnShared:v.runFirstOnShared}])),arrangementSessions:clone(sk.arrangement),templates,...(noviceTemplates?{noviceTemplates}:{}),repertoire:repertoireBinding(rep),...(goal.run.event&&EVENT_BOUNDARIES[goal.run.event.kind]?{eventExtension:extensionBinding(authority.eventExtension)}:{}),archetype:allowsCandidate(rep,'B0-C12')?archetypeOf(goal):null,classification:{run:cap.run.classification??null,strength:cap.strength.class,thresholds:RUN_CLASS_THRESHOLDS},coldStart:{run:{class:cap.run.class,basis:cap.run.basis,weeklyMinutes:cap.run.weeklyMinutes,longestMinutes:cap.run.longestMinutes,entry:cap.run.class==='WALK_JOG'?'walk/jog ladder':cap.run.class==='RESTART'?'restart entry':cap.run.class==='EASY_UNKNOWN'?'reviewed easy entry':'current easy running'},strength:{class:cap.strength.class,known:cap.strength.known.map(k=>k.id),entry:cap.strength.class==='KNOWN_LOAD'?'known doses, others established by effort':cap.strength.class==='NONE'?'movement practice, then effort-guided establishment':'effort-guided establishment'},unknowns:clone(intake.uncertainty).map(u=>({field:u.field,category:u.category})),learning:'Longitudinal learning is R7-C; the first sessions only establish and confirm'},feasibility:feasibilityOf(sk,weeks,negotiation),progression:progressionOf(weeks,blocks),negotiation,uncertainty:clone(intake.uncertainty),gaps,decisions:[],completedWork:clone(c.completedWork),officialPlanState:clone(c.officialPlanState),profileContextUsedForDose:false,assumptions:['Future weeks are conditional proposals, not predictions; each step needs the previous comparable exposure executed without an adverse signal','Effort cues, not paces, define running intensity; any time goal is context only','Loads come from known current loads or effort-guided establishment; nothing is derived from sex, body size or another exercise','Phase lengths are operational choices inside reviewed envelopes, not validated optimal periodization'],authorityRefs:authority.records.map(r=>({boundaryId:r.boundaryId,disposition:r.disposition}))};
  program.hash=programHash(program);
  return freeze({...base,status:'PROPOSED',reason:'Complete conditional program generated from onboarding-like facts',program,negotiation,requestedScopeSatisfied:gaps.every(g=>!g.materialToGoal),trace:{capability:cap,goalModel:goal,phases:plan,arrangement:arrangementTrace,unknowns:intake.uncertainty},nextObservation:'Record each session: completed or not, actual minutes or sets/reps/load, effort if known and next-day function. Next week’s steps advance only on that evidence.'});
 }
@@ -5097,7 +5110,7 @@ __def(18, function (__exports) {
 'use strict';
 const {clone, freeze, hash} = __req(3);
 const {EVENT_BOUNDARIES, allowsEvent} = __req(7);
-const {r6Authority, allows} = __req(13);
+const {r6Authority, allows, viewOptions} = __req(13);
 const {validProgram, programHash, skeletonOf, noviceDensityApplies, firstStrengthBoundary, slotsInUse, advanceRun, advanceStrength, strengthAtBreak, historicalStrength, historicalRun, loggedLoadDecision, adoptionBasis, asEstablishment, heldKnownLoad, resolveExercisePrescription, dayPhaseOf, startStrengthReturn, eventCompletionItem, marathonProjectionItem, validateWeeks, peakOf, contextOf, arrangementCandidates, arrangementDisclosures, strengthTemplates, planPhases, buildGoalModel, blocksFrom, goalDose, runTarget, runMinutesOf, plannedOf, plannedStrengthOf, anchoredStart, projectedStart, WEEK_START, EVENT_PHASES, DEVELOPMENT, BLOCK_INTENT} = __req(6);
 const {chooseBalanced, interferenceCosts, SEVERITY} = __req(16);
 const {substitutesFor, catalogueEntry, CATALOGUE: CATALOG_CONFIGURATIONS} = __req(9);
@@ -5585,6 +5598,12 @@ function replayHeld(ctx,s){
 }
 function finishProposal(program,sk,next,decision){
  const proposal=clone(program);proposal.weeks=next.weeks;proposal.stateTrace=next.stateTrace??program.stateTrace;
+ // CCP-PLAN-2 phase A (SSCTR recheck D1): the review that first re-plans a plan under the plan-quality view says once why the doses changed; the
+ // plan then carries the view (ruleView) and the note leaves at the next review. Without the view nothing here applies.
+ const view=sk?.op?.planQuality?.version??null;
+ if(view){const rest=(proposal.negotiation??[]).filter(n=>n.id!=='PLAN_RULES_UPDATED');
+  if(proposal.ruleView!==view){proposal.ruleView=view;proposal.negotiation=[...rest,{id:'PLAN_RULES_UPDATED',blocking:false,informational:true,ruleView:view,detail:'Your plan now follows the updated training rules: fuller strength sessions (main lifts at 3 sets, accessories at their own rep ranges) and, once your easy weeks are done, a weekly structured run. Nothing you already did changes.',options:['Got it']}];}
+  else if(rest.length!==(proposal.negotiation??[]).length)proposal.negotiation=rest;}
  // The earlier contexts still in force for some weeks travel with the program (R7-A.1 C2).
  if('contextBefore' in next){if(next.contextBefore)proposal.contextBefore=clone(next.contextBefore);else delete proposal.contextBefore;}
  // So do the novice (density-capped) templates of the context in force (B0-C08; QE-R7B-R2-01): a change that rebuilt them stores them, one whose
@@ -5624,7 +5643,7 @@ function evaluateProgram(program,input,options={}){
  const finish=(status,action,reason,extra={})=>freeze(withHoldFact(program,input,guided(withReference(program,input,{...base,status,action,reason,...extra}))));
  if(!validProgram(program))return finish('HOLD','HOLD','Program integrity or version is invalid');
  // The repertoire authority is read at the review's date; the program must have been planned under the same catalog (R7-B, fail closed).
- const authority0=r6Authority(options),authority={...authority0,repertoire:authority0.repertoire??repertoireAuthority({...options,asOf:typeof input?.asOf==='string'?input.asOf:null})};
+ const authority0=r6Authority(viewOptions(program,options)),authority={...authority0,repertoire:authority0.repertoire??repertoireAuthority({...options,asOf:typeof input?.asOf==='string'?input.asOf:null})};
  if(!authority.policy||authority.policyHash!==program.policyHash||!allows(authority,'R6-PLANNED-PROGRESSION'))return finish('UNSUPPORTED','UNSUPPORTED','Current independent program authority is missing or does not match the program policy');
  if(!authority.repertoire.valid||program.repertoire?.catalogSha256!==authority.repertoire.catalogSha256)return finish('UNSUPPORTED','UNSUPPORTED','The program was not planned under the bound repertoire catalog, or that catalog and its SSCTR records are unavailable');
  // V1 Final Closure (V1X-EVENTS, fail closed): a program planned for an extension event is reviewed only under the same extension bytes, enabled.
@@ -7635,7 +7654,7 @@ function withFactualReplan(f,d){
  * - `state`, the same history as a state in the planner's terms (historicalStrength), which is what a return reads (I13).
  */
 function historicalStateOf(program,{asOf,actualLedger=[]},options={}){
- const authority=r6Authority(options),cut=utcTimestamp(asOf);
+ const authority=r6Authority(viewOptions(program,options)),cut=utcTimestamp(asOf);
  if(!validProgram(program)||!authority.policy||!cut)return null;
  const tz=program.timezoneOffsetMinutes??0,day=localDate(cut,tz),sk=skeletonOf(program,authority);
  const k=program.weeks.findIndex(x=>day>=x.startDate&&day<=onDate(x.startDate,6));if(k<0)return null;
