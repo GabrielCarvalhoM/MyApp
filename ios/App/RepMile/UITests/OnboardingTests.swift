@@ -153,7 +153,8 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ob-resume-continue"].waitForExistence(timeout: 10), "Retomar, no dead end")
     }
 
-    /// Audit #163 P21: 04 (`835:2245`) shows no "—" row once a date is chosen; 10 (`836:390`) draws the dot over the long-run day.
+    /// Audit #163 P21: 04 (`835:2245`) shows no "—" row once a date is chosen (asserted); 10 (`836:390`) draws the dot over the long-run day
+    /// (capture only).
     @MainActor
     func testTheDateWheelAndTheLongRunDayAsDrawn() {
         var app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "raceDate", "-onboardingPhase", "form"])
@@ -163,6 +164,7 @@ final class OnboardingUITests: XCTestCase {
         app.terminate()
         app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "longRun", "-onboardingPhase", "form"])
         XCTAssertTrue(app.staticTexts["Qual é o dia da corrida mais longa?"].waitForExistence(timeout: 10))
+        // Capture only: the dot is decoration (hidden from VoiceOver, the pill names the day), so no element asserts it; checked on the capture.
         attach(app, "163 10 836-390 dia do longao com o ponto")
     }
 

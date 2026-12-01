@@ -80,7 +80,10 @@ extension OnboardingDraft {
 
     /// The shared request, or why it cannot be sent. `today` dates the eligibility answer; `startDate` is the plan's first day (next Monday).
     /// #158 (CCP-ONB-1 §X.1): a clinical sign marked on 27 always reaches the engine, which screens it before any other field: nothing holds
-    /// it, not even an answer of another step missing.
+    /// it, not even an answer of another step missing. Every optional field left unanswered is omitted. QRE #169 P3: four keys the contract
+    /// REQUIRES have no "unanswered" form — `goals.run.kind`, `goals.strength` (a String each), `equipment` and `performanceAnchors` (arrays);
+    /// on that clinical-only path, and only there, an unanswered one goes as NONE / `[]`. The engine screens the sign first and enrols nothing
+    /// (replay `results/i158-onboarding-contract/engine-replay.txt`, "clinical, aims unanswered"); recorded in that folder's EVIDENCE.md.
     func build(athleteId: String, today: String, startDate: String) -> IntakeBuild {
         guard let train, let age, careNone || !care.isEmpty else { return .incomplete }
         var e = eligibility; e.assessedAt = today

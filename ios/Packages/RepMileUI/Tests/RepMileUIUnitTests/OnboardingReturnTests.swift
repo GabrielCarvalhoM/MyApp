@@ -36,6 +36,23 @@ final class OnboardingReturnTests: XCTestCase {
         XCTAssertTrue(m.canContinue)
     }
 
+    /// QRE #169 P1: a resumed draft with "Dor hoje" confirmed and a race day that is now too close still reaches the engine (the sign is
+    /// screened first) and lands on "Retido por segurança"; the stale date never holds it.
+    func testAClinicalSignIsNotHeldByAStaleRaceDate() async {
+        let w = FixtureCoachingWriter(store: Repo.store)
+        let m = atDataUse(OnboardingTests.lucas(), writer: w)
+        m.draft.toggleCare(.pain)
+        m.draft.raceDay = "2026-10-28"   // resumed later: two days after the start
+        XCTAssertTrue(m.raceDateProblem)
+        XCTAssertTrue(m.canContinue, "Montar meu plano")
+        await m.submit()
+        XCTAssertEqual(w.journal.entries.filter { $0.call == "onboard" }.count, 1)
+        XCTAssertEqual(m.phase, .outcome(.heldForSafety))
+        var plain = OnboardingTests.lucas(); plain.raceDay = "2026-10-28"
+        let n = atDataUse(OnboardingTests.lucas(), writer: w); n.draft = plain
+        XCTAssertFalse(n.canContinue, "without a sign the stale date still holds (QRE P3-2)")
+    }
+
     /// A change that opens a new question asks it on the way back, and only it (#158: reached from the race day, the review left on 29).
     func testANewlyOpenedQuestionIsAskedOnTheWayBack() {
         var d = OnboardingTests.lucas(); d.choose(train: .runOnly)

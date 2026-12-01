@@ -55,3 +55,17 @@ step: `screenshots/live-*`.
   blank, as drawn.
 - P21, 10 (`836:390`): the dot over the long-run day, and the empty strength slots for an athlete who also lifts, as drawn.
 - XCUITest `OnboardingUITests.testTheDateWheelAndTheLongRunDayAsDrawn`; 34 checked in `testLucasBuildsThePlanAndReachesToday`.
+
+## QRE #169 fixes
+
+- P1: `OnboardingViewModel.buildable` and `submit` no longer let a stale race day hold a clinical sign. The guard is
+  `draft.eligibility.statesAClinicalFlag || !raceDateProblem`. Test `OnboardingReturnTests.testAClinicalSignIsNotHeldByAStaleRaceDate`: a
+  resumed draft with "Dor hoje" and a race two days after the start calls `onboard` once and ends `.heldForSafety`. Without a sign, the
+  stale date still holds.
+- P3, recorded for CCP-ONB-1: four keys the contract REQUIRES have no "unanswered" form. These are `goals.run.kind` and `goals.strength`
+  (strings), and `equipment` and `performanceAnchors` (arrays). Only on the clinical-only path, where a sign is sent before the flow is
+  complete, an unanswered one goes as NONE or `[]`. The engine screens the sign first and enrols nothing (replay case "clinical, aims
+  unanswered": CLINICAL_HUMAN_REQUIRED, not enrolled). Every optional field left unanswered is omitted.
+- Screen 10's dot is checked on the capture only. It is decoration hidden from VoiceOver, because the pill names the day. Screen 04's
+  "no — row" is asserted.
+- `test-tree.json` from the `sim.sh all` run is kept here. It lists every passed test, the live journey included.
