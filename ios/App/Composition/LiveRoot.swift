@@ -19,7 +19,8 @@ struct LiveRoot: View {
         case .opening:
             RepMileLaunchScreen(phase: .opening, retry: {}).task { await open() }
         case .ready(let c):
-            RepMileShell(model: c.model, recorder: c.recorder, live: RepMileShell.Live(athleteId: c.athleteId, accountErased: { c.accountErased() }))
+            RepMileShell(model: c.model, recorder: c.recorder,
+                         live: RepMileShell.Live(athleteId: c.athleteId, onboardingDirectory: c.onboardingDirectory, accountErased: { c.accountErased() }))
             #if DEBUG
                 .overlay(alignment: .bottomLeading) { ReconciliationProbe(text: c.reconciliationProbe) }
             #endif
