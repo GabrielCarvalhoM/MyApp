@@ -151,16 +151,79 @@ final class HistoryProgressTests: XCTestCase {
         XCTAssertTrue(el(app, "screen-history").waitForExistence(timeout: 10))
     }
 
+    /// #163 (`728:68`): Geral shows the plan so far, constancy and planned × done; the plan-scenario forecast is in no Progresso frame and is
+    /// gone. Corrida keeps the estimates by distance (range first; an unavailable one says why); Força the main loads.
     @MainActor
-    func testProgressRangeFirstAndPlanScenario() {
+    func testProgressTabsAndNoPlanScenario() {
         let app = launch("week-done")
         app.buttons["tab-progress"].tap()
-        XCTAssertTrue(el(app, "progress-estimates").waitForExistence(timeout: 10))
-        XCTAssertTrue(el(app, "progress-forecast").exists)
-        XCTAssertTrue(app.staticTexts["Precisa de um resultado de meia maratona ou mais longo."].exists, "an unavailable estimate shows its reason, never a number")
-        attach(app, "Progresso — estimativas e cenário do plano")
-        app.swipeUp()
+        XCTAssertTrue(el(app, "progress-summary").waitForExistence(timeout: 10))
+        XCTAssertTrue(el(app, "progress-consistency").exists)
+        XCTAssertTrue(el(app, "progress-period").exists)
+        XCTAssertFalse(el(app, "progress-forecast").exists, "'Se você seguir o plano' is not in the Progresso frames")
+        XCTAssertFalse(app.staticTexts["Se você seguir o plano"].exists)
+        attach(app, "Progresso — Geral")
+        var tries = 0
+        while !el(app, "progress-volume").exists && tries < 4 { app.swipeUp(); tries += 1 }
         XCTAssertTrue(el(app, "progress-volume").exists)
-        attach(app, "Progresso — volume e consistência")
+        app.swipeDown(); app.swipeDown(); app.swipeDown()
+        app.buttons["progress-tab-run"].tap()
+        XCTAssertTrue(el(app, "progress-estimates").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Precisa de um resultado de meia maratona ou mais longo."].exists, "an unavailable estimate shows its reason, never a number")
+        XCTAssertFalse(el(app, "progress-summary").exists)
+        attach(app, "Progresso — Corrida")
+        app.buttons["progress-tab-strength"].tap()
+        XCTAssertTrue(el(app, "progress-loads").waitForExistence(timeout: 5))
+        attach(app, "Progresso — Força")
+    }
+
+    /// #163 (`687:2298`): one section per plan week with the record's counts, rows grouped by day, the chips and the search narrow the
+    /// list, and the jump menu is offered.
+    @MainActor
+    func testHistorySearchFiltersAndDayGroups() {
+        let app = launch("week-done")
+        app.buttons["tab-history"].tap()
+        let section = el(app, "history-section-week-0")
+        XCTAssertTrue(section.waitForExistence(timeout: 10))
+        XCTAssertTrue(section.label.contains("5 de 6 previstas até hoje"), section.label)
+        XCTAssertTrue(el(app, "history-jump").exists)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'history-row-'"))
+        XCTAssertEqual(rows.count, 6)
+        app.buttons["history-filter-strength"].tap()
+        XCTAssertEqual(rows.count, 2, "Força: the two strength reports")
+        XCTAssertTrue(app.buttons["history-filter-strength"].isSelected)
+        app.buttons["history-filter-all"].tap()
+        let search = app.textFields["history-search"]
+        search.tap(); search.typeText("goblet")
+        XCTAssertEqual(rows.count, 1, "an exercise logged in the report is found")
+        attach(app, "Histórico — busca por exercício")
+    }
+
+    /// #163 evidence: named captures (the Figma node in the name) of Histórico and Progresso, exported per appearance by
+    /// `audits/v1-ios-swiftui-2026-11-26/results/i163-histprog/captures.sh`. Reached by identifiers only.
+    @MainActor
+    func testCapturesHistoryAndProgress() {
+        let mode = XCUIDevice.shared.appearance == .dark ? "escuro" : "claro"
+        func shot(_ app: XCUIApplication, _ name: String) {
+            Thread.sleep(forTimeInterval: 1.0)
+            let a = XCTAttachment(screenshot: app.screenshot()); a.name = "i163 \(name) · pt-BR-\(mode)"; a.lifetime = .keepAlways; add(a)
+        }
+        let app = launch("week-done")
+        app.buttons["tab-history"].tap()
+        XCTAssertTrue(el(app, "history-section-week-0").waitForExistence(timeout: 10))
+        shot(app, "50 687-2298 Historico (topo)")
+        app.swipeUp(); shot(app, "50 687-2298 Historico (dias)")
+        app.buttons["tab-progress"].tap()
+        XCTAssertTrue(el(app, "progress-summary").waitForExistence(timeout: 10))
+        shot(app, "60 728-68 Progresso Geral (topo)")
+        app.swipeUp(); shot(app, "60 728-68 Progresso Geral (planejado e feito)")
+        app.swipeUp(); shot(app, "60 728-68 Progresso Geral (capacidade e cargas)")
+        app.swipeDown(); app.swipeDown(); app.swipeDown()
+        app.buttons["progress-tab-run"].tap()
+        XCTAssertTrue(el(app, "progress-estimates").waitForExistence(timeout: 5))
+        shot(app, "60 729-478 Progresso Corrida (parcial)")
+        app.buttons["progress-tab-strength"].tap()
+        XCTAssertTrue(el(app, "progress-loads").waitForExistence(timeout: 5))
+        shot(app, "60 730-748 Progresso Forca (parcial)")
     }
 }

@@ -4,7 +4,7 @@ import SwiftUI
 public enum RMIcon: String, CaseIterable, Sendable {
     case corrida, forca, descanso, prova, hoje, plano, historico, progresso
     case chevronDireita = "chevron-direita", chevronEsquerda = "chevron-esquerda", chevronBaixo = "chevron-baixo", chevronCima = "chevron-cima"
-    case play, pausa, check, cadeado, voz, compartilhar, mais, fechar, repetir, lista, ajustes, relogio, marco, gps, adicionar, coroa
+    case play, pausa, check, cadeado, voz, compartilhar, mais, fechar, repetir, lista, ajustes, relogio, marco, gps, adicionar, coroa, buscar
     /// Figma `Ícone/hibrido` (run and strength together: onboarding 02, 07, 09).
     case hibrido
 
