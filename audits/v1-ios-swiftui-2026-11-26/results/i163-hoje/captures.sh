@@ -12,8 +12,8 @@ xcrun simctl bootstatus "$UDID" -b >/dev/null || { echo "could not boot $SIM" >&
 for m in "${MODES[@]}"; do
   xcrun simctl ui "$UDID" appearance "$([ "$m" = escuro ] && echo dark || echo light)" || exit 1
   rb="$TMP/$m.xcresult"
-  # At most two UI suites on this Mac at once (AGENTS.md rule 5).
-  while [ "$(pgrep -f '^/Applications/Xcode[^ ]*/xcodebuild .*test' | wc -l | tr -d ' ')" -ge 2 ]; do sleep 20; done
+  # At most five UI suites on this Mac at once (AGENTS.md rule 5, Founder 01/12).
+  while [ "$(pgrep -f '^/Applications/Xcode[^ ]*/xcodebuild .*test' | wc -l | tr -d ' ')" -ge 5 ]; do sleep 20; done
   ( cd "$ROOT/ios/App" && xcodebuild test -project RepMile.xcodeproj -scheme RepMile -destination "platform=iOS Simulator,id=$UDID" \
       -derivedDataPath "$ROOT/ios/.build/DD-i163-ui" -only-testing:RepMileUITests/TodayFocusUITests -resultBundlePath "$rb" >"$TMP/$m.log" 2>&1 )
   rc=$?; echo "$m: xcodebuild exit $rc · $(grep -E 'Executed [0-9]+ tests' "$TMP/$m.log" | tail -1 | sed 's/^[[:space:]]*//')"
