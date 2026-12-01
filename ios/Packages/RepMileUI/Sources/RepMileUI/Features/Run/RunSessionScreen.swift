@@ -67,18 +67,14 @@ struct RunSessionScreen: View {
 
     private var live: some View {
         // #38: a safety gate that applies now (also one that arrived while the recording was stopped by a killed process) withholds the
-        // prescription: no step, target, intensity or countdown; the recording, its measurement, pause and finish → report stay.
+        // prescription: no step, target, intensity, timeline or countdown; the recording, its measurement, pause and finish → report stay.
         let gate = model.runSafetyGate(for: session)
         let current = gate == nil ? recorder.currentStep : nil
         let step = current.map { runSteps.indices.contains($0.index) ? runSteps[$0.index] : nil } ?? nil
+        let steps = recorder.state?.steps ?? []
         let paused = recorder.state?.phase == .paused
         return VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(session.map(TodayContent.title) ?? L.t("run.freeRun")).rmText(.subtitulo)
-                Spacer()
-                LocationChip(state: recorder.location)
-            }
-            .padding(.top, 12)
+            VStack(spacing: 0) { header }.padding(.top, 4)
             if let gate, gate == .blocked, model.plan?.clinicalGuidance == .urgentCare {
                 // #73 (QRE P3-3): a hold at URGENT_CARE_ADVISED shows its existing INTERIM text, never "a gravação continua".
                 UrgentCareBanner(reportKept: true)
@@ -89,85 +85,118 @@ struct RunSessionScreen: View {
                     .padding(.top, 20)
                     .accessibilityIdentifier("run-safety-gate")
             }
-            if let c = current, let s = recorder.state {
-                Text(L.f("run.step", "\(c.index + 1)", "\(s.steps.count)") + " · " + (L.code("step", Code(raw: c.step.kind)) ?? ""))
-                    .rmText(.micro, RM.Palette.textoSecundario).padding(.top, 32)
-                    .accessibilityIdentifier("run-step")
+            if let c = current, !steps.isEmpty {
+                RunStepTimeline(steps: steps, current: (c.index, c.remaining)).padding(.top, 22)
             }
-            Spacer()
-            VStack(alignment: .leading, spacing: 4) {
-                if let c = current, case .seconds = c.step.target {
-                    Text(Fmt.clock(c.remaining)).rmText(.numeroXXL).monospacedDigit().minimumScaleFactor(0.5).lineLimit(1)
+            VStack(spacing: 2) {
+                if paused {
+                    Text(L.t("run.paused")).rmText(.micro, RM.Palette.agora)
+                } else if let c = current {
+                    Text(RunStepText.headline(steps: steps, index: c.index)).rmText(.micro, RM.Palette.corrida)
+                        .accessibilityIdentifier("run-step")
+                }
+                if let c = current, case .seconds(let total) = c.step.target {
+                    Text(Fmt.clock(c.remaining)).rmText(.numeroXXL, paused ? RM.Palette.textoSecundario : RM.Palette.textoPrimario)
+                        .monospacedDigit().minimumScaleFactor(0.5).lineLimit(1)
                         .accessibilityIdentifier("run-timer")
-                    Text(L.t("run.remaining")).rmText(.detalhe, RM.Palette.textoSecundario)
+                    Text(paused ? RunStepText.pausedCaption(steps: steps, index: c.index) : L.f("run.remainingOf", Fmt.clock(total)))
+                        .rmText(.corpo, RM.Palette.textoSecundario)
                 } else if let c = current, case .metres = c.step.target {
                     Text(Fmt.distance(km: c.remaining / 1000)).rmText(.numeroXL).accessibilityIdentifier("run-timer")
-                    Text(L.t("run.distanceStep")).rmText(.detalhe, RM.Palette.textoSecundario)
+                    Text(L.t("run.distanceStep")).rmText(.corpo, RM.Palette.textoSecundario).multilineTextAlignment(.center)
                 } else {
-                    Text(Fmt.clock(recorder.movingTime)).rmText(.numeroXXL).monospacedDigit().minimumScaleFactor(0.5).lineLimit(1)
+                    Text(Fmt.clock(recorder.movingTime)).rmText(.numeroXXL, paused ? RM.Palette.textoSecundario : RM.Palette.textoPrimario)
+                        .monospacedDigit().minimumScaleFactor(0.5).lineLimit(1)
                         .accessibilityIdentifier("run-timer")
-                    Text(L.t("run.elapsed")).rmText(.detalhe, RM.Palette.textoSecundario).accessibilityIdentifier("run-timer-elapsed")
-                }
-                if let i = step?.intensity {
-                    HStack(spacing: 12) {
-                        if let e = L.code("effort", i.effortDomain) { Text(e.capitalizedFirst).rmText(.subtitulo, RM.Palette.corrida) }
-                        if let p = i.pace { Text(Fmt.paceBand(fast: p.fastSecondsPerKm, slow: p.slowSecondsPerKm)).rmText(.rotulo, RM.Palette.textoSecundario) }
-                    }
-                    .padding(.top, 12)
+                    Text(L.t("run.elapsed")).rmText(.corpo, RM.Palette.textoSecundario).accessibilityIdentifier("run-timer-elapsed")
                 }
             }
-            Spacer()
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Fmt.clock(recorder.movingTime)).rmText(.numeroM).monospacedDigit()
-                    Text(L.t("run.elapsed")).rmText(.detalhe, RM.Palette.textoSecundario)
-                }
-                Spacer()
-                if let m = recorder.measuredMetres {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(Fmt.distance(km: m / 1000)).rmText(.numeroM)
-                        Text(L.t("run.measuredLocal")).rmText(.tab, RM.Palette.textoTerciario)
-                    }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 20)
+            if !paused, let i = step?.intensity {
+                if let rpe = i.rpe, !rpe.isEmpty { RunEffortScale(rpe: rpe, domain: i.effortDomain).padding(.top, 24) }
+                if let p = i.pace { RunPaceBand(pace: p).padding(.top, 22) }
+            }
+            if paused { Text(L.t("run.soFar")).rmText(.micro, RM.Palette.textoTerciario).padding(.top, 28) }
+            HStack(alignment: .top, spacing: 12) {
+                RunStat(value: Fmt.clock(recorder.movingTime), label: L.t(paused ? "run.stat.trainingTime" : "run.stat.totalTime"))
+                RunStat(value: recorder.measuredMetres.map { Fmt.distance(km: $0 / 1000) } ?? "–", label: L.t("run.measuredLocal"))
                     .accessibilityIdentifier("run-local-distance")
-                }
             }
-            if let c = current, case .metres = c.step.target, recorder.location != .good {
-                SecondaryPillButton(L.t("run.nextStep"), icon: .chevronDireita) { recorder.advanceDistanceStep() }.padding(.top, 12)
-            }
-            HStack(spacing: 16) {
-                Button { paused ? recorder.resume() : recorder.pause() } label: {
-                    RMIconView(paused ? .play : .pausa, size: 28).foregroundStyle(RM.Palette.agoraSobre)
-                        .frame(width: 88, height: 88).background(RM.Palette.agora, in: Circle())
+            .padding(.top, paused ? 12 : 20)
+            if paused {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L.t("run.pauseNote.title")).rmText(.rotulo)
+                    Text(L.t("run.pauseNote.body")).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel(paused ? L.t("run.resume") : L.t("run.pause"))
-                .accessibilityIdentifier("run-pause")
-                Button { confirmFinish = true } label: {
-                    Text(L.t("run.finish")).rmText(.botao).frame(maxWidth: .infinity, minHeight: 56).background(RM.Palette.fundoElevado2, in: Capsule())
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityIdentifier("run-finish")
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .padding(.top, 20)
+            } else if let c = current, let next = RunStepText.next(steps: steps, index: c.index) {
+                nextCard(next, canSkip: { if case .metres = c.step.target { return recorder.location != .good }; return false }())
             }
-            .padding(.top, 24).padding(.bottom, 12)
+            Spacer(minLength: 16)
+            controls(paused: paused, gated: gate != nil)
         }
         .padding(.horizontal, RM.Space.gutter)
-        .overlay(alignment: .top) { if paused { Text(L.t("run.paused")).rmText(.micro, RM.Palette.marco).padding(.top, 4) } }
         .accessibilityElement(children: .contain).accessibilityIdentifier("screen-run")
     }
-}
 
-struct LocationChip: View {
-    let state: LocationState
-    var body: some View {
-        HStack(spacing: 6) {
-            RMIconView(.gps, size: 14)
-            if state != .good { Text(L.t("location." + state.rawValue)).rmText(.tab).lineLimit(2).frame(maxWidth: 170, alignment: .leading) }
+    /// `879:2010`: the session title and its day, centred; the GPS state at the right. (The chevron that minimises the run has no flow in
+    /// V1: the run stays on screen until it is finished.)
+    @ViewBuilder private var header: some View {
+        ZStack {
+            VStack(spacing: 1) {
+                Text(session.map(TodayContent.title) ?? L.t("run.freeRun")).rmText(.subtitulo).lineLimit(1)
+                if let d = session?.date ?? recorder.state?.sessionDate {
+                    Text(Fmt.weekdayName(d).replacingOccurrences(of: "-feira", with: "") + ", " + Fmt.dayMonthShort(d)).rmText(.detalhe, RM.Palette.textoSecundario)
+                }
+            }
+            .padding(.horizontal, 96)
+            HStack { Spacer(); LocationChip(state: recorder.location) }
         }
-        .foregroundStyle(state == .good ? RM.Palette.positivo : RM.Palette.textoSecundario)
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(RM.Palette.fundoElevado, in: Capsule())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L.t("location." + state.rawValue))
-        .accessibilityIdentifier("run-location-" + state.rawValue)
+        .frame(minHeight: 44)
+        if recorder.location != .good {
+            Text(L.t("location." + recorder.location.rawValue)).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity).padding(.top, 6)
+        }
+    }
+
+    /// "A seguir" (`879:2084`): the next step; "Pular etapa" only where the recorder can move on (a distance step without a good signal).
+    private func nextCard(_ text: String, canSkip: Bool) -> some View {
+        HStack(spacing: 10) {
+            Text(L.t("run.next")).rmText(.micro, RM.Palette.textoTerciario)
+            Text(text).rmText(.rotulo).frame(maxWidth: .infinity, alignment: .leading)
+            if canSkip {
+                Button { recorder.advanceDistanceStep() } label: { Text(L.t("run.skipStep")).rmText(.rotulo, RM.Palette.textoSecundario) }
+                    .buttonStyle(.plain).accessibilityIdentifier("run-skip-step")
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.top, 18)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("run-next")
+    }
+
+    /// `879:2089` (running: Pausar) and `659:401` (paused: Encerrar, Retomar). Under a safety gate "Encerrar" stays one tap away.
+    private func controls(paused: Bool, gated: Bool) -> some View {
+        HStack(alignment: .bottom) {
+            if paused || gated {
+                RunControl(icon: .fechar, label: L.t("run.end")) { confirmFinish = true }.accessibilityIdentifier("run-finish")
+            } else {
+                Color.clear.frame(width: 56, height: 1)
+            }
+            Spacer()
+            RunControl(icon: paused ? .play : .pausa, label: paused ? L.t("run.resume") : L.t("run.pause"), main: true) {
+                paused ? recorder.resume() : recorder.pause()
+            }
+            .accessibilityIdentifier("run-pause")
+            Spacer()
+            Color.clear.frame(width: 56, height: 1)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 20).padding(.bottom, 12)
     }
 }
