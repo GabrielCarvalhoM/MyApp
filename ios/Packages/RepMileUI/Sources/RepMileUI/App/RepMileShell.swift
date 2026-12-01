@@ -89,7 +89,7 @@ public struct RepMileShell: View {
             } else {
                 switch model.route {
                 case .loading: LoadingSkeleton()
-                case .app:
+                case _ where model.route.opensTabs:   // `.app`, and a load error: Hoje shows it under the tab bar (`577:2074`)
                     #if DEBUG
                     // `-route` (#98): the fixture composition only; the live composition never opens a Debug route.
                     AppTabs(debugRoute: live == nil ? DebugRoute.launch : nil)
@@ -141,6 +141,7 @@ public struct RepMileShell: View {
 
 enum Route: Hashable {
     case profile
+    case dataPrivacy
     case hrZones
     case session(String, String)
 }
@@ -197,12 +198,7 @@ struct AppTabs: View {
                 switch tab {
                 case .today:
                     NavigationStack(path: $todayPath) {
-                        TodayView(openProfile: { todayPath.append(.profile) },
-                                  openSession: { todayPath.append(.session($0.id, $0.date)) },
-                                  startSession: start,
-                                  openChanges: { sheet = .changes },
-                                  openReadiness: { sheet = .readiness }, scrollTo: todayScrollTo,
-                                  scrolled: { todayScrollTo = nil })
+                        today
                             .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .toolbar(.hidden, for: .navigationBar)
                             .background(RM.Palette.fundoApp)
@@ -264,6 +260,20 @@ struct AppTabs: View {
         #endif
     }
 
+    /// Hoje, or the load error in its place (`577:2074`): the tabs stay, and "Ver o plano salvo" opens Plano.
+    @ViewBuilder private var today: some View {
+        if case .operationalError(let code) = model.route {
+            LoadErrorView(code: code, retry: { Task { await model.load() } }, openSavedPlan: { tab = .plan })
+        } else {
+            TodayView(openProfile: { todayPath.append(.profile) },
+                      openSession: { todayPath.append(.session($0.id, $0.date)) },
+                      startSession: start,
+                      openChanges: { sheet = .changes },
+                      openReadiness: { sheet = .readiness }, scrollTo: todayScrollTo,
+                      scrolled: { todayScrollTo = nil })
+        }
+    }
+
     #if DEBUG
     /// Opens what `-route` names exactly as a tap would: the tab and stacks, then a start through `start(_:)` (the host's gate) or a sheet.
     private func apply(_ route: DebugRoute) {
@@ -293,10 +303,11 @@ struct AppTabs: View {
     @ViewBuilder private func destination(_ r: Route) -> some View {
         switch r {
         case .profile:
-            ProfileScreen(viewModel: ProfileViewModel(writer: model.writer, reload: { [model] in await model.load() },
-                                                      eraseRecordings: { [recorder] in try? recorder.eraseAllRecordings() },
-                                                      accountErased: { [model] in await model.accountErased() }),
-                          openZones: { todayPath.append(.hrZones) })
+            ProfileScreen(openZones: { todayPath.append(.hrZones) }, openDataPrivacy: { todayPath.append(.dataPrivacy) })
+        case .dataPrivacy:
+            DataPrivacyScreen(viewModel: ProfileViewModel(writer: model.writer, reload: { [model] in await model.load() },
+                                                          eraseRecordings: { [recorder] in try? recorder.eraseAllRecordings() },
+                                                          accountErased: { [model] in await model.accountErased() }))
         case .hrZones: HeartRateZonesScreen()
         case .session(let id, let date):
             if let s = (model.plan?.week?.sessions ?? []).first(where: { $0.id == id && $0.date == date })

@@ -97,33 +97,79 @@ final class ProfileZonesTests: XCTestCase {
         attach(app, "71 — depois de salvar, relido")
     }
 
-    /// #58: a recorded consent says "Registrado." and no error; the failure path (no capture refuses a consent) is covered by unit tests.
     @MainActor
-    func testRecordedConsentIsShownWithoutError() {
-        let app = launch("today")
+    private func openDataPrivacy(_ scenario: String) -> XCUIApplication {
+        let app = launch(scenario)
         XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 10))
         app.buttons["open-profile"].tap()
-        let revoke = app.buttons["consent-revoke-LEARNING"]
+        let row = app.buttons["profile-data-privacy"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        while !row.isHittable { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(el(app, "screen-data-privacy").waitForExistence(timeout: 5))
+        return app
+    }
+
+    /// #58 / #163 B5: before a write the state is unknown (one menu, never "Dar" and "Retirar" side by side); a recorded revocation shows the
+    /// switch off, with no error.
+    @MainActor
+    func testRecordedConsentShowsItsStateWithoutError() {
+        let app = openDataPrivacy("today")
+        let menu = el(app, "consent-menu-LEARNING")
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Dar consentimento"].exists, "no grant button on screen before the menu opens")
+        XCTAssertFalse(app.buttons["Retirar consentimento"].exists, "no revoke button on screen before the menu opens")
+        while !menu.isHittable { app.swipeUp() }
+        menu.tap()
+        let revoke = app.buttons["Retirar consentimento"].firstMatch
         XCTAssertTrue(revoke.waitForExistence(timeout: 5))
-        while !revoke.isHittable { app.swipeUp() }
         revoke.tap()
-        XCTAssertTrue(app.staticTexts["Registrado."].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["consent-revoke-LEARNING"].exists)
+        let sw = el(app, "consent-switch-LEARNING")
+        XCTAssertTrue(sw.waitForExistence(timeout: 5))
+        XCTAssertEqual(sw.value as? String, "Desligado")
+        XCTAssertFalse(el(app, "consent-menu-LEARNING").exists)
         XCTAssertFalse(el(app, "consent-failed-LEARNING").exists)
-        attach(app, "70 — consentimento registrado")
+        XCTAssertTrue(el(app, "consent-menu-HEALTH_SIGNALS").exists, "another purpose stays unknown")
+        attach(app, "842:1948 — consentimento registrado (Aprendizado desligado)")
     }
 
     @MainActor
     func testEraseAccountReachesTheErasedState() {
-        let app = launch("today")
-        XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 10))
-        app.buttons["open-profile"].tap()
-        XCTAssertTrue(el(app, "profile-synthetic").waitForExistence(timeout: 5))
-        attach(app, "70 — perfil e ajustes")
+        let app = openDataPrivacy("today")
         let erase = app.buttons["profile-erase-account"]
         while !erase.isHittable { app.swipeUp() }
         erase.tap()
         app.buttons["profile-erase-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "state-gone").waitForExistence(timeout: 5))
+    }
+
+    /// #163: Perfil (`512:985`) and Dados e privacidade (`842:1948`) in both appearances; no developer copy, no row the app cannot back.
+    @MainActor
+    func testPerfilCapturesInBothAppearances() {
+        let original = XCUIDevice.shared.appearance
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = original }
+        for (appearance, name) in [(XCUIDevice.Appearance.light, "claro"), (.dark, "escuro")] {
+            XCUIDevice.shared.appearance = appearance
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "appearance")], timeout: 1.5)
+            let app = launch("today")
+            XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 10))
+            app.buttons["open-profile"].tap()
+            XCTAssertTrue(el(app, "screen-profile").waitForExistence(timeout: 5))
+            for gone in ["profile-synthetic", "consent-revoke-COACHING"] { XCTAssertFalse(el(app, gone).exists, gone) }
+            XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'quando houver'")).firstMatch.exists)
+            for id in ["profile-close", "profile-hr-zones", "profile-language", "profile-data-privacy"] { XCTAssertTrue(el(app, id).exists, id) }
+            Thread.sleep(forTimeInterval: 0.8)
+            attach(app, "i163 512-985 perfil · \(name)")
+            app.buttons["profile-data-privacy"].tap()
+            XCTAssertTrue(el(app, "screen-data-privacy").waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.8)
+            attach(app, "i163 842-1948 dados-e-privacidade · \(name)")
+            app.swipeUp(); Thread.sleep(forTimeInterval: 0.8)
+            attach(app, "i163 842-1948 dados-e-privacidade-rolado · \(name)")
+            app.buttons["privacy-back"].tap()
+            app.buttons["profile-close"].tap()
+            XCTAssertTrue(app.buttons["tab-today"].waitForExistence(timeout: 5), "close returns to Hoje")
+            app.terminate()
+        }
     }
 }

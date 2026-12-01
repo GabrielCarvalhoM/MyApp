@@ -139,13 +139,16 @@ struct SessionDetailView: View {
                                     enabled: model.canStart(session)) { onStart(session) }
                     .accessibilityIdentifier("session-start")
                 if case .notStartable(let r) = startability {
+                    // #145: the caption sits on its own native glass, never on a full-width opaque footer.
                     Text(L.t("reason." + r.rawValue)).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .rmGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .accessibilityIdentifier("session-start-reason")
                 }
             }
         }
+        // #145 (Founder): the CTA floats over the content with no plate behind it; the inset keeps the last section reachable above it.
         .padding(.horizontal, RM.Space.gutter).padding(.top, 8).padding(.bottom, 8)
-        .background(entry == nil && !paused ? RM.Palette.fundoApp : .clear)   // opaque: the caption never sits over content
     }
 }
 
