@@ -3,10 +3,10 @@
 // Every earlier record test asserts "nothing else changed in CoachingCore since <its base>", tests included, so each later line (even one that
 // only adds a test) made it fail by design, and a successor had to be written (51 failures by 90452b8). This test checks what those records
 // protect, by class, so that test-only work never needs another successor:
-// - the RUNTIME is the bytes REPMILE-COACHINGCORE-V1-CCPPLAN2-RECHECK-AMENDMENT-7 binds (CCP-PLAN-2 recheck fix, issue #151; repointed from CCPPLAN2-AMENDMENT-6, CCPD24-AMENDMENT-5,
+// - the RUNTIME is the bytes REPMILE-COACHINGCORE-V1-I161-REDFLAG-AMENDMENT-8 binds (#161; repointed from CCPPLAN2-RECHECK-AMENDMENT-7, CCPPLAN2-AMENDMENT-6, CCPD24-AMENDMENT-5,
 //   CCP79-AMENDMENT-4, -3 and FIVE-ZONE-AMENDMENT-2 before it, as HISTORICAL_TEST_POLICY.md section 4 rule 1 requires): every consumed file byte-identical, no consumed file added or removed, the CoachingHost
 //   production bundle the one recorded, the dependencies and lockfile unchanged;
-// - every RECORD is its sealed bytes: the eight records of the amendment chain at their own commits, and every record under v1/ as of 90452b8;
+// - every RECORD is its sealed bytes: the nine records of the amendment chain at their own commits, and every record under v1/ as of 90452b8;
 // - the verifier of the runtime in force fails ONLY on test infrastructure (test/**, scripts/suite-*.mjs, package.json's scripts), and each earlier
 //   verifier only on that and on what the later amendments declare.
 // A change of src/ or of a file the runtime reads fails here, as it should: it is an amendment, with its own record (HISTORICAL_TEST_POLICY.md).
@@ -24,7 +24,8 @@ const sha=f=>createHash('sha256').update(fs.readFileSync(path.join(ROOT,f))).dig
 const git=(...a)=>execFileSync('git',a,{cwd:ROOT,encoding:'utf8',maxBuffer:1<<28});
 const shaAt=(commit,f)=>createHash('sha256').update(execFileSync('git',['show',`${commit}:${f}`],{cwd:ROOT,maxBuffer:1<<28})).digest('hex');
 const verify=script=>spawnSync(process.execPath,[path.join(ROOT,'CoachingCore/scripts',script),'--check'],{cwd:ROOT,encoding:'utf8'});
-const REC=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/CCPPLAN2_RECHECK_V1.json'),'utf8'));
+const REC=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/I161_REDFLAG_BEFORE_WEEK1_V1.json'),'utf8'));
+const REC7=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/CCPPLAN2_RECHECK_V1.json'),'utf8'));
 const REC6=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/CCPPLAN2_PLAN_QUALITY_V1.json'),'utf8'));
 const REC5=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/CCPD24_RETENTION_RETURN_V1.json'),'utf8'));
 const REC4=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/CCP79_ITEM6_AMENDMENT_V1.json'),'utf8'));
@@ -40,8 +41,8 @@ function consumed(){
  return [...src,...[...data].sort()];
 }
 
-test('the runtime in force is the bytes REPMILE-COACHINGCORE-V1-CCPPLAN2-RECHECK-AMENDMENT-7 binds: every consumed file, nothing added or removed, the production bundle',()=>{
- assert.equal(REC.revision,'REPMILE-COACHINGCORE-V1-CCPPLAN2-RECHECK-AMENDMENT-7');
+test('the runtime in force is the bytes REPMILE-COACHINGCORE-V1-I161-REDFLAG-AMENDMENT-8 binds: every consumed file, nothing added or removed, the production bundle',()=>{
+ assert.equal(REC.revision,'REPMILE-COACHINGCORE-V1-I161-REDFLAG-AMENDMENT-8');
  assert.equal(REC.fileCount,Object.keys(REC.files).length);
  assert.equal(REC.filesDigest,createHash('sha256').update(JSON.stringify(REC.files)).digest('hex'),'the record is internally consistent');
  const changed=Object.entries(REC.files).filter(([f,h])=>!fs.existsSync(path.join(ROOT,f))||sha(f)!==h).map(([f])=>f);
@@ -56,15 +57,15 @@ test('dependencies are unchanged: package.json differs from 90452b8 at most in i
  assert.equal(sha('CoachingCore/package-lock.json'),shaAt(ANCHOR,'CoachingCore/package-lock.json'));
 });
 test('every record is its sealed bytes: the amendment chain at its own commits, and every record under v1/ as of 90452b8',()=>{
- for(const [f,c] of [['CoachingCore/v1/FINAL_RELEASE_FREEZE_V1.json','6482749'],['CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json','bec39c5'],['CoachingCore/v1/HR5_RUNNA_AMENDMENT_V1.json','9a88521'],['CoachingCore/v1/CCP79_SAFETY_AMENDMENT_V1.json','e7c35b6'],['CoachingCore/v1/CCP79_ITEM6_AMENDMENT_V1.json','3abf413'],['CoachingCore/v1/CCPD24_RETENTION_RETURN_V1.json','36ee961'],['CoachingCore/v1/CCPPLAN2_PLAN_QUALITY_V1.json','74c27c4'],['CoachingCore/v1/CCPPLAN2_RECHECK_V1.json','0fc9a04']])
+ for(const [f,c] of [['CoachingCore/v1/FINAL_RELEASE_FREEZE_V1.json','6482749'],['CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json','bec39c5'],['CoachingCore/v1/HR5_RUNNA_AMENDMENT_V1.json','9a88521'],['CoachingCore/v1/CCP79_SAFETY_AMENDMENT_V1.json','e7c35b6'],['CoachingCore/v1/CCP79_ITEM6_AMENDMENT_V1.json','3abf413'],['CoachingCore/v1/CCPD24_RETENTION_RETURN_V1.json','36ee961'],['CoachingCore/v1/CCPPLAN2_PLAN_QUALITY_V1.json','74c27c4'],['CoachingCore/v1/CCPPLAN2_RECHECK_V1.json','0fc9a04'],['CoachingCore/v1/I161_REDFLAG_BEFORE_WEEK1_V1.json','1d19b7f']])
   assert.equal(sha(f),shaAt(c,f),f+' is the bytes of '+c);
  const at=git('ls-tree','--name-only',`${ANCHOR}:CoachingCore/v1`).split('\n').filter(f=>f.endsWith('.json'));
  assert.ok(at.length>=24);
  for(const n of at){const f='CoachingCore/v1/'+n;assert.ok(fs.existsSync(path.join(ROOT,f)),f+' is kept');assert.equal(sha(f),shaAt(ANCHOR,f),f+' is not rewritten');}
 });
-test('successor of v1hr5r-successors.test.mjs (the verifier of the runtime in force, amendment-7, passes): it fails, if at all, only because test infrastructure was added or changed',()=>{
- const r=verify('v1-ccpplan2-recheck-amendment.mjs');
- if(r.status===0){assert.match(r.stdout,/REPMILE-COACHINGCORE-V1-CCPPLAN2-RECHECK-AMENDMENT-7: 91\/91 consumed files byte-identical/);return;}
+test('successor of v1hr5r-successors.test.mjs (the verifier of the runtime in force, amendment-8, passes): it fails, if at all, only because test infrastructure was added or changed',()=>{
+ const r=verify('v1-i161-amendment.mjs');
+ if(r.status===0){assert.match(r.stdout,/REPMILE-COACHINGCORE-V1-I161-REDFLAG-AMENDMENT-8: 91\/91 consumed files byte-identical/);return;}
  const lines=r.stderr.split('\n').filter(Boolean);assert.ok(lines.length>0);
  for(const l of lines){
   assert.match(l,/^(CHANGED and not declared|UNTRACKED): /,'only the "nothing else changed" step may fail: '+l);
@@ -72,17 +73,18 @@ test('successor of v1hr5r-successors.test.mjs (the verifier of the runtime in fo
   assert.ok(named.length>0&&named.every(INFRA),'a file that is not test infrastructure: '+named.filter(f=>!INFRA(f)).join(', '));
  }
 });
-test('successor of v1hr5r-successors.test.mjs (amendments 6, 5, 4, 3 and 2, AMENDMENT-1 and the original freeze fail only on what the later amendments declare): the same, with test infrastructure allowed',()=>{
- const DECLARED7=[...REC.amended.map(a=>a.file),...Object.keys(REC.amendedTests),...REC.added,'CoachingCore/v1/CCPPLAN2_RECHECK_V1.json'];
+test('successor of v1hr5r-successors.test.mjs (amendments 7, 6, 5, 4, 3 and 2, AMENDMENT-1 and the original freeze fail only on what the later amendments declare): the same, with test infrastructure allowed',()=>{
+ const DECLARED8=[...REC.amended.map(a=>a.file),...Object.keys(REC.amendedTests),...REC.added,'CoachingCore/v1/I161_REDFLAG_BEFORE_WEEK1_V1.json'];
+ const DECLARED7=[...DECLARED8,...REC7.amended.map(a=>a.file),...Object.keys(REC7.amendedTests),...REC7.added,'CoachingCore/v1/CCPPLAN2_RECHECK_V1.json'];
  const DECLARED6=[...DECLARED7,...REC6.amended.map(a=>a.file),...Object.keys(REC6.amendedTests),...REC6.added,'CoachingCore/v1/CCPPLAN2_PLAN_QUALITY_V1.json'];
  const DECLARED5=[...DECLARED6,...REC5.amended.map(a=>a.file),...Object.keys(REC5.amendedTests),...REC5.added,'CoachingCore/v1/CCPD24_RETENTION_RETURN_V1.json'];
  const DECLARED4=[...DECLARED5,...REC4.amended.map(a=>a.file),...Object.keys(REC4.amendedTests),...REC4.added,'CoachingCore/v1/CCP79_ITEM6_AMENDMENT_V1.json'];
  const DECLARED3=[...DECLARED4,...REC3.amended.map(a=>a.file),...Object.keys(REC3.amendedTests),...REC3.added,'CoachingCore/v1/CCP79_SAFETY_AMENDMENT_V1.json'];
  const DECLARED=[...DECLARED3,...REC2.amended.map(a=>a.file),...Object.keys(REC2.amendedTests),...REC2.added,...REC2.addedConsumed,...REC2.noLongerConsumed,'CoachingCore/v1/HR5_RUNNA_AMENDMENT_V1.json'];
  const first=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json'),'utf8'));
- for(const script of ['v1-ccpplan2-amendment.mjs','v1-ccpd24-amendment.mjs','v1-ccp79-item6-amendment.mjs','v1-ccp79-amendment.mjs','v1-hr5-runna-amendment.mjs','v1-five-zone-amendment.mjs','v1-final-release-freeze.mjs']){
+ for(const script of ['v1-ccpplan2-recheck-amendment.mjs','v1-ccpplan2-amendment.mjs','v1-ccpd24-amendment.mjs','v1-ccp79-item6-amendment.mjs','v1-ccp79-amendment.mjs','v1-hr5-runna-amendment.mjs','v1-five-zone-amendment.mjs','v1-final-release-freeze.mjs']){
   const r=verify(script);assert.notEqual(r.status,0,script+' must not pass over the amended bytes');
-  const allowed=new Set(script==='v1-final-release-freeze.mjs'?[...DECLARED,'CoachingCore/src/v1-run-calibration.mjs','CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json',...first.addedConsumed,...first.added]:script==='v1-ccpplan2-amendment.mjs'?DECLARED7:script==='v1-ccpd24-amendment.mjs'?DECLARED6:script==='v1-ccp79-item6-amendment.mjs'?DECLARED5:script==='v1-ccp79-amendment.mjs'?DECLARED4:script==='v1-hr5-runna-amendment.mjs'?DECLARED3:DECLARED);
+  const allowed=new Set(script==='v1-final-release-freeze.mjs'?[...DECLARED,'CoachingCore/src/v1-run-calibration.mjs','CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json',...first.addedConsumed,...first.added]:script==='v1-ccpplan2-recheck-amendment.mjs'?DECLARED8:script==='v1-ccpplan2-amendment.mjs'?DECLARED7:script==='v1-ccpd24-amendment.mjs'?DECLARED6:script==='v1-ccp79-item6-amendment.mjs'?DECLARED5:script==='v1-ccp79-amendment.mjs'?DECLARED4:script==='v1-hr5-runna-amendment.mjs'?DECLARED3:DECLARED);
   for(const l of r.stderr.split('\n').filter(Boolean)){
    const named=[...l.matchAll(/CoachingCore\/[\w./-]+|audits\/[\w./-]+/g)].map(m=>m[0].replace(/[,.]$/,''));
    assert.ok(named.every(f=>allowed.has(f)||INFRA(f)),script+': an undeclared file in: '+l);
