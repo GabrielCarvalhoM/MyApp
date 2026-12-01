@@ -82,6 +82,11 @@ pelo orquestrador, não pelo revisor.
    Runna, TrainingPeaks), declarando cada flexibilização. **Não flexibiliza:** segurança falha fechada, sinais de alerta e urgência,
    limites clínicos (CLINICAL_HUMAN_REQUIRED) e portões de elegibilidade/lesão. Satisfação e retenção do usuário pesam tanto quanto a
    fisiologia.
+   Em cada revisão de prescrição o SSCTR separa: (1) restrições de segurança/elegibilidade inegociáveis; (2) decisões com evidência forte;
+   (3) áreas com várias alternativas válidas; (4) preferências de experiência que escolhem entre alternativas seguras; (5) políticas
+   conservadoras demais sem risco real que as justifique. Considera também a **estabilidade do plano** (sem replanejar sem motivo
+   esportivo) e a **qualidade percebida** (o atleta entende, sente progresso e valor). Doses comuns (4×8, 3×10, 3×12) são referência,
+   não regra universal: o motor escolhe para o indivíduo e explica quando a sessão sai mais curta ou conservadora.
 
 ## Verificar que os agentes estão disponíveis
 

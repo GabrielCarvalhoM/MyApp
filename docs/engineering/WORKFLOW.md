@@ -65,6 +65,16 @@ issue dona, correção na branch certa com revisão e CI, nova integração e re
 passar. Nunca promover por número de testes, CI verde, revisão ou merge. Hardware fica para o checkpoint agrupado do iPhone (#19), sem
 segurar o que não depende dele. Um commit com PASS vira a build verificada do fundador (`tools/orchestration/verified.sh advance`).
 
+**Validação proporcional ao tipo de mudança (fundador, 01/12):** além da jornada real e do Figma,
+- **mudança esportiva** (motor, prescrição): matriz de qualidade do plano com os perfis sintéticos pertinentes (#151), plano inteiro e
+  evolução, incluindo a qualidade percebida pelo atleta; achados com evidência, sem nota subjetiva vendida como ciência;
+- **integração de dados** (HealthKit, histórico, sincronização): correção factual **e estabilidade do plano** (sincronizar ≠ replanejar;
+  nada concluído ou aceito se perde; deduplicação não apaga o legítimo);
+- **governança** (CI, rulesets, rótulos, identidade): testes negativos de contorno e a distinção entre o que o código faz e o que o
+  GitHub de fato impõe, com o risco residual escrito.
+Reaproveitar evidência válida do mesmo commit e cenário; revisores proporcionais ao risco (regra 11); Founder Decision só fora do escopo
+aprovado; nada de reduzir a experiência para caber no motor sem avaliar antes uma emenda proporcional.
+
 ## 3. O que os agentes podem fazer sozinhos
 
 - **Criar tarefa descoberta**: `board.mjs create --title … --body-file … --type … --area … --front … --priority … --release …`.
