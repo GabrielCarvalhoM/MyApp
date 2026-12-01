@@ -1,0 +1,39 @@
+C sync 4: frente C bf7bca80 (#98 #99 #101 #102 #113 #120 #122 #126 #127 #129) -> integração a507102e (#121 CCP-ONB-1).
+Merge ee28e0cb; adaptação do teste ao vivo 8a411dc3 (portões rodados neste commit).
+
+Conflitos:
+- project.pbxproj: união do grupo principal, da fase de fontes dos testes de UI e dos ajustes do app (HealthKit/entitlements/
+  exclusão de Fixtures da integração + ASSETCATALOG_COMPILER_APPICON_NAME do #127). IDs novos da C (94A*, 98A*, 99A*, 102A*, 127A*)
+  mantidos, nenhuma colisão. 126 objetos, 0 duplicados, 0 indefinidos, 0 sem referência; plutil OK.
+- RepMileShell / RepMileLaunchScreen: versão da C (já contém os ganchos da composição ao vivo); .preferredColorScheme(.dark) sai,
+  como a C quis (#94, LaunchAppearanceTests proíbe aparência fixa).
+- FixtureCoachingWriter.onboard: primeiro o hold do CCP-ONB-1 (INVALID_REQUEST, como o host), depois a captura onboard-clinical do #101;
+  restart mantém hold -> indisponível.
+
+LiveCompositionTests: enroll(_:_:) com o mesmo nome e assinatura; percorre 01 -> 29 do onboarding #101 tocando cada tela (rodas e
+contadores como um dedo, sem -onboardingSeed), 31 montado pela resposta do motor real, 32 -> 33 -> 34 -> Hoje. Nenhuma asserção
+relaxada; cada passo confirmado pelo título e cada resposta lida de volta do controle. tapNext ganhou `button:` com padrão.
+
+Portões em 8a411dc3:
+- sim.sh all --sim RepMile-C-2 (app desinstalado antes): 151/151, 0 falhas, 0 pulados
+  (ios/.build/sim-runs/20261201T134959Z/manifest.json, target=simulator result=ok); os 4 testes LiveCompositionTests passaram.
+- RepMileUI unit (xcodebuild test -scheme RepMileUI, RepMile-C-2): 299 testes, 0 falhas.
+- swift-packages.sh --fronts=test: CoachingPresentation 40, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14 PASS;
+  CoachingHost 72 com 1 pulado (MacKeychainIntegrationTests, opt-in CH_REAL_KEYCHAIN=1, conhecido); RepMileUI IOS_BUILD_OK.
+- CoachingCore npm ci && npm test: 1952/1952.
+- guard.mjs: base tag v1-abc-ready-2026-11-26 -> 43 APPROVAL, todos já presentes na integração a507102e (governança e CCP-ONB-1);
+  --base a507102e -> 1329 caminhos OK, 0 aprovação. swift-size: 0 acima do limite.
+
+Telas: live-onboarding/ (primeira conta de testRealOnboardingCreatesAPlanThenEraseMakesTheNextLaunchANewAccount, metade da resolução,
+atleta sintético). Integridade: SHA256SUMS.
+
+Achados (para a frente C; não editados aqui):
+1. CCP-ONB-1 não é usado pelo onboarding da C em bf7bca80: nenhum campo novo é enviado (timeGoalMinutes, temporaryPreference,
+   sameTurnConfirmed, coaching, knownExercises, conditions, specialPopulationNotStated); D02/D03/D05/D12 continuam retidos
+   (OnboardingDraft.holds/build). Consequência: um sinal clínico num rascunho retido (ex.: "Só força" + "Dor hoje") nunca chega ao
+   motor ("Montar meu plano" desabilitado), contra CCP-ONB-1 §X.1 (QRE P1). O que é enviado vai ao motor real sem fixture.
+2. Semanas do plano: 04 e 31 dizem "8 semanas até lá / até os 10 km" para uma prova 29 dias depois do início (seg 7 dez -> ter 5 jan);
+   OnboardingDraft.planWeeks escolhe o menor comprimento que contém a prova, então o plano vai até 31 jan, 3+ semanas depois da prova
+   (04-data-da-prova.png, 31-plano-pronto.png).
+
+Merge não é Verified (AGENTS regra 12).
