@@ -76,7 +76,7 @@ final class PhaseTrackTests: XCTestCase {
     }
 
     /// The engine's 12-week plan (`P-week-plan`: Base, Construção ×3, Consolidação, Construção ×2, Específico ×3, Polimento, race week),
-    /// the one #122 caught as "BaseConstrução": 11 dots and the flag, six names, none overlapping at any text size.
+    /// the one #122 caught as "BaseConstrução": 11 dots and the flag, five names (#163 P18), none overlapping at any text size.
     func testTheEngineTwelveWeekPlanDoesNotOverlap() throws {
         let plan = try Repo.store.decode(PlanView.self, "17-plan-blocked", at: "view")
         let wp = try Repo.store.decode(WeekPlanProjection.self, "P-week-plan")
@@ -86,7 +86,8 @@ final class PhaseTrackTests: XCTestCase {
         XCTAssertEqual(c.phases.filter(\.raceWeek).map(\.id), [wp.weeks.last?.index].compactMap { $0 })
         let geo = PhaseTrackGeometry(phases: c.phases)
         XCTAssertEqual(geo.dots.count, 11)
-        XCTAssertEqual(geo.labelled.map(\.name), ["ESTABLISHMENT", "BUILD", "CONSOLIDATION", "BUILD", "SPECIFIC", "TAPER"].map { L.code("phase", Code(raw: $0)) })
+        // #163 P18: "Construção" is named once (the plan's return to it after the consolidation week is not a second name).
+        XCTAssertEqual(geo.labelled.map(\.name), ["ESTABLISHMENT", "BUILD", "CONSOLIDATION", "SPECIFIC", "TAPER"].map { L.code("phase", Code(raw: $0)) })
         XCTAssertEqual(geo.labelled.filter(\.current).count, 1)
         for category in [UIContentSizeCategory.large, .extraExtraExtraLarge, .accessibilityLarge, .accessibilityExtraExtraExtraLarge] {
             for w in widths {

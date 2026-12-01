@@ -3,12 +3,17 @@ import SwiftUI
 /// "Semana em painéis" (Figma `880:4283`): one panel per day, today wide in the centre; run marks above the baseline (line), strength below
 /// (block). Filled = done, soft dashed = planned, white halo = the next session. Marks scale with prescribed or logged minutes (display only).
 ///
+/// Day focus (#146, `575:2151`): the wide panel is the focused day (today by default). A tap on a narrow panel, or a horizontal swipe on the
+/// strip, focuses another day of this week; today keeps its dot (`575:2259`) under its weekday while another day is in focus.
+///
 /// Large text (#99 H3, Figma `889:515` "Texto grande / Hoje", body +30 %): every measure of the strip grows with the text, by the same
 /// factor, up to the frame's × 1.3 (today's panel 247, the others 52, the cards 226 × 161); the text inside grows up to xxxLarge with it.
 struct WeekPanels: View {
     let days: [TodayContent.Day]
     let label: String
     var onSelect: (TodayContent.Mark) -> Void = { _ in }
+    /// Focus a day (nil: back to the default). Not offered under a hold: then nothing but the hold is in focus.
+    var onFocus: ((String) -> Void)?
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
 
     /// 1 up to Large; the text's own growth above it, up to the Figma's large-text frame (× 1.3).
@@ -25,15 +30,15 @@ struct WeekPanels: View {
 
     var body: some View {
         GeometryReader { geo in
-            let todayIndex = days.firstIndex { $0.isToday }
-            let todayX = (geo.size.width - wide) / 2
+            let focusIndex = days.firstIndex { $0.isFocused }
+            let focusX = (geo.size.width - wide) / 2
             ZStack(alignment: .topLeading) {
                 ForEach(Array(days.enumerated()), id: \.element.id) { i, day in
-                    let x = xFor(i, todayIndex: todayIndex, todayX: todayX, width: geo.size.width)
-                    if day.isToday {
+                    let x = xFor(i, todayIndex: focusIndex, todayX: focusX, width: geo.size.width)
+                    if day.isFocused {
                         todayPanel(day).offset(x: x)
                     } else {
-                        dayPanel(day).offset(x: x)
+                        narrowPanel(day).offset(x: x)
                     }
                 }
                 Rectangle().fill(RM.Palette.linhaBase).frame(height: 1).offset(y: baseline)
@@ -43,6 +48,14 @@ struct WeekPanels: View {
             .clipped()
         }
         .frame(height: height)
+        .contentShape(Rectangle())
+        // A horizontal swipe moves the focus one day; a vertical one stays the page's scroll.
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { v in
+            guard let onFocus, abs(v.translation.width) > max(40, abs(v.translation.height) * 1.5),
+                  let i = days.firstIndex(where: { $0.isFocused }) else { return }
+            let j = i + (v.translation.width < 0 ? 1 : -1)
+            if days.indices.contains(j) { onFocus(days[j].date) }
+        })
         .accessibilityElement(children: .contain)
         // The geometry stops at the Figma's × 1.3; the text stops with it.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -65,9 +78,19 @@ struct WeekPanels: View {
         return min(124, max(90, 90 + CGFloat(m - 40) * 0.85)) * k
     }
 
+    @ViewBuilder private func narrowPanel(_ day: TodayContent.Day) -> some View {
+        if let onFocus {
+            Button { onFocus(day.date) } label: { dayPanel(day) }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("week-day-" + day.date)
+        } else {
+            dayPanel(day)
+        }
+    }
+
     @ViewBuilder private func dayPanel(_ day: TodayContent.Day) -> some View {
-        let hasToday = days.contains { $0.isToday }
-        let w = hasToday ? narrow : 40 * k
+        let hasFocus = days.contains { $0.isFocused }
+        let w = hasFocus ? narrow : 40 * k
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 14 * k, style: .continuous).fill(RM.Palette.fundoElevado)
                 .frame(width: w, height: panelH)
@@ -81,14 +104,19 @@ struct WeekPanels: View {
             ForEach(day.marks) { m in
                 bar(m).offset(x: (w - 32 * k) / 2, y: m.sport == .run ? baseline - 4 * k - barHeight(m.minutes) : baseline + 5 * k)
             }
-            Text(Fmt.weekdayShort(day.date)).rmText(.rotulo, RM.Palette.textoTerciario)
+            Text(Fmt.weekdayShort(day.date)).rmText(.rotulo, day.isToday ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
                 .fixedSize()
                 .frame(width: w)
                 .offset(y: 318 * k)
+            if day.isToday {   // `575:2259`: where today is while another day is in focus.
+                Circle().fill(RM.Palette.textoPrimario).frame(width: 6, height: 6).offset(x: (w - 6) / 2, y: 334 * k)
+            }
         }
         .frame(width: w, height: height, alignment: .topLeading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(dayLabel(day))
+        .accessibilityAddTraits(onFocus != nil ? .isButton : [])
     }
 
     private func bar(_ m: TodayContent.Mark) -> some View {
@@ -148,7 +176,7 @@ struct WeekPanels: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6 * k) {
                 RMIconView(m.status == .done ? .check : held ? .pausa : m.sport.icon, size: 16 * k)
-                if let label = m.ordinalLabel { Text(label).rmText(.micro, accent).lineLimit(1).minimumScaleFactor(0.7) }
+                Text(m.label).rmText(.micro, accent).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
                 if m.status == .next { RMIconView(.play, size: 14 * k) }
             }
@@ -171,7 +199,7 @@ struct WeekPanels: View {
     }
 
     private func dayLabel(_ day: TodayContent.Day) -> String {
-        let name = Fmt.weekdayName(day.date)
+        let name = (day.isToday ? L.t("today.week.label") + ", " : "") + Fmt.weekdayName(day.date)
         guard !day.isRest else { return name + ", " + L.t("today.hero.rest") }
         return name + ", " + day.marks.map { m in
             [m.title, m.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }, Self.statusText(m.status)]
