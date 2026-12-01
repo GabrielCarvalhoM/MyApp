@@ -62,6 +62,9 @@ pelo orquestrador, não pelo revisor.
    - **Perto do limite:** não iniciar nada novo, deixar os agentes em andamento chegarem a um ponto seguro e gravar o checkpoint
      ([WORKFLOW §7](WORKFLOW.md#7-pausa-segura-e-retomada)).
    - Economizar tokens nunca justifica pular teste, revisão, evidência ou gate.
+   - **Disco (fundador, 01/12):** o repositório guarda o histórico; a máquina não. Antes de build ou suíte de UI, `df -h /System/Volumes/Data`
+     e parar se houver menos de 8 GB livres. Evidência que importa vai para `audits/` (reduzida, com SHA256SUMS); xcresult, DerivedData
+     (`ios/.build/DD-*`) e exports de scratch são apagados depois do commit. Worktree de trabalho integrado é removida (branch fica no GitHub).
 
 12. **Verificado = funcionando no app (fundador, 01/12; permanente).** Nenhuma issue com comportamento no app vai para `Verified` sem
    o app buildado do commit integrado no simulador do Xcode, navegado como um usuário pelo cenário da issue, com a **composição real**
