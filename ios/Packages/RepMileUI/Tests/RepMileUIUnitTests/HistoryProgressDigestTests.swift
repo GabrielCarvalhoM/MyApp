@@ -76,7 +76,7 @@ final class HistoryProgressDigestTests: XCTestCase {
 
     func testRowDetailIsTheRecordsOwn() {
         let e = logged("P-logged-after-w0").entries
-        XCTAssertEqual(HistoryRowDetail.line(e.first { $0.sessionId == "w0-str-d2" }!), "27 min · 8 séries · agachamento goblet 2 × 8 a 20 kg")
+        XCTAssertEqual(HistoryRowDetail.line(e.first { $0.sessionId == "w0-str-d2" }!), "27 min · 8 séries · agachamento goblet 2 × 8 a 20 kg um implemento")
         XCTAssertEqual(HistoryRowDetail.line(e.first { $0.sessionId == "w0-run-d3" }!), "Não feito", "a not-done row shows no dose")
         XCTAssertEqual(HistoryRowDetail.line(e.first { $0.sessionId == "w0-run-d1" }!), "40:00", "distances stay in their voices' lines")
     }
@@ -88,7 +88,7 @@ final class HistoryProgressDigestTests: XCTestCase {
         XCTAssertEqual(goblet.exerciseId, "goblet-squat", "the most logged exercise first")
         XCTAssertTrue(goblet.compared)
         XCTAssertEqual(goblet.first.top, 20); XCTAssertEqual(goblet.latest.top, 16); XCTAssertEqual(goblet.reps, 8)
-        XCTAssertEqual(goblet.deltaText, "−4 kg", "a lower load is said as such, never hidden")
+        XCTAssertEqual(goblet.deltaText, "−4 kg um implemento", "a lower load is said as such, never hidden")
         XCTAssertEqual(goblet.latest.sets, 1)
         XCTAssertFalse(loads.dropFirst().contains(where: \.compared), "one record per exercise: nothing to compare")
         XCTAssertNil(loads[1].deltaText)
@@ -134,5 +134,55 @@ final class HistoryProgressDigestTests: XCTestCase {
         XCTAssertEqual(ProgressDigest.countedKm(row), min(12.5, c.distanceKm))
         XCTAssertEqual(ProgressDigest.countedKm(logged("P-logged-after-w0").entries.first { $0.sessionId == "w0-run-d5" }!), 7.06, "declared when nothing was measured")
         XCTAssertNil(ProgressDigest.countedKm(logged("P-logged-after-w0").entries.first { $0.sessionId == "w0-str-d2" }!))
+    }
+
+    // MARK: QRE #168
+
+    /// An entry in the engine's `loggedEntries` shape, for set combinations the captures do not hold.
+    private func strength(_ date: String, _ sets: [(Int, Double, String)]) -> LoggedEntry {
+        let s = sets.map { #"{"reps": \#($0.0), "load": {"value": \#($0.1), "unit": "KG", "convention": "\#($0.2)"}, "rir": 2}"# }.joined(separator: ",")
+        let json = #"{"eventId": "ev-\#(date)", "sessionId": null, "date": "\#(date)", "observedAt": null, "channels": ["ATHLETE"], "sport": "STRENGTH", "unplanned": true, "completed": true, "minutes": 40, "measuredKm": null, "declaredKm": null, "contested": null, "measurement": null, "gpsQuality": null, "rpe": null, "stopReason": null, "exercises": [{"id": "back-squat", "sets": [\#(s)]}], "response": null, "voices": [], "unplannedMerge": false, "superseded": false, "correctionOf": null, "conflicted": false}"#
+        return try! JSONDecoder().decode(LoggedEntry.self, from: Data(json.utf8))
+    }
+
+    func testMainLiftCountsOnlyTheSetsAtTheTopLoad() {
+        let e = strength("2026-11-18", [(5, 60, "TOTAL"), (5, 65, "TOTAL"), (5, 70, "TOTAL"), (5, 72.5, "TOTAL")])
+        XCTAssertTrue(HistoryRowDetail.line(e).hasSuffix("1 × 5 a 72,5 kg total"), HistoryRowDetail.line(e))
+        let two = strength("2026-11-18", [(5, 70, "TOTAL"), (5, 72.5, "TOTAL"), (5, 72.5, "TOTAL")])
+        XCTAssertTrue(HistoryRowDetail.line(two).hasSuffix("2 × 5 a 72,5 kg total"), HistoryRowDetail.line(two))
+    }
+
+    func testLoadsNeverCompareDifferentConventions() {
+        let perHand = strength("2026-11-18", [(8, 20, "PER_HAND"), (8, 20, "PER_HAND")])
+        let total = strength("2026-11-25", [(8, 40, "TOTAL")])
+        let loads = LoadProgress.from([perHand, total])
+        XCTAssertFalse(loads.first!.compared, "20 kg per hand and 40 kg total are two different measures: no '+20 kg'")
+        XCTAssertNil(loads.first!.deltaText)
+        let later = strength("2026-11-25", [(8, 22.5, "PER_HAND")])
+        let same = LoadProgress.from([perHand, later]).first!
+        XCTAssertEqual(same.deltaText, "+2,5 kg por mão")
+        XCTAssertEqual(same.unitText, "kg por mão")
+    }
+
+    func testTheConstancyHeadlineIsTheCurrentWeeksOwnCount() {
+        let d = ProgressDigest(weeks: weeks, logged: logged("P-logged-final"), weekPlan: weekPlan, today: "2026-11-28", currentIndex: 1, totalWeeks: 12)
+        let c = try! XCTUnwrap(d.current)
+        XCTAssertEqual(c.index, 1)
+        XCTAssertEqual(c.done, 0, "no planned session of week 2 is in the record")
+        XCTAssertEqual(d.done, 5, "plan to date counts week 1 too: never the headline of week 2")
+        XCTAssertLessThan(c.due ?? 0, d.due)
+    }
+
+    func testSinceStartComparesOnlyLoadsFromThePlansStart() {
+        func json(_ e: [(String, Double)]) -> String {
+            let rows = e.map { d, v in #"{"eventId": "ev-\#(d)", "sessionId": null, "date": "\#(d)", "observedAt": null, "channels": ["ATHLETE"], "sport": "STRENGTH", "unplanned": true, "completed": true, "minutes": 40, "measuredKm": null, "declaredKm": null, "contested": null, "measurement": null, "gpsQuality": null, "rpe": null, "stopReason": null, "exercises": [{"id": "back-squat", "sets": [{"reps": 8, "load": {"value": \#(v), "unit": "KG", "convention": "TOTAL"}, "rir": 2}]}], "response": null, "voices": [], "unplannedMerge": false, "superseded": false, "correctionOf": null, "conflicted": false}"# }
+            return #"{"projections": "RM-APP-PROJECTIONS-1", "entries": [\#(rows.joined(separator: ","))]}"#
+        }
+        func since(_ e: [(String, Double)]) -> HistorySinceStart? {
+            HistorySinceStart(weeks: weeks, logged: try! JSONDecoder().decode(LoggedEntries.self, from: Data(json(e).utf8)), weekPlan: weekPlan,
+                              today: "2026-11-28", currentIndex: 1)
+        }
+        XCTAssertTrue(since([("2026-11-09", 60), ("2026-11-25", 65)])?.loads.isEmpty ?? false, "a record from before the plan is not 'since the start'")
+        XCTAssertEqual(since([("2026-11-17", 60), ("2026-11-25", 65)])?.loads.first?.deltaText, "+5 kg total")
     }
 }

@@ -129,7 +129,7 @@ struct HistorySinceStart: Equatable {
         guard let start = weeks.map(\.startDate).min(), let currentIndex, let today else { return nil }
         self.start = start
         weeksSoFar = currentIndex + 1
-        loads = Array(LoadProgress.from(logged?.entries ?? []).filter(\.compared).prefix(2))
+        loads = Array(LoadProgress.from((logged?.entries ?? []).filter { $0.date >= start }).filter(\.compared).prefix(2))
         let past = weeks.filter { $0.index < currentIndex }.map { w in
             WeekSummary(week: w, logged: logged, weekPlan: weekPlan?.weeks.first { $0.index == w.index }, today: today, currentIndex: currentIndex)
         }
@@ -159,9 +159,11 @@ enum HistoryRowDetail {
         for x in ex {
             let loaded = x.sets.compactMap { s -> (Int, LoggedLoad)? in guard let r = s.reps, let l = s.load, l.unit.raw != "BODYWEIGHT" else { return nil }; return (r, l) }
             guard let top = loaded.max(by: { $0.1.value < $1.1.value }) else { continue }
-            let n = loaded.filter { $0.0 == top.0 && $0.1.unit == top.1.unit }.count
+            // Only the sets the record keeps at that very load (QRE #168 P2-1): 60, 65, 70, 72,5 × 5 is "1 × 5 a 72,5 kg", never "4 × 5".
+            let n = loaded.filter { $0.0 == top.0 && $0.1.value == top.1.value && $0.1.unit == top.1.unit && $0.1.convention == top.1.convention }.count
             let name = (L.code("exercise", Code(raw: x.id)) ?? x.id).lowercased(with: Fmt.locale)
-            return L.f("history.row.lift", name, L.f("session.setsReps", "\(n)", "\(top.0)"), Fmt.number(top.1.value, fraction: 1), top.1.unit.raw.lowercased())
+            let unit = top.1.unit.raw.lowercased() + (L.code("convention", top.1.convention).map { " " + $0 } ?? "")
+            return L.f("history.row.lift", name, L.f("session.setsReps", "\(n)", "\(top.0)"), Fmt.number(top.1.value, fraction: 1), unit)
         }
         return nil
     }

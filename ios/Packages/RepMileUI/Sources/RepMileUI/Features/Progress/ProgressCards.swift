@@ -43,7 +43,7 @@ struct ProgressConstancy: View {
             if let c = d.current {
                 Text(L.f("progress.constancy.label", "\(c.index + 1)", "\(d.totalWeeks)")).rmText(.micro, RM.Palette.textoTerciario)
                 (Text(L.f("progress.constancy.week", "\(c.index + 1)", "\(d.totalWeeks)") + " ").foregroundStyle(RM.Palette.textoSecundario)
-                    + Text(L.f("progress.constancy.count", "\(d.done)", "\(d.due)")).foregroundStyle(RM.Palette.textoPrimario))
+                    + Text(L.f("progress.constancy.count", "\(c.done)", "\(c.due ?? 0)")).foregroundStyle(RM.Palette.textoPrimario))
                     .font(RMTextStyle.manchete.font).fixedSize(horizontal: false, vertical: true)
             }
             LazyVGrid(columns: columns, spacing: 10) {
