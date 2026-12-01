@@ -47,10 +47,17 @@ final class PlanCapturesUITests: XCTestCase {
         let e = el(app, id)
         XCTAssertTrue(e.waitForExistence(timeout: timeout), id)
         scrollToReach(app, e)
-        // At XXXL a hittable element can still end under the visible tab bar, and a tap on its centre then lands on the bar: scroll it clear.
+        return e
+    }
+
+    /// Before a tap only (captures keep `reach`'s framing): at XXXL a hittable element can still have its centre under the visible tab bar,
+    /// where the tap lands on the bar, so scroll until the tap point is clear of it.
+    @MainActor
+    private func reachForTap(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        let e = reach(app, id)
         let bar = app.buttons["tab-today"]
         var tries = 0
-        while bar.isHittable && e.exists && e.frame.maxY > bar.frame.minY && tries < 3 { app.swipeUp(); tries += 1 }
+        while bar.isHittable && e.exists && e.frame.midY > bar.frame.minY && tries < 3 { app.swipeUp(); tries += 1 }
         return e
     }
 
@@ -114,7 +121,7 @@ final class PlanCapturesUITests: XCTestCase {
 
         app = launch("needs-input")
         app.buttons["tab-plan"].tap()
-        reach(app, "plan-session-w0-run-d6").tap()
+        reachForTap(app, "plan-session-w0-run-d6").tap()
         _ = reach(app, "session-provisional", timeout: 5); shot(app, "31 645-1407 provisoria")
         scrollPast(app, "session-metric-0"); shot(app, "31 645-1407 provisoria (abaixo da dobra)")
         app.swipeUp(); app.swipeUp(); settle(); shot(app, "31 645-1407 provisoria (fim)")
@@ -123,7 +130,7 @@ final class PlanCapturesUITests: XCTestCase {
     @MainActor
     func testAdaptationEntryConditionsAndKept() {
         let app = launch("today")
-        reach(app, "today-changed").tap()
+        reachForTap(app, "today-changed").tap()
         _ = reach(app, "sheet-changes", timeout: 5); shot(app, "72 805-2 algo mudou")
         app.buttons["changes-not-feeling"].tap()
         _ = reach(app, "flow-not-feeling-100", timeout: 5)
