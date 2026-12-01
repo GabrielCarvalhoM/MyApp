@@ -76,6 +76,8 @@ final class OnboardingViewModel {
         return gap < 0 || (gap < OnboardingDraft.minimumDaysToRace && draft.runAim?.race != .marathon)
     }
     var planWeeks: Int? { draft.raceDay.flatMap { OnboardingDraft.planWeeks(start: startDay, race: $0) } }
+    /// #159: "N semanas até lá" (04, 08): the week that holds the race, from the dates; only while the race fits a plan (`planWeeks`).
+    var weeksToRace: Int? { planWeeks == nil ? nil : draft.raceDay.flatMap { OnboardingDraft.raceWeek(start: startDay, race: $0) } }
 
     /// How full the current stage's segment is, 0…1 (a respiro closes it).
     var stageProgress: Double {

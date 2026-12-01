@@ -93,6 +93,31 @@ final class EligibilityRestUITests: XCTestCase {
         XCTAssertTrue(el(app, "readiness-returning").waitForExistence(timeout: 5))
     }
 
+    /// #160: before week 1 the engine holds the declaration (HOLD, ok, nothing recorded; `Captures/nf-hold-before-week1*`). The athlete
+    /// reads the plan state the engine returned (view NEEDS_INPUT, "Falta uma resposta sua"), never the operational error; the same for a
+    /// red flag, which the engine routes nowhere before week 1 (reported on #160).
+    @MainActor
+    func testBeforeWeek1TheEnginesHoldIsShownNotAnError() {
+        // The condition of the captures (`nf-hold-before-week1*`, MINOR_DISCOMFORT), with and without the red flag.
+        for (condition, yes) in [("MINOR_DISCOMFORT", nil), ("MINOR_DISCOMFORT", "chestPainPressureOrTightness")] as [(String, String?)] {
+            let app = launch("first-week")
+            openNotFeeling(app, condition)
+            XCTAssertTrue(app.buttons["sign-feverOrChills-no"].waitForExistence(timeout: 5))
+            let ids = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sign-' AND identifier ENDSWITH '-no'")).allElementsBoundByIndex.map(\.identifier)
+            for id in ids { let b = app.buttons[yes.map { id == "sign-\($0)-no" ? "sign-\($0)-yes" : id } ?? id]; scrollToReach(app, b); b.tap() }
+            answerReportScreen(app)
+            let send = app.buttons["nf-send"]
+            scrollToReach(app, send)
+            send.tap()
+            XCTAssertTrue(el(app, "nf-held").waitForExistence(timeout: 5), "the engine's HOLD")
+            XCTAssertTrue(app.staticTexts["Falta uma resposta sua"].exists)
+            XCTAssertFalse(app.staticTexts["Não deu certo agora"].exists, "an answer of the engine is never the operational error")
+            XCTAssertFalse(el(app, "nf-kept").exists, "a HOLD is not \"plano mantido\"")
+            attach(app, "160 nf-held 843-1631 antes da semana 1 · \(yes ?? "todos não")")
+            app.terminate()
+        }
+    }
+
     @MainActor
     func testCantThisDayWithAYesShowsTheSafetyPauseAndNoProposal() {
         let app = launch("pending")

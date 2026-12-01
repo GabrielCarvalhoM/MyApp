@@ -54,6 +54,8 @@ enum OnboardingDebugSeed {
         case "marina-stopped":   // `838:1093`
             d.name = "Marina"; d.runAim = .noRace(.startRunning); d.raceDay = nil; d.goalMinutes = nil; d.goalSeconds = nil; d.runStart = .stopped
             d.recentRunDaysChoice = RecentRunDays.none; d.recentRunDays = nil; d.recentRunMinutes = nil; d.longestRunMinutes = nil; d.runBand = nil; d.hasResult = false
+        case "race29":   // #159: a 10 km 29 days after the start (with `-afterOnboarding race29-onboarded`)
+            d.raceDay = day(29, from: start)
         case "too-close":   // `1491:8266`
             d.raceDay = day(4, from: start)
         case "strength-only":   // `1491:8385`
