@@ -45,4 +45,8 @@ e, por consequência, o `All required gates passed` do job `CI`. Nenhuma falha f
 
 ## Resultado
 
-(preenchido depois da exclusão e do merge)
+- Excluídas (01/12, `DELETE /actions/runs/<id>`): 46060604445, 46060611403, 46063744597, 46063765437, 46084180270, 46084184369.
+- Depois da exclusão: #116 e #121 `CLEAN` (check `CI` exigido = só a execução do rótulo, SUCCESS); #80 `BLOCKED` só pelas 2 execuções do PR #30.
+- Merge sem bypass: **#116 → `0dbe52d6`** (fecha também o #80, MERGED no mesmo commit) · **#121 → `a507102e`**.
+- Correção permanente (condição 5): branch `claude/v1-ios-integration-ci-approval`, PR draft com revisão independente; aprovação vinculada
+  ao commit continua exigindo novo rótulo a cada commit.
