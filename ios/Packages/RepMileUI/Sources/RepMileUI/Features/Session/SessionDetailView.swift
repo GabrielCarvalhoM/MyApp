@@ -18,7 +18,8 @@ struct SessionDetailView: View {
 
     private var sport: Sport { Sport(code: session.sport.raw) ?? .run }
     private var startability: Startability { model.startability(of: session) }
-    private var paused: Bool { model.plan?.hold != nil || [.outsideV1Scope, .clinicalHumanRequired].contains(model.globalGate) }
+    /// No plan read (QRE #183 P1) counts as paused: a hold cannot be ruled out, so no prescription and no start.
+    private var paused: Bool { model.planUnverified || model.plan?.hold != nil || [.outsideV1Scope, .clinicalHumanRequired].contains(model.globalGate) }
     private var entry: LoggedEntry? { model.logged?.entries.first { !$0.unplanned && $0.sessionId == session.id && $0.date == session.date && !$0.superseded } }
     private var done: LoggedEntry? { entry?.completed == true ? entry : nil }
     /// The athlete's own "not done" (`645:807`): a record row with `completed == false` and no minutes, never inferred from absence. A
@@ -41,7 +42,9 @@ struct SessionDetailView: View {
                 } else if held {
                     SessionHeldView(sport: sport, onReadiness: onReadiness)
                 } else {
-                    StateBanner(tone: .safety, icon: .pausa, title: L.t("state.blocked.title"), message: L.t("today.hero.paused.rest"))
+                    StateBanner(tone: .safety, icon: model.planUnverified ? .cadeado : .pausa,
+                                title: L.t(model.planUnverified ? "state.opError.title" : "state.blocked.title"),
+                                message: L.t(model.planUnverified ? "reason.RECORD_UNAVAILABLE" : "today.hero.paused.rest"))
                         .padding(.top, 20)
                 }
                 if !paused, session.executable, entry == nil {
@@ -138,13 +141,16 @@ struct SessionDetailView: View {
                                     enabled: model.canStart(session)) { onStart(session) }
                     .accessibilityIdentifier("session-start")
                 if case .notStartable(let r) = startability {
+                    // #145: the caption sits on its own native glass, never on a full-width opaque footer.
                     Text(L.t("reason." + r.rawValue)).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .rmGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .accessibilityIdentifier("session-start-reason")
                 }
             }
         }
+        // #145 (Founder): the CTA floats over the content with no plate behind it; the inset keeps the last section reachable above it.
         .padding(.horizontal, RM.Space.gutter).padding(.top, 8).padding(.bottom, 8)
-        .background(entry == nil && !paused ? RM.Palette.fundoApp : .clear)   // opaque: the caption never sits over content
     }
 }
 

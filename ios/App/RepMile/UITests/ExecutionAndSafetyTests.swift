@@ -284,4 +284,30 @@ final class ExecutionAndSafetyTests: XCTestCase {
         let inc = minutes.buttons.element(boundBy: 1)
         for _ in 0..<6 { inc.tap() }
     }
+
+    /// QRE #183 P2: a recording resumed while the record cannot be read keeps recording, shows no prescribed step, and is not titled as a
+    /// safety pause.
+    @MainActor
+    func testResumedRunDuringALoadErrorShowsNoStepAndNoSafetyTitle() {
+        let store = UUID().uuidString
+        let app = XCUIApplication()
+        app.launchArguments = ["-scenario", "today", "-simulatedLocation", "-recordingStore", store, "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        app.launch()
+        app.buttons["today-start"].tap()
+        XCTAssertTrue(el(app, "run-step").waitForExistence(timeout: 10))
+        app.buttons["run-pause"].tap()
+        app.terminate()
+        app.launchArguments = ["-scenario", "stale", "-simulatedLocation", "-recordingStore", store, "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        app.launch()
+        XCTAssertTrue(el(app, "run-safety-gate").waitForExistence(timeout: 10), "the unread plan withholds the steps")
+        XCTAssertFalse(el(app, "run-step").exists)
+        XCTAssertTrue(el(app, "run-timer").exists, "the recording continues")
+        let gate = el(app, "run-safety-gate")
+        let title = NSPredicate(format: "label CONTAINS 'Não deu certo agora'"), safety = NSPredicate(format: "label CONTAINS 'pausado por segurança'")
+        XCTAssertTrue(gate.label.contains("Não deu certo agora") || app.staticTexts.containing(title).firstMatch.exists)
+        XCTAssertFalse(gate.label.contains("pausado por segurança") || app.staticTexts.containing(safety).firstMatch.exists, "not titled as a safety pause")
+        attach(app, "Execução — retomada com erro ao carregar (QRE #183)")
+        app.buttons["run-finish"].tap()
+        app.buttons["Descartar sem salvar"].firstMatch.tap()
+    }
 }

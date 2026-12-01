@@ -77,7 +77,7 @@ final class AppearanceUITests: XCTestCase {
             }
             app.buttons["tab-today"].tap()
             app.buttons["open-profile"].tap()
-            XCTAssertTrue(app.navigationBars["Perfil"].waitForExistence(timeout: 5))
+            XCTAssertTrue(el(app, "screen-profile").waitForExistence(timeout: 5))
             assertPage(app, appearance, "Perfil \(name)")
             attach(app, "Perfil — \(name)")
             app.terminate()
@@ -133,6 +133,40 @@ final class AppearanceUITests: XCTestCase {
                 attach(app, "Estado \(scenario) — \(name)")
                 app.terminate()
             }
+        }
+    }
+
+    /// #163 / #145: the glass tab bar over scrolled content (`507:313`, `house` for Hoje), the floating CTA with no footer plate, and the load
+    /// error under the tab bar (`577:2074`), in both appearances. Named for the visual review.
+    @MainActor
+    func testTabBarAndLoadErrorCaptures() {
+        inEachAppearance { appearance, name in
+            let today = launch("today")
+            XCTAssertTrue(today.buttons["tab-today"].waitForExistence(timeout: 10))
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 0.8)
+            attach(today, "i163 507-313 tab-bar-hoje · \(name)")
+            today.swipeUp(); today.swipeUp()
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 0.8)
+            XCTAssertTrue(today.buttons["tab-today"].isHittable, "the bar floats over the scrolled content")
+            attach(today, "i163 507-313 tab-bar-sobre-conteudo · \(name)")
+            let view = today.buttons["today-view-session"]
+            var tries = 0
+            while !(view.exists && view.isHittable) && tries < 4 { today.swipeDown(); tries += 1 }
+            view.tap()
+            XCTAssertTrue(el(today, "screen-session").waitForExistence(timeout: 5))
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 0.8)
+            XCTAssertTrue(el(today, "session-start").exists, "the CTA floats on the session")
+            attach(today, "i163 145 cta-flutuante · \(name)")
+            today.terminate()
+            let stale = launch("stale")
+            XCTAssertTrue(el(stale, "state-operational-error").waitForExistence(timeout: 10))
+            XCTAssertTrue(stale.buttons["tab-today"].exists)
+            assertPage(stale, appearance, "stale \(name)")
+            attach(stale, "i163 577-2074 erro-ao-carregar · \(name)")
+            stale.swipeUp()
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 0.8)
+            attach(stale, "i163 577-2074 erro-ao-carregar-rolado · \(name)")
+            stale.terminate()
         }
     }
 }
