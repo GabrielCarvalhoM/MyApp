@@ -144,7 +144,7 @@ struct WeekPanels: View {
     private func todayPanel(_ day: TodayContent.Day) -> some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 20 * k, style: .continuous).fill(RM.Palette.fundoElevado2).frame(width: wide, height: panelH)
-            Text(label).rmText(.micro, RM.Palette.textoSecundario).frame(width: wide).offset(y: 14 * k)
+            Text(label).rmText(.micro, RM.Palette.textoSecundario).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 8 * k).frame(width: wide).offset(y: 14 * k)
             if day.isRest {
                 VStack(spacing: 6) {
                     RMIconView(.descanso, size: 24 * k).foregroundStyle(RM.Palette.textoSecundario)
