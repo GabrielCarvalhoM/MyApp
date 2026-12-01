@@ -28,17 +28,25 @@ um PR de fork executaria código no Mac mini, que tem o iPhone, o Keychain e dad
 - **Falha fechada:** branch sem papel na matriz, ou PR de fork (nome de branch não confiável), precisa de aprovação para tocar qualquer caminho que o contrato atribui e para mudar qualquer arquivo existente; só pode acrescentar arquivos novos fora da matriz. Instruções e infraestrutura de agentes (`.claude/`, `.agents/`, `tools/agent-runtime/`) contam como governança. Audits existentes (diretórios e arquivos de `audits/`) não aceitam mudança nem arquivo novo.
 - **Aprovação** (`governance:approved`) vale só na execução disparada pela aplicação do rótulo, e só para o **commit head** daquele
   momento (o status vai para esse SHA); um commit novo exige reaplicar o rótulo depois dele. Aprovar = aplicar o rótulo **por último**,
-  após a decisão (contrato §11 ou emenda). Qualquer evento posterior do PR que roda o CI (push, reabrir, sair de rascunho, remover o
-  rótulo) publica `CI` sem a aprovação e a revoga; eventos de **outros** rótulos não rodam nada nem cancelam a execução em curso.
-  Sem o rótulo, o guard classifica o resultado (`tools/orchestration/ci-gate.mjs`, sobre o `--json` do guard da base): só-APPROVAL
+  após a decisão (contrato §11 ou emenda).
+- **Revogação:** toda execução que roda os gates começa pondo `CI` em `pending` no head (job `CI pending`, só `statuses: write`, sem
+  checkout); assim uma execução que revoga e é cancelada, não termina ou não consegue publicar deixa o PR bloqueado, nunca num sucesso
+  antigo. Rodam os gates (e revogam, por rodar sem o rótulo): push de commit, abrir/reabrir, sair de rascunho, remover o rótulo e
+  trocar a base do PR (`edited` com mudança de base). Não rodam nada nem cancelam a execução em curso: eventos de **outros** rótulos e
+  edição de título/corpo. Exceção exata: re-executar a execução original do rótulo, no mesmo SHA e com o rótulo ainda no PR, volta a
+  publicar sucesso (conteúdo idêntico ao aprovado); sem o rótulo ou com o head mudado, a re-execução publica falha (conferência pela
+  API antes de qualquer sucesso).
+- Sem o rótulo, o guard classifica o resultado (`tools/orchestration/ci-gate.mjs`, sobre o `--json` do guard da base): só-APPROVAL
   deixa os outros gates rodarem e o status falha com "Needs governance:approved…"; FORBIDDEN, erro do guard ou saída ilegível falham o
-  job (fechado). A execução do rótulo, antes de publicar sucesso, confere pela API que o rótulo segue no PR e o head não mudou (uma
-  re-execução antiga não desfaz uma revogação). Execução cancelada não publica; uma execução sem o rótulo que termine depois da do
-  rótulo publica falha (fecha; reaplicar o rótulo). Fork não pode aplicar rótulo nem publicar status (token só leitura), e PR cuja
-  origem não é este repositório conta como fork.
-- Passo do fundador (ruleset, não feito por agente): fixar a origem do check `CI` no app GitHub Actions (`integration_id` 15368), para
-  que um status `CI` postado com um token pessoal não satisfaça o ruleset. PRs abertos antes desta mudança ainda carregam check runs
-  `CI` antigos no head; um commit novo (merge da integração) os libera.
+  job (fechado). Fork não pode aplicar rótulo nem publicar status (token só leitura), e PR cuja origem não é este repositório conta
+  como fork. PRs abertos antes desta mudança ainda carregam check runs `CI` antigos no head; um commit novo (merge da integração) os
+  libera.
+- **Passos do fundador nos rulesets** (não feitos por agente):
+  1. Fixar a origem do check `CI` exigido no app GitHub Actions (`integration_id` 15368), para que um status `CI` postado com token
+     pessoal não satisfaça o ruleset.
+  2. Ruleset de push restringindo `.github/workflows/**` em todas as branches, com só o fundador como bypass (se o plano do GitHub
+     oferecer rulesets de push para este repositório); a partir daí mudança de workflow entra só por commit do fundador.
+  3. Exigir revisão de code owner na branch de integração (hoje não exigida por #29, §4).
 - Limite que o repositório não resolve sozinho: o arquivo do workflow vem do próprio PR (comportamento do GitHub). A defesa é a revisão exigida de code owner (`.github/CODEOWNERS`) no ruleset da branch de integração (§4).
 
 ## 2. Gate nativo — Mac mini (Xcode do Mac mini, simulador)

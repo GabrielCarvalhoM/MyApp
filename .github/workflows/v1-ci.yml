@@ -6,16 +6,18 @@ on:
   push:
     branches: ['claude/v1-**']
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    # `edited` only so a base retarget re-runs; a title/body edit runs nothing (job `status` below).
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer run of the same PR cancels the older one, and a cancelled run posts no `CI` status (aggregate job below). A label
-# event other than `governance:approved` runs nothing and gets a group of its own, so it never cancels a real run.
+# A newer run of the same PR cancels the older one; every gate run first sets `CI` to pending (job `status`). An event that runs
+# nothing (another label, a title/body edit) gets a group of its own, so it never cancels a real run. Keep the condition in sync
+# with job `status`.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'governance:approved' && format('-label-{0}', github.run_id) || '' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{ (((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'governance:approved') || (github.event.action == 'edited' && github.event.changes.base == null)) && format('-idle-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 env:
@@ -23,9 +25,33 @@ env:
   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
 
 jobs:
+  # Runs for every event that runs the gates (the rest: other labels, title/body edits). In a PR it first sets `CI` to pending on
+  # the head SHA, so a revoking run that is cancelled, never finishes or fails to post leaves the PR blocked, not on an old success.
+  status:
+    name: CI pending
+    if: ((github.event.action != 'labeled' && github.event.action != 'unlabeled' && github.event.action != 'edited') || github.event.label.name == 'governance:approved' || (github.event.action == 'edited' && github.event.changes.base != null))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      statuses: write
+    steps:
+      - name: Set the CI status to pending
+        env:
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          GH_TOKEN: ${{ github.token }}
+          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then echo "no PR: no CI status"; exit 0; fi
+          # A fork PR's token is read-only: it can post nothing, so its PR never gets `CI` (fails closed).
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then echo "::notice::fork PR: no CI status"; exit 0; fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+            -f state=pending -f context=CI -f description="Gates running" -f target_url="$TARGET_URL" >/dev/null
+
   repo:
     name: Repository integrity and ownership
-    if: (github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'governance:approved'
+    needs: status
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -118,7 +144,7 @@ jobs:
 
   coachingcore:
     name: CoachingCore (npm test)
-    if: (github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'governance:approved'
+    needs: status
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -142,7 +168,7 @@ jobs:
 
   swift:
     name: Swift packages (macOS)
-    if: (github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'governance:approved'
+    needs: status
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -173,8 +199,8 @@ jobs:
   # only its latest value. Only pull_request runs post it, on the PR head SHA; push and manual runs report through this job.
   ci:
     name: CI gates
-    if: ${{ !cancelled() && ((github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'governance:approved') }}
-    needs: [repo, coachingcore, swift]
+    if: ${{ !cancelled() && needs.status.result == 'success' }}
+    needs: [status, repo, coachingcore, swift]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
