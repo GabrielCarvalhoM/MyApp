@@ -19,7 +19,7 @@ de CI: o CI aparece no PR; o quadro mostra o trabalho.
 | Prioridade | P0 (bloqueia a V1) · P1 · P2 · P3 |
 | Frente | A · B · C · Design · Integration |
 | Release | V1 · V1.1 · V2 |
-| Validação | Não validado · Simulador · iPhone · Dados reais |
+| Validação | Não validado · Simulador · Contrato (testes, contrato ou documento verificados no SHA integrado, sem tela) · iPhone · Dados reais |
 | Dependências, Evidências | texto curto, com links (o detalhe fica na issue) |
 | Início, Entrega alvo | datas (alimentam o Roadmap) |
 
@@ -47,6 +47,16 @@ validada", que é a distinção que o quadro precisa preservar.
 Mude estado **só** por `node tools/orchestration/board.mjs set <issue> --status "<Status>"`. O comando escreve o campo e o rótulo
 `status:*` espelho juntos (as listas do GitHub e o quadro nunca divergem) e aplica as regras acima. O resumo
 `node tools/orchestration/status.mjs` lê o campo Status; sem acesso ao quadro, lê os rótulos.
+
+### 2a. Passagem pós-integração (fundador, #148)
+
+A cada merge na integração, o orquestrador: (1) roda os gates no **app composto** do commit integrado (`sim.sh all`, pacotes Swift,
+CoachingCore) e registra a linha em [`specs/v1/VALIDATION.md`](../../specs/v1/VALIDATION.md); (2) para cada issue afetada, decide se a
+evidência vale para esse commit ou se falta prova (simulador, contrato, Figma, iPhone) e grava Validação/Figma/Evidências pelo `board.mjs`;
+(3) promove a `Verified` só quando **todos** os critérios da issue estão provados. **FAIL volta para correção:** reprodução, bug ligado à
+issue dona, correção na branch certa com revisão e CI, nova integração e revalidação no commit integrado; a issue fica `Integrated` até
+passar. Nunca promover por número de testes, CI verde, revisão ou merge. Hardware fica para o checkpoint agrupado do iPhone (#19), sem
+segurar o que não depende dele. Um commit com PASS vira a build verificada do fundador (`tools/orchestration/verified.sh advance`).
 
 ## 3. O que os agentes podem fazer sozinhos
 

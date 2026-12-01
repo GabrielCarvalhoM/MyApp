@@ -11,7 +11,7 @@ export const loadConfig = () => JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
 // "Founder Decision" (fundador, 27/11): espera por decisão humana de produto, distinta de Blocked (impedimento técnico/operacional).
 export const FOUNDER_DECISION = 'Founder Decision';
 export const STATUS = ['Backlog', FOUNDER_DECISION, 'Ready', 'In Progress', 'Blocked', 'In Review', 'Ready to Integrate', 'Integrated', 'Verified'];
-export const VALIDATED = ['Simulador', 'iPhone', 'Dados reais'];
+export const VALIDATED = ['Simulador', 'Contrato', 'iPhone', 'Dados reais'];
 
 // Field name → definition. Single-select options are in board order.
 export const FIELDS = {
