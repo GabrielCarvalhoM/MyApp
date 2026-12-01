@@ -59,6 +59,25 @@ final class PendingChangeViewModelTests: XCTestCase {
         XCTAssertEqual(w.journal.entries.filter { $0.call == "decline" }.count, 1)
         guard case .failed = vm.phase else { return XCTFail("\(vm.phase)") }
         XCTAssertEqual(reloads, 0)
+        // QRE #167 P2: a failure is not terminal: both answers are offered again and a second tap sends again.
+        XCTAssertTrue(vm.canKeep)
+        XCTAssertTrue(vm.canAccept(PendingChangeViewModel.changes(try? Repo.store.decode(PresentationSnapshot.self, "actions-B1b-presentation-pending"), today: "2026-11-17")))
+        await vm.keep()
+        XCTAssertEqual(w.journal.entries.filter { $0.call == "decline" }.count, 2, "the retry is sent")
+    }
+
+    /// QRE #167 P2: a stale version re-reads the plan, and the retry that follows is answered.
+    func testAStaleVersionRereadsAndTheRetryIsKept() async {
+        let w = StaleOnceWriter()
+        var reloads = 0
+        let vm = PendingChangeViewModel(decisionId: "dc_000004", writer: w, reload: { reloads += 1 })
+        await vm.keep()
+        XCTAssertEqual(vm.phase, .failed(PendingChangeViewModel.staleCode))
+        XCTAssertEqual(reloads, 1, "the plan is read again after a stale version")
+        await vm.keep()
+        XCTAssertEqual(vm.phase, .done(.keep))
+        XCTAssertEqual(w.declines, 2)
+        XCTAssertEqual(reloads, 2)
     }
 
     func testOutcomeMapping() throws {
@@ -75,4 +94,25 @@ final class PendingChangeViewModelTests: XCTestCase {
         XCTAssertEqual(c.weekLabel, L.t("today.week.label.inForce"))
         XCTAssertEqual(c.summary, L.t("today.week.summary.inForce"))
     }
+}
+
+/** `decline` answers a stale version once, then the fixture's kept answer. Everything else is the fixture writer. */
+final class StaleOnceWriter: CoachingWriting {
+    let base = FixtureCoachingWriter(store: Repo.store)
+    private(set) var declines = 0
+    static let stale: BoundaryAnswer = try! JSONDecoder().decode(BoundaryAnswer.self, from: Data(#"{"ok":false,"error":{"code":"CONFLICT_STALE_VERSION"},"state":"OPERATIONAL_ERROR"}"#.utf8))
+    func decline(decisionId: String) async -> WriteOutcome {
+        declines += 1
+        return declines == 1 ? WriteOutcome(answer: Self.stale, kept: [], notKept: []) : await base.accept(decisionId: decisionId)
+    }
+    func submit(_ review: ReviewRequest) async -> WriteOutcome { await base.submit(review) }
+    func accept(decisionId: String) async -> WriteOutcome { await base.accept(decisionId: decisionId) }
+    func onboard(_ answers: OnboardingAnswers, consents: Consents) async -> WriteOutcome { await base.onboard(answers, consents: consents) }
+    func restart(_ answers: OnboardingAnswers) async -> WriteOutcome { await base.restart(answers) }
+    func setHeartRateProfile(_ profile: HeartRateProfileRequest) async -> Result<HeartRateProfileAnswer, BoundaryError> { await base.setHeartRateProfile(profile) }
+    func eraseHeartRateProfile() async -> Result<HeartRateProfileAnswer, BoundaryError> { await base.eraseHeartRateProfile() }
+    func setConsent(_ purpose: ConsentPurpose, granted: Bool) async -> WriteOutcome { await base.setConsent(purpose, granted: granted) }
+    func eraseHealthFacts(eventIds: [String]) async -> WriteOutcome { await base.eraseHealthFacts(eventIds: eventIds) }
+    func eraseAccount() async -> WriteOutcome { await base.eraseAccount() }
+    func acknowledgeRecordLoss() async -> WriteOutcome { await base.acknowledgeRecordLoss() }
 }

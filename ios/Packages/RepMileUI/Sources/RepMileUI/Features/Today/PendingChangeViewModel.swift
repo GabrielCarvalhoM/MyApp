@@ -38,9 +38,16 @@ final class PendingChangeViewModel {
         self.decisionId = decisionId; self.writer = writer; self.reload = reload
     }
 
+    /// Nothing in flight and nothing answered: the first answer, or another try after a failure (QRE #167 P2: a failure is not terminal).
+    var canAnswer: Bool {
+        switch phase {
+        case .idle, .failed: true
+        case .sending, .done: false
+        }
+    }
     /// Accepting needs a change the athlete can see (never an invisible change confirmed); keeping the plan is always possible.
-    func canAccept(_ changes: [Change]) -> Bool { phase == .idle && !changes.isEmpty }
-    var canKeep: Bool { phase == .idle }
+    func canAccept(_ changes: [Change]) -> Bool { canAnswer && !changes.isEmpty }
+    var canKeep: Bool { canAnswer }
 
     func accept(_ changes: [Change]) async {
         guard canAccept(changes) else { return }
@@ -56,8 +63,11 @@ final class PendingChangeViewModel {
         phase = .sending(choice)
         let outcome = choice == .accept ? await writer.accept(decisionId: decisionId) : await writer.decline(decisionId: decisionId)
         phase = Self.phase(after: outcome.answer, choice: choice)
-        if case .done = phase { await reload() }
+        // Answered: the plan is read again. A stale version: the plan is read again too, so the next try carries the record's version.
+        if case .done = phase { await reload() } else if case .failed(let code) = phase, code == Self.staleCode { await reload() }
     }
+
+    static let staleCode = "CONFLICT_STALE_VERSION"
 
     /// Pure: the engine's answer to the athlete's choice.
     static func phase(after a: BoundaryAnswer, choice: Choice) -> Phase { a.ok ? .done(choice) : .failed(a.error?.code.raw ?? "UNKNOWN") }

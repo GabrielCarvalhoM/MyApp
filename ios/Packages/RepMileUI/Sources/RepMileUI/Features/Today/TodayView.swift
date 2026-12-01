@@ -30,7 +30,7 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header(content)
                     hero(content)
-                    banner(plan)
+                    banner(plan, paused: content.paused)
                     WeekPanels(days: content.days, label: content.weekLabel, onSelect: { openSession($0.session) },
                                onFocus: content.paused ? nil : { setFocus($0) })
                         .padding(.top, 22)
@@ -54,6 +54,8 @@ struct TodayView: View {
             .overlay(alignment: .top) { StatusBarShade(glow: Self.glowColor(content)) }
             .accessibilityIdentifier("screen-today")
             .onChange(of: plan.today) { focus = nil }
+            // QRE #167 P3: a hold or a host gate clears the focus, so it never comes back by itself when the hold ends.
+            .onChange(of: content.paused) { _, paused in if paused { focus = nil } }
             .task(id: scrollTo) {
                 guard let scrollTo else { return }
                 proxy.scrollTo(scrollTo, anchor: .top)
@@ -112,17 +114,17 @@ struct TodayView: View {
         .padding(.top, 16).padding(.horizontal, RM.Space.gutter)
     }
 
-    @ViewBuilder private func banner(_ plan: PlanView) -> some View {
+    @ViewBuilder private func banner(_ plan: PlanView, paused: Bool) -> some View {
         let banners = TodayContent.banners(plan: plan, gate: model.globalGate)
         if !banners.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(Array(banners.enumerated()), id: \.offset) { _, b in bannerView(b, plan) }
+                ForEach(Array(banners.enumerated()), id: \.offset) { _, b in bannerView(b, plan, paused: paused) }
             }
             .padding(.top, 16).padding(.horizontal, RM.Space.gutter)
         }
     }
 
-    @ViewBuilder private func bannerView(_ banner: TodayBanner, _ plan: PlanView) -> some View {
+    @ViewBuilder private func bannerView(_ banner: TodayBanner, _ plan: PlanView, paused: Bool) -> some View {
         switch banner {
         case .urgentHold where HoldPanel.layoutAvailable():
             HoldPanel(plan: plan, guidance: .urgentCare, declareReady: openReadiness)
@@ -138,8 +140,9 @@ struct TodayView: View {
             StateBanner(tone: .safety, icon: .pausa, title: L.t("state.blocked.title"), message: L.t("state.blocked.body.interim"),
                         actionTitle: L.t("state.blocked.action"), action: openReadiness)
                 .accessibilityIdentifier("banner-blocked")
-        case .state(.pendingConfirmation) where plan.pending != nil:
-            // #163 I12 (`575:1713`): the proposal inline, before and after, answered here.
+        case .state(.pendingConfirmation) where plan.pending != nil && !paused:
+            // #163 I12 (`575:1713`): the proposal inline, before and after, answered here. Never under a hold or a host gate that starts
+            // nothing (QRE #167 P3): then the earlier banner stays and nothing is accepted from Hoje.
             let pending = plan.pending!
             PendingChangeCard(viewModel: PendingChangeViewModel(decisionId: pending.decisionId, writer: model.writer, reload: { [model] in await model.load() }),
                               changes: PendingChangeViewModel.changes(model.presentation, today: plan.today), today: plan.today)
