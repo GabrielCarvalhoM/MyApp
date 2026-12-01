@@ -36,36 +36,63 @@ final class LiveCompositionTests: XCTestCase {
         e.tap()
     }
 
-    /// Waits for `ob-next` to exist and be enabled, taps it, then waits for the next step's own element (as OnboardingTests).
+    /// Waits for the step's button (`ob-next` unless named) to exist and be enabled, taps it, then waits for the next step's own element.
     @MainActor
-    private func tapNext(_ app: XCUIApplication, expecting next: XCUIElement?, _ step: String) {
-        let button = app.buttons["ob-next"]
+    private func tapNext(_ app: XCUIApplication, expecting next: XCUIElement?, _ step: String, button id: String = "ob-next") {
+        let button = app.buttons[id]
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND isEnabled == true"), object: button)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "ob-next enabled before \(step)")
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "\(id) enabled before \(step)")
         button.tap()
         if let next { XCTAssertTrue(next.waitForExistence(timeout: 10), "reached \(step)") }
     }
 
-    /// Picks next month's 15th in the race-date calendar and confirms (as OnboardingTests).
+    /// Turns one column of the onboarding's "Seletor em roda" (04, 18; #101) the way a finger does: a slow drag of whole rows (36 pt) with a
+    /// hold, so the column snaps with no fling, then reads the value the column announces and corrects. `row` maps that value to its row
+    /// ("—", the unanswered first row, is 0).
+    @MainActor
+    private func turnWheel(_ app: XCUIApplication, _ id: String, to target: Int, row: (String) -> Int?) {
+        let column = el(app, id)
+        XCTAssertTrue(column.waitForExistence(timeout: 10), id)
+        for _ in 0..<40 {
+            let value = column.value as? String ?? "—"
+            guard let current = value == "—" ? 0 : row(value) else { return XCTFail("\(id): unreadable value \(value)") }
+            if current == target { return }
+            let rows = max(-4, min(4, target - current))
+            let from = column.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -36 * CGFloat(rows))), withVelocity: .slow,
+                       thenHoldForDuration: 0.4)
+        }
+        XCTFail("\(id) did not reach row \(target): \(String(describing: column.value))")
+    }
+
+    /// Taps the "+" of an onboarding counter row (its 44 pt button at the row's right end; the row is one adjustable element) `times` times,
+    /// then the row announces `value` (e.g. "30 min").
+    @MainActor
+    private func count(_ app: XCUIApplication, _ id: String, times: Int, reads value: String) {
+        let row = el(app, id)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), id)
+        var tries = 0
+        while !row.isHittable && tries < 8 { app.swipeUp(); tries += 1 }
+        let plus = row.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: row.frame.width - 22, dy: 0))
+        for _ in 0..<times { plus.tap() }
+        XCTAssertEqual(row.value as? String, value, id)
+    }
+
+    /// 04 (#101): the race day on the day / month / year wheel — the 5th of the month 8 weeks from today, so it is always at least 7 days
+    /// after the plan's start (next Monday) and inside 16 weeks (D04 A, `838:3864`); 04 then reads the plan's weeks to that day.
     @MainActor
     private func chooseRaceDate(_ app: XCUIApplication) {
-        tapScrolling(app, app.buttons["ob-event-date"])
-        let picker = app.datePickers.firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 10))
-        let header = picker.buttons["DatePicker.Show"].staticTexts.firstMatch
-        XCTAssertTrue(header.waitForExistence(timeout: 10))
-        let shown = header.label
-        picker.buttons["DatePicker.NextMonth"].tap()
-        let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", shown), object: header)
-        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 10), .completed, "the calendar shows the next month")
-        let day = picker.buttons.matching(NSPredicate(format: "label CONTAINS ', 15 de ' AND enabled == true")).firstMatch
-        XCTAssertTrue(day.waitForExistence(timeout: 10))
-        day.tap()
-        let confirm = app.buttons["ob-event-date-confirm"]
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: confirm)
-        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
-        confirm.tap()
-        XCTAssertTrue(confirm.waitForNonExistence(timeout: 10), "the calendar closed")
+        let calendar = Calendar(identifier: .gregorian), now = Date()
+        let target = calendar.date(byAdding: .day, value: 56, to: now)!
+        let month = calendar.component(.month, from: target), year = calendar.component(.year, from: target)
+        let startYear = calendar.component(.year, from: now)
+        let f = DateFormatter(); f.locale = Locale(identifier: "pt_BR")
+        let months = f.shortMonthSymbols.map { $0.replacingOccurrences(of: ".", with: "").lowercased(with: f.locale) }
+        turnWheel(app, "ob-race-day", to: 5, row: { Int($0) })
+        turnWheel(app, "ob-race-month", to: month, row: { v in months.firstIndex(of: v).map { $0 + 1 } })
+        turnWheel(app, "ob-race-year", to: year - startYear + 1, row: { Int($0).map { $0 - startYear + 1 } })
+        XCTAssertTrue(el(app, "ob-race-reading").waitForExistence(timeout: 10), "04 reads the plan's weeks to the race day")
+        XCTAssertFalse(el(app, "ob-race-beyond").exists)
     }
 
     /// NOT_ENROLLED from the real host: onboarding, never the fixture "Hoje", never the operational error, no crash.
@@ -84,36 +111,114 @@ final class LiveCompositionTests: XCTestCase {
         assertOnboarding(app, "live — primeira abertura (NOT_ENROLLED)")
     }
 
-    /// Real onboarding with synthetic answers until the real engine built the plan and Hoje reads it from the same host.
+    /// The real onboarding (Figma 10, #101) with synthetic answers, every screen tapped as an athlete does (no `-onboardingSeed`: that is the
+    /// fixture composition's), until the real engine built the plan (31 reads it), then 32 → 33 → 34 → Hoje, which reads it from the same
+    /// host. Synthetic athlete: hybrid, a 10K on the 5th of the month 8 weeks from today, runs Tue/Thu/Sat (long run Sat, mornings), strength
+    /// Wed/Fri (nights; 0 is Monday), 32 years, 3 run days / 90 min / longest 40 min in the last 4 weeks, 6 months–2 years of both, no result, no care item.
+    /// Each step is attached (`live · onboarding · <step> (<label>)`).
     @MainActor
     private func enroll(_ app: XCUIApplication, _ label: String) {
-        let age = app.textFields["ob-age"]
-        tapNext(app, expecting: age, "age")
-        age.tap(); age.typeText("32")
-        // #61: the race date and the plan length are the athlete's choices (no default). A 10K on next month's 15th inside a 12-week plan.
-        tapNext(app, expecting: app.buttons["ob-event-date"], "goals")
+        func shot(_ step: String) { attach(app, "live · onboarding · \(step) (\(label))") }
+        func title(_ text: String) -> XCUIElement { app.staticTexts[text] }
+        XCTAssertTrue(app.buttons["ob-start"].waitForExistence(timeout: 10), "01 Abertura")
+        shot("01 Abertura")
+        app.buttons["ob-start"].tap()
+        // Etapa 1 · Objetivo
+        XCTAssertTrue(title("O que você quer treinar?").waitForExistence(timeout: 10), "02")
+        el(app, "ob-train-both").tap()
+        shot("02 O que treinar")
+        tapNext(app, expecting: title("O que você busca na corrida?"), "03")
+        app.buttons["ob-pill-10K"].tap()
+        shot("03 Objetivo na corrida")
+        tapNext(app, expecting: title("Quando é a prova?"), "04")
         chooseRaceDate(app)
-        tapNext(app, expecting: app.staticTexts["Sua experiência"], "experience")
-        tapNext(app, expecting: app.staticTexts["Sua semana"], "schedule")
-        tapScrolling(app, app.buttons["chip-12"])
-        tapNext(app, expecting: app.staticTexts["O que você tem para treinar força?"], "equipment")
-        tapNext(app, expecting: el(app, "ob-anchor-toggle"), "anchor")
-        tapNext(app, expecting: app.staticTexts["Cuidados"], "care")
-        app.buttons["ob-care.none"].tap()
-        for k in ["pain", "persistentPain", "injury", "illness", "functionalLimitation", "clinicalConcern"] { tapScrolling(app, app.buttons["eligibility-\(k)-no"]) }
-        let confirm = app.switches["eligibility-confirm"]
-        var tries = 0
-        while !confirm.isHittable && tries < 8 { app.swipeUp(); tries += 1 }
-        confirm.switches.firstMatch.exists ? confirm.switches.firstMatch.tap() : confirm.tap()
-        XCTAssertTrue(app.buttons["ob-next"].isEnabled)
-        app.buttons["ob-next"].tap()
-        for p in ["COACHING", "HEALTH_SIGNALS", "LEARNING"] { tapScrolling(app, app.buttons["consent-\(p)-yes"]) }
-        app.buttons["ob-next"].tap()
+        shot("04 Data da prova")
+        tapNext(app, expecting: title("Tem um tempo em mente?"), "05")
+        shot("05 Meta de tempo")
+        tapNext(app, expecting: title("E na força?"), "06", button: "ob-skip")   // "Seguir sem meta"
+        app.buttons["ob-pill-GENERAL"].tap()
+        shot("06 Objetivo na força")
+        tapNext(app, expecting: title("Objetivo · etapa 1 de 4 concluída"), "08")
+        shot("08 Respiro objetivo")
+        // Etapa 2 · Rotina
+        tapNext(app, expecting: title("Em quais dias você treina?"), "09")
+        for d in [1, 3, 5] { tapScrolling(app, app.buttons["ob-day-run-\(d)"]) }
+        for d in [2, 4] { tapScrolling(app, app.buttons["ob-day-strength-\(d)"]) }
+        tapScrolling(app, app.buttons["ob-turn-run-morning"])
+        tapScrolling(app, app.buttons["ob-turn-strength-night"])
+        shot("09 Sua semana")
+        tapNext(app, expecting: title("Qual é o dia da corrida mais longa?"), "10")
+        tapScrolling(app, app.buttons["ob-pill-5"])
+        shot("10 Dia do longão")
+        tapNext(app, expecting: title("Quanto tempo cabe em cada treino?"), "11")
+        count(app, "ob-duration-run", times: 5, reads: "30 min")
+        count(app, "ob-duration-long", times: 11, reads: "60 min")
+        count(app, "ob-duration-strength", times: 8, reads: "45 min")
+        shot("11 Duração")
+        tapNext(app, expecting: title("Onde você treina força?"), "12")
+        app.buttons["ob-pill-fullGym"].tap()
+        shot("12 Onde treina força")
+        tapNext(app, expecting: title("Onde você corre?"), "13")
+        app.buttons["ob-pill-street"].tap()
+        shot("13 Onde corre")
+        tapNext(app, expecting: title("Na corrida, você usa"), "14")
+        app.buttons["ob-pill-iPhoneOnly"].tap()
+        shot("14 O que usa na corrida")
+        tapNext(app, expecting: title("Rotina · etapa 2 de 4 concluída"), "16")
+        shot("16 Respiro rotina")
+        // Etapa 3 · Você
+        tapNext(app, expecting: title("Como podemos te chamar?"), "17")
+        shot("17 Nome (opcional, em branco)")
+        tapNext(app, expecting: title("Qual é a sua idade?"), "18")
+        turnWheel(app, "ob-age", to: 32 - 9, row: { Int($0).map { $0 - 9 } })
+        shot("18 Idade")
+        tapNext(app, expecting: title("Altura e peso"), "19")
+        shot("19 Altura e peso")
+        tapNext(app, expecting: title("Quer usar seus dados do Apple Saúde?"), "20", button: "ob-skip")   // "Pular"
+        XCTAssertFalse(app.buttons["ob-health-connect"].isEnabled, "D15: no Apple Health port behind it")
+        shot("20 Apple Saúde")
+        tapNext(app, expecting: title("Como está a sua corrida hoje?"), "21", button: "ob-skip")   // "Agora não"
+        count(app, "ob-run-days", times: 4, reads: "3 dias")
+        count(app, "ob-run-minutes", times: 10, reads: "90 min")
+        count(app, "ob-run-longest", times: 9, reads: "40 min")
+        shot("21 Corrida hoje")
+        tapNext(app, expecting: title("Há quanto tempo você corre com regularidade?"), "22")
+        app.buttons["ob-pill-sixMonthsToTwoYears"].tap()
+        shot("22 Tempo de corrida")
+        tapNext(app, expecting: title("Tem um resultado recente?"), "23")
+        app.buttons["ob-skip"].tap()   // "Não tenho resultado recente" (the variant, then Continuar)
+        shot("23 Sem resultado recente")
+        tapNext(app, expecting: title("Há quanto tempo você treina força?"), "25")
+        app.buttons["ob-pill-sixMonthsToTwoYears"].tap()
+        count(app, "ob-strength-days", times: 3, reads: "2 dias")
+        shot("25 Força até aqui")
+        tapNext(app, expecting: title("Algum destes vale para você hoje?"), "27")
+        tapScrolling(app, app.buttons["ob-care-none"])
+        shot("27 Cuidados")
+        tapNext(app, expecting: title("Você · etapa 3 de 4 concluída"), "28")
+        shot("28 Respiro você")
+        // Etapa 4 · Seus dados → the real engine
+        tapNext(app, expecting: title("Como seus dados são usados"), "29")
+        for p in ["HEALTH_SIGNALS", "LEARNING"] { tapScrolling(app, app.switches["ob-consent-\(p)"]) }
+        shot("29 Seus dados")
+        tapNext(app, expecting: nil, "31", button: "ob-build")
 
-        XCTAssertTrue(el(app, "ob-created").waitForExistence(timeout: 60), "the real engine created the plan (\(label))")
+        XCTAssertTrue(el(app, "ob-ready").waitForExistence(timeout: 60), "the real engine created the plan (\(label))")
         XCTAssertFalse(el(app, "state-operational-error").exists)
+        XCTAssertFalse(el(app, "ob-not-built").exists)
         attach(app, "live — plano criado pelo motor real (\(label))")
-        app.buttons["ob-open"].tap()
+        shot("31 Plano pronto")
+        app.buttons["ob-save"].tap()
+        XCTAssertTrue(app.buttons["ob-continue-here"].waitForExistence(timeout: 10), "32 Salvar o plano")
+        XCTAssertFalse(app.buttons["ob-account-apple"].isEnabled, "no account behind it (D18)")
+        shot("32 Salvar o plano")
+        app.buttons["ob-continue-here"].tap()
+        XCTAssertTrue(app.buttons["ob-test-continue"].waitForExistence(timeout: 10), "33 build de teste")
+        shot("33 Assinatura (teste)")
+        app.buttons["ob-test-continue"].tap()
+        XCTAssertTrue(app.buttons["ob-go-today"].waitForExistence(timeout: 10), "34 Primeira semana")
+        shot("34 Primeira semana")
+        app.buttons["ob-go-today"].tap()
         XCTAssertTrue(app.buttons["tab-today"].waitForExistence(timeout: 30))
         XCTAssertTrue(el(app, "screen-today").waitForExistence(timeout: 10))
         XCTAssertFalse(el(app, "state-operational-error").exists)
