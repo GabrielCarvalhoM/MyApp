@@ -8,3 +8,10 @@ swift-size: 182 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora d
 copy: 1039 keys x 3 languages (generator clean); 72 new keys, en/es PENDING_TRANSLATION (Figma copy exists only in pt-BR).
 Captures: captures.sh RepMile-INT → claro-pt-BR and escuro-pt-BR, 7 screens each (fixture scenario week-done, engine captures), half resolution, SHA256SUMS.
 Not run here: Verified on the real composition (rule 12) — integration front, after merge.
+
+# QRE #168 fixes · 2923f80b (3 P2 + 2 P3)
+RepMileUI unit tests: Executed 313 tests, with 0 failures (unit-tests.txt; +4 regression tests: mixed loads, conventions, current-week headline, since-start).
+sim.sh all --sim RepMile-INT (20261201T180312Z): 106/107 · 1 failure in testKeptCorrectionIsSaved (eligibility-confirm switch value 0, the
+  correction flow is untouched by #163); rerun alone on the same build: 1/1 passed (flaky under 5 concurrent suites). Full rerun pending.
+guard: 1623 caminhos alterados · 1623 OK · 0 exigem aprovação · 0 proibidos
+swift-size: 182 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
