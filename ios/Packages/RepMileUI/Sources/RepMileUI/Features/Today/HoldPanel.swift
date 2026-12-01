@@ -48,6 +48,7 @@ struct HoldPanel: View {
                 .padding(.top, 10)
             }
             Text(L.t("hold.note")).rmText(.detalhe, RM.Palette.textoTerciario).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+            if Self.showsHowBack(plan) { howBack.padding(.top, 16) }
             VStack(spacing: 10) {
                 if !acknowledgement.acknowledged {
                     RMButton(L.t("hold.understood"), kind: .now) { acknowledgement.acknowledge() }
@@ -63,6 +64,22 @@ struct HoldPanel: View {
         // A new hold (another key) while the panel stays on screen asks again (QRE P3).
         .onChange(of: key) { _, newKey in acknowledgement.show(newKey) }
     }
+
+    /// "Como voltar" (`805:410` / `805:492`, #163 I14): shown only when the engine names the readiness declaration as the hold's exit.
+    private var howBack: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(L.t("hold.howBack.title")).rmText(.subtitulo)
+            Text(L.t("hold.howBack.body")).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("hold-how-back")
+    }
+
+    /// The engine's exit of the hold is the readiness declaration (sport by sport, `ReadinessViewModel`). Any other exit, or none: no card.
+    static func showsHowBack(_ plan: PlanView) -> Bool { plan.hold?.exit.raw == "READINESS_DECLARATION" }
 
     private func heldRow(_ sport: Sport) -> some View {
         HStack(spacing: 12) {
@@ -83,7 +100,8 @@ struct HoldPanel: View {
     /// locale, Hoje keeps the #73 rendering, whose keys are translated (QRE P1: an urgent instruction is never shown in another language).
     static let copyKeys = ["today.hero.urgent.interim", "today.hero.held", "today.signal", "hold.urgent.label.interim", "hold.urgent.title.interim",
                            "hold.urgent.body.interim", "hold.professional.title.interim", "hold.professional.body.interim", "hold.meanwhile",
-                           "hold.sport.RUN", "hold.sport.STRENGTH", "hold.sport.detail", "hold.note", "hold.understood", "hold.declare"]
+                           "hold.sport.RUN", "hold.sport.STRENGTH", "hold.sport.detail", "hold.note", "hold.understood", "hold.declare",
+                           "hold.howBack.title", "hold.howBack.body"]
     static func layoutAvailable(in localization: String = L.localization) -> Bool { L.translated(copyKeys, in: localization) }
 
     /// The sports the engine holds (`view.sports[*].state` BLOCKED or HELD), run first. Only what the view says: a sport it does not name
