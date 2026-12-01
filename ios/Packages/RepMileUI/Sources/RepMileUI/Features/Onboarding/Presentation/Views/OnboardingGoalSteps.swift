@@ -88,7 +88,7 @@ extension OnboardingFormView {
                 .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .padding(.horizontal, RM.Space.gutter).padding(.top, 12)
                 .accessibilityElement(children: .combine).accessibilityIdentifier("ob-race-beyond")
-            } else if let day = vm.draft.raceDay, let weeks = vm.planWeeks {
+            } else if let day = vm.draft.raceDay, let weeks = vm.weeksToRace {
                 let marathon = vm.draft.runAim?.race == .marathon
                 HStack(spacing: 12) {
                     RMIconView(.prova, size: 18).foregroundStyle(RM.Palette.marco)
