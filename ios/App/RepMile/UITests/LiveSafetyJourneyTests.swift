@@ -31,7 +31,7 @@ final class LiveSafetyJourneyTests: LiveTestCase {
 
     /// #72: "Não estou 100%" with every sign "não" and the screen reaches the real engine, and the engine's answer is what the athlete reads.
     /// On the day of onboarding the plan is not due yet and the engine answers HOLD (ok, nothing recorded; CoachingCore replay).
-    /// FAILS on a507102e: the app shows that answer as the operational error (see the PRODUCT FINDING below).
+    /// FAILS until #160: the app shows that answer as the operational error (see the PRODUCT FINDING below).
     @MainActor
     func testNotFeeling100WithEverySignNoShowsTheEnginesAnswer() {
         let app = launch()
@@ -51,13 +51,13 @@ final class LiveSafetyJourneyTests: LiveTestCase {
         tapScrolling(app, send)
         let kept = first(app, of: ["nf-kept", "nf-modified", "nf-blocked", "nf-needs-answers"])
         attach(app, "72a — Não estou 100%, todos \"não\": \(kept ?? "sem resposta")")
-        // PRODUCT FINDING (#18): before week 1 the real engine answers this declaration HOLD (CoachingCore replay, ok: true, nothing
+        // PRODUCT FINDING #160 (found by #18): before week 1 the real engine answers this declaration HOLD (CoachingCore replay, ok: true, nothing
         // recorded); `NotFeeling100ViewModel.outcome` maps every status but KEEP/MODIFY/ASK to `.failed`, so the athlete reads the operational
         // error "Não deu certo agora / O registro não respondeu como esperado" for an answer the record gave. Recorded, and the journey goes on
         // so the other paths are still observed.
         continueAfterFailure = true
         XCTAssertNotNil(kept, "the engine's answer is shown as the engine's answer (plan kept, changed, paused or a question)")
-        XCTAssertFalse(app.staticTexts["Não deu certo agora"].exists, "an answer of the engine is never shown as an operational error")
+        XCTAssertFalse(app.staticTexts["Não deu certo agora"].exists, "#160: an answer of the engine is never shown as an operational error")
         continueAfterFailure = false
         closeSheet(app)
         XCTAssertTrue(el(app, "screen-today").waitForExistence(timeout: 10))
@@ -104,9 +104,9 @@ final class LiveSafetyJourneyTests: LiveTestCase {
 
     /// #72: on a fresh plan, "Não estou 100%" with a red-flag sign answered "sim" (chest pain) and the screen shows the safety state the
     /// engine returns, and the readiness declaration (the only way out of that hold) reaches the engine with its signs and the screen.
-    /// FAILS on a507102e: before week 1 the engine answers the red flag HOLD with no clinical route (CoachingCore replay: HOLD on the day
-    /// before the start, CLINICAL_HUMAN_REQUIRED on the start day), and the app shows "Não deu certo agora"; the readiness part waits for
-    /// that hold and runs once the safety state is shown.
+    /// FAILS until #161 (engine) and #160 (app): before week 1 the engine answers the red flag HOLD with no clinical route (CoachingCore
+    /// replay: HOLD on the day before the start, CLINICAL_HUMAN_REQUIRED on the start day), and the app shows "Não deu certo agora"; the
+    /// readiness part waits for that hold and runs once the safety state is shown.
     @MainActor
     func testRedFlagShowsTheSafetyStateAndReadinessReachesTheEngine() {
         let app = launch()
@@ -125,7 +125,7 @@ final class LiveSafetyJourneyTests: LiveTestCase {
         redSend.tap()
         let red = first(app, of: ["nf-blocked", "nf-kept", "nf-modified", "nf-needs-answers"])
         attach(app, "72c — sinal \"sim\": \(red ?? "sem resposta")")
-        XCTAssertEqual(red, "nf-blocked", "the engine's clinical route is shown")
+        XCTAssertEqual(red, "nf-blocked", "#161/#160: the engine's clinical route is shown")
         closeSheet(app)
         XCTAssertTrue(el(app, "screen-today").waitForExistence(timeout: 10))
         let pause = app.buttons["Estou pronto para voltar"].firstMatch

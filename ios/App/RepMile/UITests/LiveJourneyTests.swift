@@ -35,6 +35,8 @@ final class LiveJourneyTests: LiveTestCase {
     /// #68 on the day of onboarding: a planned run (next week's) recorded with the live recorder and reported with the athlete's own values
     /// (5 min, RPE 4) waits for the eligibility screen, reaches the real engine and is NOT recorded (not due: HOLD); after a relaunch History
     /// holds nothing.
+    /// That next week's session can be started today at all is #162 (startability ignores the session date); this journey asserts only
+    /// what the athlete meets, and nothing here depends on #162 staying open.
     @MainActor
     func testPlannedRunNotYetDueReachesTheEngineAndNothingIsInventedInHistory() {
         let app = launch()
