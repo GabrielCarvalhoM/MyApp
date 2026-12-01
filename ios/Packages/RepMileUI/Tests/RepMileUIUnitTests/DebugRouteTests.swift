@@ -21,7 +21,7 @@ final class DebugRouteTests: XCTestCase {
             ("today", .today), ("today/week", .todayWeek), ("today/race", .todayRace),
             ("plan", .plan(.week)), ("plan/week", .plan(.week)), ("plan/month", .plan(.month)), ("plan/phases", .plan(.phases)),
             ("session/w0-run-d6", .session(id: "w0-run-d6")), ("history", .history), ("progress", .progress), ("profile", .profile),
-            ("profile/zones", .zones), ("run", .run), ("add", .sheet(.add)), ("changes", .sheet(.changes)), ("not-feeling", .sheet(.notFeeling)),
+            ("profile/zones", .zones), ("profile/data", .dataPrivacy), ("run", .run), ("add", .sheet(.add)), ("changes", .sheet(.changes)), ("not-feeling", .sheet(.notFeeling)),
             ("readiness", .sheet(.readiness)),
         ]
         for (value, route) in expected {
@@ -69,6 +69,7 @@ final class DebugRouteTests: XCTestCase {
         XCTAssertEqual(land(.progress), .init(tab: .progress))
         XCTAssertEqual(land(.profile), .init(todayPath: [.profile]))
         XCTAssertEqual(land(.zones), .init(todayPath: [.profile, .hrZones]))
+        XCTAssertEqual(land(.dataPrivacy), .init(todayPath: [.profile, .dataPrivacy]))
         // A session of the current week, one of a later week (from `allWeeks`), and an id the fixture does not hold (nothing pushed).
         XCTAssertEqual(land(.session(id: "w0-run-d6")), .init(tab: .plan, planPath: [.session("w0-run-d6", "2026-11-22")]))
         XCTAssertEqual(land(.session(id: "w1-str-d2")), .init(tab: .plan, planPath: [.session("w1-str-d2", "2026-11-25")]))

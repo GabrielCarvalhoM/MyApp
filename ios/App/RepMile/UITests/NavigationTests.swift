@@ -28,8 +28,8 @@ final class NavigationTests: XCTestCase {
             XCTAssertTrue(app.buttons["tab-\(tab)"].isSelected, tab)
         }
         app.buttons["open-profile"].tap()
-        XCTAssertTrue(app.navigationBars["Perfil"].waitForExistence(timeout: 5))
-        app.navigationBars["Perfil"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["screen-profile"].waitForExistence(timeout: 5))
+        app.buttons["profile-close"].tap()
         XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 5))
     }
 
@@ -72,13 +72,34 @@ final class NavigationTests: XCTestCase {
     @MainActor
     func testRootStates() {
         for (scenario, id) in [("no-data", "screen-onboarding"), ("gone", "state-gone"), ("integrity", "state-integrity"),
-                               ("record-lost", "state-record-lost"), ("stale", "state-operational-error")] {
+                               ("record-lost", "state-record-lost")] {
             let app = launch(scenario)
             XCTAssertTrue(app.descendants(matching: .any)[id].waitForExistence(timeout: 10), scenario)
             XCTAssertFalse(app.buttons["tab-today"].exists, scenario)
             attach(app, "State — \(scenario)")
             app.terminate()
         }
+    }
+
+    /// #163 I17 (`577:2074`): the stale-version error is Hoje under the tab bar; "Ver o plano salvo" opens Plano (the record still reads its
+    /// weeks); the + cannot start a run without a plan read (fail closed).
+    @MainActor
+    func testStaleVersionErrorKeepsTheTabBar() {
+        let app = launch("stale")
+        XCTAssertTrue(app.descendants(matching: .any)["state-operational-error"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["tab-today"].exists)
+        XCTAssertTrue(app.buttons["state-retry"].exists)
+        attach(app, "577:2074 — erro ao carregar com a tab bar")
+        app.buttons["tab-add"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["add-run-blocked"].waitForExistence(timeout: 5), "no unplanned run without a plan read")
+        attach(app, "577:2074 — + sem corrida avulsa")
+        app.swipeDown(velocity: .fast)
+        let saved = app.buttons["state-saved-plan"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        while !saved.isHittable { app.swipeUp() }
+        saved.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["screen-plan"].waitForExistence(timeout: 5))
+        attach(app, "577:2074 → Plano salvo")
     }
 
     /// Handoff C §8.8 / §9.4: large text keeps the decision and the main action reachable (no crash, start still present).

@@ -1,105 +1,123 @@
-import CoachingPresentation
 import SwiftUI
 
-/// Perfil e ajustes (Figma page 70). Account, subscription, sync and feedback depend on the backend and are not in the parallel phase
-/// (handoff §11). The privacy writes and the erase confirmation live in `ProfileViewModel`; this view renders them.
+/// Perfil (`512:985` "Perfil / Visão geral"). Only the rows the app can back today (#163 B5): a row whose screen or data needs a contract
+/// not yet available (goals, plan settings, personal data, account, units, notifications, subscription, help, sign out, totals, training
+/// focus, care report with the pain route) is left out rather than shown inert; the Figma has no disabled state for them. Its top is the
+/// "sem assinatura" variant (`937:2246`): no subscription label.
 struct ProfileScreen: View {
     @Environment(AppModel.self) private var model
-    @State private var viewModel: ProfileViewModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     var openZones: () -> Void
-
-    init(viewModel: ProfileViewModel, openZones: @escaping () -> Void) { _viewModel = State(initialValue: viewModel); self.openZones = openZones }
+    var openDataPrivacy: () -> Void
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(spacing: 14) {
-                    FocusRingAvatar(initials: model.initials).scaleEffect(1.6).frame(width: 60, height: 60)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(model.athleteName).rmText(.titulo)
-                        if let p = model.plan { Text(L.f("plan.week.title", "\(p.weekIndex + 1)", "\(p.weeks)")).rmText(.detalhe, RM.Palette.textoSecundario) }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {   // `512:1000` "Título": respiro, title, close
+                    Color.clear.frame(width: 36, height: 36)
+                    Spacer()
+                    Text(L.t("profile.title")).rmText(.subtitulo).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button { dismiss() } label: {
+                        RMIconView(.fechar, size: 16).foregroundStyle(RM.Palette.textoPrimario)
+                            .frame(width: 36, height: 36).background(RM.Palette.fundoElevado, in: Circle())
+                            .frame(width: 44, height: 44).contentShape(Circle())
                     }
+                    .buttonStyle(PressableStyle()).accessibilityLabel(L.t("common.close")).accessibilityIdentifier("profile-close")
+                    .frame(width: 36, height: 36)
                 }
-                .padding(.top, 8)
+                .padding(.top, 4)
+                VStack(spacing: 6) {   // `512:1007` "Identidade"
+                    ProfileAvatar(initials: model.initials)
+                    Text(model.athleteName).rmText(.manchete).multilineTextAlignment(.center).padding(.top, 10)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 20)
 
-                section(L.t("profile.training")) {
-                    Button(action: openZones) { ChevronRow(title: L.t("profile.hrZones"), detail: L.t("profile.hrZones.detail")).padding(16) }
+                ProfileSection(L.t("profile.section.you")) {   // `520:1194`
+                    Button(action: openZones) { ProfileRow(title: L.t("profile.paces")) }
                         .buttonStyle(.plain).accessibilityIdentifier("profile-hr-zones")
                 }
-                if let h = model.healthStatus { HealthStatusRow(status: h) }
-                section(L.t("profile.privacy")) {
-                    ForEach(ConsentPurpose.allCases, id: \.self) { p in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(L.t("profile.consent." + p.rawValue)).rmText(.subtitulo)
-                            Text(L.t("profile.consent." + p.rawValue + ".detail")).rmText(.detalhe, RM.Palette.textoSecundario)
-                            if viewModel.consentDone.contains(p) {
-                                Text(L.t("profile.consent.done")).rmText(.detalhe, RM.Palette.positivo)
-                            } else {
-                                if viewModel.consentFailed.contains(p) {
-                                    Text(L.t("profile.consent.failed")).rmText(.detalhe, RM.Palette.negativo).fixedSize(horizontal: false, vertical: true)
-                                        .accessibilityIdentifier("consent-failed-\(p.rawValue)")
-                                }
-                                HStack(spacing: 8) {
-                                    SecondaryPillButton(L.t("profile.consent.grant")) { Task { await viewModel.setConsent(p, granted: true) } }
-                                    SecondaryPillButton(L.t("profile.consent.revoke")) { Task { await viewModel.setConsent(p, granted: false) } }
-                                        .accessibilityIdentifier("consent-revoke-\(p.rawValue)")
-                                }
-                                .disabled(viewModel.isWriting)
-                            }
-                        }
-                        .padding(16)
-                        RMDivider()
+                ProfileSection(L.t("profile.section.app")) {   // `520:1217`: the language follows the iPhone's (Settings › RepMile)
+                    Button { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } } label: {
+                        ProfileRow(title: L.t("profile.language"), value: Self.languageName())
                     }
-                    Button { viewModel.confirm = .health } label: { ChevronRow(title: L.t("profile.eraseHealth"), detail: L.t("profile.eraseHealth.detail")).padding(16) }
-                        .buttonStyle(.plain).disabled(viewModel.isWriting).accessibilityIdentifier("profile-erase-health")
-                    RMDivider()
-                    Button { viewModel.confirm = .account } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L.t("profile.eraseAccount")).rmText(.subtitulo, RM.Palette.negativo)
-                            Text(L.t("profile.eraseAccount.detail")).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                    }
-                    .buttonStyle(.plain).disabled(viewModel.isWriting).accessibilityIdentifier("profile-erase-account")
+                    .buttonStyle(.plain).accessibilityIdentifier("profile-language")
                 }
-                section(L.t("profile.about")) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L.t("profile.language")).rmText(.subtitulo)
-                        Text(L.t("profile.language.detail")).rmText(.detalhe, RM.Palette.textoSecundario)
-                    }
-                    .padding(16)
-                    RMDivider()
-                    Text(L.t("profile.synthetic")).rmText(.detalhe, RM.Palette.marco).padding(16).accessibilityIdentifier("profile-synthetic")
+                ProfileSection(L.t("profile.section.integrations")) {   // `520:1239`
+                    Button(action: openDataPrivacy) { ProfileRow(title: L.t("profile.dataPrivacy")) }
+                        .buttonStyle(.plain).accessibilityIdentifier("profile-data-privacy")
                 }
             }
             .padding(.horizontal, RM.Space.gutter)
-            .padding(.bottom, 40)
+            .padding(.bottom, 48)
         }
         .scrollIndicators(.hidden)
-        .accessibilityIdentifier("screen-profile")
+        .background(alignment: .top) { RMGlow(color: RM.Palette.luzNeutra) }
         .background(RM.Palette.fundoApp.ignoresSafeArea())
-        .navigationTitle(L.t("profile.title")).navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(RM.Palette.fundoApp, for: .navigationBar)
-        .onChange(of: viewModel.consentFailed) { old, new in
-            // VoiceOver hears a consent write that was not recorded (a failed revocation is a privacy fact), not only sees it.
-            if !new.subtracting(old).isEmpty { AccessibilityNotification.Announcement(L.t("profile.consent.failed")).post() }
-        }
-        .confirmationDialog(viewModel.confirm == .account ? L.t("profile.eraseAccount.confirm") : L.t("profile.eraseHealth.confirm"),
-                            isPresented: Binding(get: { viewModel.confirm != nil }, set: { if !$0 { viewModel.confirm = nil } }), titleVisibility: .visible) {
-            Button(L.t("profile.erase"), role: .destructive) {
-                let which = viewModel.confirm
-                Task { await viewModel.erase(which) }
-            }
-            .disabled(viewModel.isWriting)
-            .accessibilityIdentifier("profile-erase-confirm")
-        }
+        .toolbar(.hidden, for: .navigationBar)
+        .accessibilityIdentifier("screen-profile")
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).rmText(.micro, RM.Palette.textoTerciario)
-            VStack(alignment: .leading, spacing: 0) { content() }
-                .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    /// The app's language as the athlete reads it ("Português", "English", "Español"): the localization in use, named in itself.
+    static func languageName(_ localization: String = L.localization) -> String {
+        let loc = Locale(identifier: localization)
+        return (loc.localizedString(forLanguageCode: localization) ?? localization).capitalized(with: loc)
+    }
+}
+
+/// `512:1008` "Avatar · anel do foco": 104 pt ring split between run and strength (the same split as Hoje's avatar), initials in the middle.
+struct ProfileAvatar: View {
+    let initials: String
+    var body: some View {
+        ZStack {
+            Circle().trim(from: 0, to: 0.5).stroke(RM.Palette.corrida, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Circle().trim(from: 0.5, to: 1).stroke(RM.Palette.forca, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Circle().fill(RM.Palette.fundoElevado2).frame(width: 84, height: 84)
+            Text(initials).rmText(.numeroM).lineLimit(1).minimumScaleFactor(0.6).frame(width: 70)
         }
+        .frame(width: 100, height: 100)
+        .frame(width: 104, height: 104)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A Perfil section (`520:1158` etc.): the micro label, then the rows on fundo/elevado, radius 28.
+struct ProfileSection<Content: View>: View {
+    let title: String
+    let content: Content
+    init(_ title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).rmText(.micro, RM.Palette.textoTerciario).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 0) { content }
+                .padding(.horizontal, 20).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+        .padding(.top, 26)
+    }
+}
+
+/// A Perfil row (`520:1161`): title, optional value, chevron; 13 pt above and below.
+struct ProfileRow: View {
+    let title: String
+    var detail: String?
+    var value: String?
+    var titleColor: Color = RM.Palette.textoPrimario
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).rmText(.subtitulo, titleColor).fixedSize(horizontal: false, vertical: true)
+                if let detail { Text(detail).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let value { Text(value).rmText(.detalhe, RM.Palette.textoSecundario) }
+            RMIconView(.chevronDireita, size: 16).foregroundStyle(RM.Palette.textoSecundario)
+        }
+        .padding(.vertical, 13)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
