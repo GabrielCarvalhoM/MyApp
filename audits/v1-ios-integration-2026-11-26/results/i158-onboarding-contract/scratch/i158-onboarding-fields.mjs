@@ -30,4 +30,6 @@ const pain=g=>{g.athlete.eligibility={assessedAt:'2026-10-24',pain:true};delete 
 {const r=send('strength-only-pain',g=>{strengthOnly(g);pain(g);});check('#158 repro, Só força + Dor hoje: CLINICAL_HUMAN_REQUIRED, not enrolled',r.o.status==='CLINICAL_HUMAN_REQUIRED'&&r.o.enrolled===false);}
 {const r=send('no-race-pain',g=>{g.athlete.goals.run={kind:'REGULAR'};delete g.weeks;pain(g);});check('Sem prova + dor: CLINICAL_HUMAN_REQUIRED',r.o.status==='CLINICAL_HUMAN_REQUIRED'&&r.o.enrolled===false);}
 {const r=send('pregnancy-item-pain',pain);check('Gestação/parto (not stated, key omitted) + dor: CLINICAL_HUMAN_REQUIRED (screened first)',r.o.status==='CLINICAL_HUMAN_REQUIRED'&&r.o.enrolled===false);}
+{const r=send('clinical-aims-unanswered',g=>{g.athlete.goals={run:{kind:'NONE'},strength:'NONE'};g.athlete.equipment=[];g.athlete.performanceAnchors=[];pain(g);});
+ check('Clinical path with the required keys unanswered (NONE / []): CLINICAL_HUMAN_REQUIRED, not enrolled (QRE #169 P3)',r.o.status==='CLINICAL_HUMAN_REQUIRED'&&r.o.enrolled===false);}
 console.log(failures?`FAILURES ${failures}`:'ALL PASS');process.exit(failures?1:0);
