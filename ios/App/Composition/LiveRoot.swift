@@ -20,7 +20,8 @@ struct LiveRoot: View {
             RepMileLaunchScreen(phase: .opening, retry: {}).task { await open() }
         case .ready(let c):
             RepMileShell(model: c.model, recorder: c.recorder,
-                         live: RepMileShell.Live(athleteId: c.athleteId, onboardingDirectory: c.onboardingDirectory, accountErased: { c.accountErased() }))
+                         live: RepMileShell.Live(athleteId: c.athleteId, onboardingDirectory: c.onboardingDirectory,
+                                                 planStartsToday: Self.planStartsToday, accountErased: { c.accountErased() }))
             #if DEBUG
                 .overlay(alignment: .bottomLeading) { ReconciliationProbe(text: c.reconciliationProbe) }
             #endif
@@ -33,6 +34,15 @@ struct LiveRoot: View {
                     .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in phase = .opening }
             }
         }
+    }
+
+    /// `-planStartToday` (#18, Debug and isolated only, `DebugPlanStart`); always false in Release.
+    private static var planStartsToday: Bool {
+        #if DEBUG
+        DebugPlanStart.current
+        #else
+        false
+        #endif
     }
 
     private func open() async {

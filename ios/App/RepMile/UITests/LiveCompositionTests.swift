@@ -1,51 +1,9 @@
 import XCTest
 
 /// The live composition (#16): launched WITHOUT `-scenario`, the app opens the real CoachingHost (A) and HealthKitIngestor (B) and the
-/// RunRecorder (C). Synthetic data only (the engine runs in its synthetic shadow mode).
-///
-/// #83: every test is its own install. `-isolatedLiveStores <token>` (Debug) puts the identity, A's store, B's queue and C's recordings in a
-/// folder of that token and A's Keychain items under a service of their own, so a test never depends on what an earlier test or run left
-/// (an athlete enrolled by a run that failed half way) and never reads or touches the app's standard stores or Keychain items. The token is
-/// new in `setUp`, kept across the relaunches of one test (the same install), and changed on purpose to stand for a reinstall.
-final class LiveCompositionTests: XCTestCase {
-    /// The install this test runs in (`-isolatedLiveStores`).
-    private var install = ""
-
-    override func setUp() {
-        continueAfterFailure = false
-        install = UUID().uuidString
-    }
-
-    @MainActor
-    private func launch(_ extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        // `-simulatedLocation` (Debug): scripted location in the live composition, so a run records with no permission prompt (#63 P3-6).
-        app.launchArguments = extra + ["-isolatedLiveStores", install, "-simulatedLocation", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
-        app.launch()
-        return app
-    }
-    @MainActor func el(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
-    @MainActor
-    func attach(_ app: XCUIApplication, _ name: String) {
-        let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
-    }
-    @MainActor
-    func tapScrolling(_ app: XCUIApplication, _ e: XCUIElement) {
-        var tries = 0
-        while !e.isHittable && tries < 8 { app.swipeUp(); tries += 1 }
-        e.tap()
-    }
-
-    /// NOT_ENROLLED from the real host: onboarding, never the fixture "Hoje", never the operational error, no crash.
-    @MainActor
-    private func assertOnboarding(_ app: XCUIApplication, _ name: String) {
-        XCTAssertTrue(el(app, "screen-onboarding").waitForExistence(timeout: 60), "the real host answers NOT_ENROLLED → onboarding")
-        XCTAssertFalse(el(app, "state-operational-error").exists)
-        XCTAssertFalse(app.buttons["tab-today"].exists)
-        XCTAssertEqual(app.state, .runningForeground)
-        attach(app, name)
-    }
-
+/// RunRecorder (C). Synthetic data only (the engine runs in its synthetic shadow mode). Each test is its own install (#83, `LiveTestCase`).
+/// The issue journeys (#18 / #148) are `LiveJourneyTests`, `LiveDueJourneyTests` and `LiveSafetyJourneyTests`.
+final class LiveCompositionTests: LiveTestCase {
     @MainActor
     func testAFreshLaunchShowsOnboardingFromTheRealHost() {
         let app = launch()
@@ -94,20 +52,6 @@ final class LiveCompositionTests: XCTestCase {
         XCTAssertTrue(el(again, "screen-report").waitForNonExistence(timeout: 10), "the report closed")
         XCTAssertTrue(again.buttons["tab-today"].waitForExistence(timeout: 10))
         return again
-    }
-
-    /// Profile → erase the account (G07 through A, B purged by A, C's recordings by the shell) → the erased state.
-    @MainActor
-    private func eraseAccount(_ app: XCUIApplication, _ label: String) {
-        app.buttons["open-profile"].tap()
-        let erase = app.buttons["profile-erase-account"]
-        XCTAssertTrue(erase.waitForExistence(timeout: 10))
-        var tries = 0
-        while !erase.isHittable && tries < 8 { app.swipeUp(); tries += 1 }
-        erase.tap()
-        app.buttons["profile-erase-confirm"].firstMatch.tap()
-        XCTAssertTrue(el(app, "state-gone").waitForExistence(timeout: 30))
-        attach(app, "live — conta apagada (\(label))")
     }
 
     /// #76: a damaged identity file shows its own state, with no "try again", through the live composition's real failure path

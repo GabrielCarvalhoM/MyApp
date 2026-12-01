@@ -15,8 +15,12 @@ public struct RepMileShell: View {
         /// launch (`-isolatedLiveStores`, #83), so a live UI test never reads, writes or erases the athlete's onboarding answers.
         public let onboardingDirectory: URL?
         public let accountErased: @MainActor () -> Void
-        public init(athleteId: String, onboardingDirectory: URL? = nil, accountErased: @escaping @MainActor () -> Void) {
-            self.athleteId = athleteId; self.onboardingDirectory = onboardingDirectory; self.accountErased = accountErased
+        /// The plan of an onboarding starts today instead of the next Monday. Set only by an isolated Debug launch with `-planStartToday`
+        /// (#18, the composition's `DebugPlanStart`): a live UI journey then meets a session due on the real clock. False in Release.
+        public let planStartsToday: Bool
+        public init(athleteId: String, onboardingDirectory: URL? = nil, planStartsToday: Bool = false, accountErased: @escaping @MainActor () -> Void) {
+            self.athleteId = athleteId; self.onboardingDirectory = onboardingDirectory; self.planStartsToday = planStartsToday
+            self.accountErased = accountErased
         }
         var onboardingFolder: URL { onboardingDirectory ?? FileOnboardingStore.standardDirectory }
     }
@@ -131,8 +135,9 @@ public struct RepMileShell: View {
     static func accountErased(onboarding store: OnboardingStoring) { store.erase() }
 
     private var onboarding: some View {
-        let store = onboardingStore, writer = model.writer, athleteId = live?.athleteId
-        return OnboardingFlow(make: { athleteId.map { OnboardingViewModel(writer: writer, store: store, athleteId: $0) } ?? OnboardingViewModel(writer: writer, store: store) },
+        let store = onboardingStore, writer = model.writer, athleteId = live?.athleteId, startsToday = live?.planStartsToday ?? false
+        return OnboardingFlow(make: { athleteId.map { OnboardingViewModel(writer: writer, store: store, athleteId: $0, startsToday: startsToday) }
+                                        ?? OnboardingViewModel(writer: writer, store: store) },
                               enrolled: {
             onboardingHeld = true
             // Live: the host reads the new record. Never a fixture reader here.

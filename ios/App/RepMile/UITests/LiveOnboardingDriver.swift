@@ -1,9 +1,22 @@
 import XCTest
 
-/// The live onboarding driver of `LiveCompositionTests` (#101, Figma 10; C sync 4): every screen of the real onboarding tapped as an athlete
+/// The athlete's week and race the driver answers (09, 10, 04). Day 0 is the plan's first day: the Monday after today, or TODAY when the
+/// journey launches with `-planStartToday` (#18), so a sport on day 0 has a session due on the real clock.
+struct LiveWeek {
+    var runDays = [1, 3, 5]
+    var strengthDays = [2, 4]
+    /// One of `runDays` (10 "Dia do longão").
+    var longRunDay = 5
+    /// nil: the 5th of the month 8 weeks from today (an 8-week plan or shorter). Set: that exact day, `daysAhead` days from today (kept on
+    /// a day ≤ 28 of its month, earlier by the difference), e.g. 70 for a 12-week plan (#122).
+    var raceDaysAhead: Int?
+    static let standard = LiveWeek()
+}
+
+/// The live onboarding driver of the live UI tests (#101, Figma 10; C sync 4): every screen of the real onboarding tapped as an athlete
 /// does, against the live composition (real CoachingHost and engine, isolated stores). Kept apart from the journeys so each file stays
-/// readable; `enroll(_:_:)` is the helper the live journeys share (name and signature stable).
-extension LiveCompositionTests {
+/// readable; `enroll(_:_:week:atRaceDate:)` is the helper the live journeys share.
+extension LiveTestCase {
     /// Waits for the step's button (`ob-next` unless named) to exist and be enabled, taps it, then waits for the next step's own element.
     @MainActor
     func tapNext(_ app: XCUIApplication, expecting next: XCUIElement?, _ step: String, button id: String = "ob-next") {
@@ -46,30 +59,40 @@ extension LiveCompositionTests {
         XCTAssertEqual(row.value as? String, value, id)
     }
 
-    /// 04 (#101): the race day on the day / month / year wheel — the 5th of the month 8 weeks from today, so it is always at least 7 days
-    /// after the plan's start (next Monday) and inside 16 weeks (D04 A, `838:3864`); 04 then reads the plan's weeks to that day.
+    /// 04 (#101): the race day on the day / month / year wheel. By default the 5th of the month 8 weeks from today, so it is always at
+    /// least 7 days after the plan's start (next Monday, or today) and inside 16 weeks (D04 A, `838:3864`); `daysAhead`: that exact day.
+    /// Inside 16 weeks 04 reads the plan's weeks to that day; beyond (`beyond`), it shows `838:3864` and nothing else.
     @MainActor
-    func chooseRaceDate(_ app: XCUIApplication) {
+    func chooseRaceDate(_ app: XCUIApplication, daysAhead: Int? = nil, beyond: Bool = false) {
         let calendar = Calendar(identifier: .gregorian), now = Date()
-        let target = calendar.date(byAdding: .day, value: 56, to: now)!
+        var target = calendar.date(byAdding: .day, value: daysAhead ?? 56, to: now)!
+        if daysAhead != nil, calendar.component(.day, from: target) > 28 {
+            target = calendar.date(byAdding: .day, value: 28 - calendar.component(.day, from: target), to: target)!
+        }
+        let day = daysAhead == nil ? 5 : calendar.component(.day, from: target)
         let month = calendar.component(.month, from: target), year = calendar.component(.year, from: target)
         let startYear = calendar.component(.year, from: now)
         let f = DateFormatter(); f.locale = Locale(identifier: "pt_BR")
         let months = f.shortMonthSymbols.map { $0.replacingOccurrences(of: ".", with: "").lowercased(with: f.locale) }
-        turnWheel(app, "ob-race-day", to: 5, row: { Int($0) })
+        turnWheel(app, "ob-race-day", to: day, row: { Int($0) })
         turnWheel(app, "ob-race-month", to: month, row: { v in months.firstIndex(of: v).map { $0 + 1 } })
         turnWheel(app, "ob-race-year", to: year - startYear + 1, row: { Int($0).map { $0 - startYear + 1 } })
-        XCTAssertTrue(el(app, "ob-race-reading").waitForExistence(timeout: 10), "04 reads the plan's weeks to the race day")
-        XCTAssertFalse(el(app, "ob-race-beyond").exists)
+        if beyond {
+            XCTAssertTrue(el(app, "ob-race-beyond").waitForExistence(timeout: 10), "04 shows the race beyond 16 weeks (838:3864)")
+        } else {
+            XCTAssertTrue(el(app, "ob-race-reading").waitForExistence(timeout: 10), "04 reads the plan's weeks to the race day")
+            XCTAssertFalse(el(app, "ob-race-beyond").exists)
+        }
     }
 
     /// The real onboarding (Figma 10, #101) with synthetic answers, every screen tapped as an athlete does (no `-onboardingSeed`: that is the
     /// fixture composition's), until the real engine built the plan (31 reads it), then 32 → 33 → 34 → Hoje, which reads it from the same
     /// host. Synthetic athlete: hybrid, a 10K on the 5th of the month 8 weeks from today, runs Tue/Thu/Sat (long run Sat, mornings), strength
     /// Wed/Fri (nights; 0 is Monday), 32 years, 3 run days / 90 min / longest 40 min in the last 4 weeks, 6 months–2 years of both, no result, no care item.
-    /// Each step is attached (`live · onboarding · <step> (<label>)`).
+    /// Each step is attached (`live · onboarding · <step> (<label>)`). `week` changes the days and the race day (`LiveWeek`); `atRaceDate`
+    /// runs on 04 before the race day is chosen (#61: what 04 does before and with a wrong answer).
     @MainActor
-    func enroll(_ app: XCUIApplication, _ label: String) {
+    func enroll(_ app: XCUIApplication, _ label: String, week: LiveWeek = .standard, atRaceDate: (@MainActor (XCUIApplication) -> Void)? = nil) {
         func shot(_ step: String) { attach(app, "live · onboarding · \(step) (\(label))") }
         func title(_ text: String) -> XCUIElement { app.staticTexts[text] }
         XCTAssertTrue(app.buttons["ob-start"].waitForExistence(timeout: 10), "01 Abertura")
@@ -83,7 +106,8 @@ extension LiveCompositionTests {
         app.buttons["ob-pill-10K"].tap()
         shot("03 Objetivo na corrida")
         tapNext(app, expecting: title("Quando é a prova?"), "04")
-        chooseRaceDate(app)
+        atRaceDate?(app)
+        chooseRaceDate(app, daysAhead: week.raceDaysAhead)
         shot("04 Data da prova")
         tapNext(app, expecting: title("Tem um tempo em mente?"), "05")
         shot("05 Meta de tempo")
@@ -94,13 +118,13 @@ extension LiveCompositionTests {
         shot("08 Respiro objetivo")
         // Etapa 2 · Rotina
         tapNext(app, expecting: title("Em quais dias você treina?"), "09")
-        for d in [1, 3, 5] { tapScrolling(app, app.buttons["ob-day-run-\(d)"]) }
-        for d in [2, 4] { tapScrolling(app, app.buttons["ob-day-strength-\(d)"]) }
+        for d in week.runDays { tapScrolling(app, app.buttons["ob-day-run-\(d)"]) }
+        for d in week.strengthDays { tapScrolling(app, app.buttons["ob-day-strength-\(d)"]) }
         tapScrolling(app, app.buttons["ob-turn-run-morning"])
         tapScrolling(app, app.buttons["ob-turn-strength-night"])
         shot("09 Sua semana")
         tapNext(app, expecting: title("Qual é o dia da corrida mais longa?"), "10")
-        tapScrolling(app, app.buttons["ob-pill-5"])
+        tapScrolling(app, app.buttons["ob-pill-\(week.longRunDay)"])
         shot("10 Dia do longão")
         tapNext(app, expecting: title("Quanto tempo cabe em cada treino?"), "11")
         count(app, "ob-duration-run", times: 5, reads: "30 min")

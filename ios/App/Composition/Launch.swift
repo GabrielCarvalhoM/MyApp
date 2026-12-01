@@ -166,3 +166,18 @@ enum LaunchFailure {
         }
     }
 }
+
+#if DEBUG
+/// Debug builds only (#18 / #148): `-planStartToday` makes the plan an onboarding builds start TODAY instead of the next Monday, so a live UI
+/// journey meets a planned session that is genuinely due: the engine and the `DeviceClock` are unchanged, only the plan's first day the app
+/// sends (`OnboardingViewModel.startDay`, which the engine accepts from today on: `startDate >= asOf`). Day 0 of the athlete's week is then
+/// today. Honoured only in an isolated launch (`-isolatedLiveStores`), so it can never shape a plan in the standard stores. The whole type is
+/// compiled out of Release (`ios/App/Composition/Tools/release-plan-start-check.sh`: neither the argument nor the type is in that binary).
+enum DebugPlanStart {
+    static let argument = "-planStartToday"
+
+    static func startsToday(_ arguments: [String], stores: LiveStores) -> Bool { stores != .standard && arguments.contains(argument) }
+
+    static let current = startsToday(ProcessInfo.processInfo.arguments, stores: LiveStores.current)
+}
+#endif
