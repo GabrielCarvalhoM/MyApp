@@ -111,7 +111,7 @@ entradas: nenhum teste anterior de comportamento falha.
 
 ## 6. Evidência
 
-Ver a tabela final em `gates.txt`. Arquivos:
+Gates em `182f05c8`, refeitos em 01/12 depois da pausa: npm 1975/1975, histórico 53/53, verificador da AMENDMENT-5 91/91, bundle determinístico (`--twice`), pacotes Swift sem falha (CoachingHost 69, 1 teste opt-in de Keychain real pulado, documentado), `sim.sh all` 88/88 no RepMile-C-SwiftUI, guard só com APPROVAL. Tabela final em `gates.txt`. Arquivos:
 - primeiro falhando: `failing-first-base.txt`;
 - replays: `replay-base.txt`, `replay-amended.txt` e `replay/d24-replay.mjs`;
 - `enroll-base.txt`, `loadhints.txt`;
