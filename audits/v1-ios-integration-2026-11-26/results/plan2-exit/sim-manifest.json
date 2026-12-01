@@ -1,13 +1,13 @@
 {
   "target": "simulator",
   "command": "all",
-  "result": "ok",
+  "result": "tests_failed",
   "label": null,
-  "generatedAt": "2026-12-01T15:57:48.271Z",
+  "generatedAt": "2026-12-01T21:12:05.792Z",
   "git": {
     "branch": "claude/v1-ios-integration-i151-ccp-plan2",
-    "commit": "77bfb64476596504904aa142d6d442ce0d357239",
-    "uncommittedFiles": 11
+    "commit": "973c018341bd99e2e7df55dd84481f11dd00b003",
+    "uncommittedFiles": 10
   },
   "project": "ios/App/RepMile.xcodeproj",
   "scheme": "RepMile",
@@ -35,11 +35,42 @@
     "screenshot-RepMile-C-SwiftUI-pt_BR-light.png": "9300ca1e5f96cd32e763edfc05e0043a998a69ba2d061af346d2b8d4b35d9cc5"
   },
   "tests": {
-    "result": "Passed",
-    "total": 88,
-    "passed": 88,
-    "failed": 0,
+    "result": "Failed",
+    "total": 143,
+    "passed": 137,
+    "failed": 6,
     "skipped": 0,
-    "failures": []
+    "failures": [
+      {
+        "test": "testClinicalBannersInBothAppearances()",
+        "target": "RepMileUITests",
+        "message": "Test crashed with signal term."
+      },
+      {
+        "test": "testMainScreensFollowTheSystemAppearance()",
+        "target": "RepMileUITests",
+        "message": "Test crashed with signal kill."
+      },
+      {
+        "test": "testPlannedStrengthPartialLog()",
+        "target": "RepMileUITests",
+        "message": "Test crashed with signal kill."
+      },
+      {
+        "test": "testRecordingResumesAfterTheProcessIsKilled()",
+        "target": "RepMileUITests",
+        "message": "Test crashed with signal kill."
+      },
+      {
+        "test": "testRunScreenFollowsTheSystemAppearance()",
+        "target": "RepMileUITests",
+        "message": "Test crashed with signal kill."
+      },
+      {
+        "test": "testStateScreensInBothAppearances()",
+        "target": "RepMileUITests",
+        "message": "Test crashed with signal term."
+      }
+    ]
   }
 }

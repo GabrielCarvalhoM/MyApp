@@ -16,4 +16,5 @@ const after=neu.read({actor}).doc;
 const sum=(p,w)=>p.weeks[w].sessions.filter(s=>s.prescription).map(s=>s.sport==='RUN'?s.role[0]+s.prescription.durationMinutes:'S'+s.prescription.exercises.map(x=>x.sets+'x'+x.reps).join('/')).join(' ');
 console.log('review ok',r.ok,r.error?.code??'', 'phases before',before.program.phases.phases.slice(0,4).join(','),'after',after.program.phases.phases.slice(0,4).join(','));
 console.log('w0 same', d(before.program.weeks[0])===d(after.program.weeks[0]));
+console.log('ruleView before',before.program.ruleView??'none','after',after.program.ruleView,'| PLAN_RULES_UPDATED',after.program.negotiation.filter(n=>n.id==='PLAN_RULES_UPDATED').length);
 for(const w of [1,2,3])console.log('w'+(w+1),'before',sum(before.program,w),'| after',sum(after.program,w));

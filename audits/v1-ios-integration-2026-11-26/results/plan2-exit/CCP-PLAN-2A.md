@@ -96,3 +96,30 @@ entradas.
   fundador aplica `governance:approved` depois das revisões e do último commit.
 - **Abertos:** fase B (SPLIT, #154); variedade de RUNQ; HK; virar o padrão do motor; QRE da estabilidade de um plano gravado antes desta build.
 - **REAL_ATHLETE_READY = NO.**
+
+## 8. Recheck do SSCTR (`SSCTR_I151_RECHECK_CCP_PLAN2A.md`) — condição → código → teste
+
+RUNVOL **CONFIRMED**; RUNQ e STRDOSE com condições, todas atendidas abaixo. Nova base: **REPMILE-COACHINGCORE-V1-CCPPLAN2-RECHECK-AMENDMENT-7**
+(`CoachingCore/v1/CCPPLAN2_RECHECK_V1.json`, commit `0fc9a04`; runtime `e4b6e3b`, base `fcd8316` = a cabeça que o SSCTR revisou; os mesmos 91
+arquivos, 3 emendados: `r6-program`, `r6-authority`, `r6-adaptation`; bundle `b6f7510a…`; camada histórica SANITIZATION-7 em `973c018`).
+Verificador: `node CoachingCore/scripts/v1-ccpplan2-recheck-amendment.mjs --check` (`amendment-7-check.txt`). Sem a opção, os 18 digests R6
+continuam iguais à base `6030aee7`.
+
+| Condição | O que mudou (só com a visão) | Teste (`v1plan2-quality-matrix.test.mjs`) |
+|---|---|---|
+| RUNQ c6 — cabe nos minutos declarados | `qualityFor` mantém o maior degrau da escada que cabe (`progression.heldForTime`); a estruturada não some e volta | `RECHECK RUNQ c6` (SHORT_SESSIONS, GENERAL_CONDITIONING: depois da 1ª, toda semana tem uma, dentro dos minutos) |
+| RUNQ c5 — alternativa leve igual | estruturada GENERAL/REGULAR leva `alternative {role:'EASY', minutes}` e a explicação; corrida de prova não | `RECHECK RUNQ c5` |
+| STRDOSE c1 — reps sem carga | acessório sem carga para no topo da faixa (≤ 15) com a nota "a dose se mantém" | `RECHECK STRDOSE c1` (18 perfis, toda semana) |
+| STRDOSE (b) D1 — aviso único | a revisão que replaneja pela 1ª vez um plano R6 com a visão adiciona `PLAN_RULES_UPDATED` (não bloqueante); a seguinte o retira | `RECHECK D1` (plano R6 gravado → revisão → nota 1 vez; semana em curso igual; plano novo sem nota) |
+| S1 — paridade de segurança | nenhum código novo: prova | `RECHECK S1` (dor, dor persistente, preocupação clínica, elegibilidade desconhecida, não confirmada; volta da retenção D24: pronto, não recuperado, sinal; restart sem e com dor; walk/jog byte a byte) |
+| P1 (Core/QRE) — visão no plano | o plano grava `ruleView: 'CCP-PLAN-2A'`; quem chama sem a opção revisa pela visão gravada (`viewOptions`); opção explícita decide; plano R6 continua R6 | `RECHECK P1` |
+
+`stored-plan-review.txt` (refeito): a revisão de um plano R6 gravado agora traz o aviso. Fora do escopo, sem objeção do SSCTR: RUNQ c3 (variedade),
+STRDOSE c3 (captura D01), "progresso = carga" na apresentação.
+
+**Gates da correção (em `973c018`):** npm 1993/1993, histórico 53/53, verificador da AMENDMENT-7 91/91, `build.sh --twice`, pacotes Swift como antes
+(CoachingHost 69, 1 skip documentado). **Simulador NÃO passou ainda:** duas execuções sob disputa de UI (outras suítes no Mac) terminaram só com
+travamentos do executor (signal kill/term), sem nenhuma asserção falhando (51/55 e 137/143). Precisa de uma nova execução em janela livre.
+
+**Pendente:** simulador em janela livre; novo recheck do SSCTR nos commits da correção; Core e QRE; rebase da pilha #117→#150→#166 sobre a integração
+(CCP-ONB-1), agendado pelo orquestrador.
