@@ -1,0 +1,24 @@
+# #163 Histórico (687:2298) + Progresso (728:68) · gates on b7acb6e4 (code); later commits add evidence only
+RepMileUI unit tests: Executed 309 tests, with 0 failures (unit-tests.txt; 11 new in HistoryProgressDigestTests).
+sim.sh all --sim RepMile-INT: exit 0 · 107/107 passed · 0 failed · 0 skipped · sim-manifest-all.json (20261201T165948Z).
+  HistoryProgressTests: testProgressTabsAndNoPlanScenario (replaces testProgressRangeFirstAndPlanScenario), testHistorySearchFiltersAndDayGroups,
+  testCapturesHistoryAndProgress (new); the 6 existing History tests unchanged and green.
+guard: 1606 caminhos alterados · 1606 OK · 0 exigem aprovação · 0 proibidos
+swift-size: 182 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
+copy: 1039 keys x 3 languages (generator clean); 72 new keys, en/es PENDING_TRANSLATION (Figma copy exists only in pt-BR).
+Captures: captures.sh RepMile-INT → claro-pt-BR and escuro-pt-BR, 7 screens each (fixture scenario week-done, engine captures), half resolution, SHA256SUMS.
+Not run here: Verified on the real composition (rule 12) — integration front, after merge.
+
+# QRE #168 fixes · 2923f80b (3 P2 + 2 P3)
+RepMileUI unit tests: Executed 313 tests, with 0 failures (unit-tests.txt; +4 regression tests: mixed loads, conventions, current-week headline, since-start).
+sim.sh all --sim RepMile-INT (20261201T180312Z): 106/107 · 1 failure in testKeptCorrectionIsSaved (eligibility-confirm switch value 0, the
+  correction flow is untouched by #163); rerun alone on the same build: 1/1 passed (flaky under 5 concurrent suites). Full rerun pending.
+guard: 1623 caminhos alterados · 1623 OK · 0 exigem aprovação · 0 proibidos
+swift-size: 182 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
+sim.sh all --sim RepMile-INT full rerun on b5af6aae (20261201T191113Z): exit 0 · 107/107 passed · 0 skipped (sim-manifest-all.json).
+
+# Merge of front C (#167 Hoje, dbfcbe67) · 87147cae — copy generated files regenerated from the merged copy.psv; no Swift conflict
+RepMileUI unit tests: Executed 344 tests, with 0 failures.
+sim.sh all --sim RepMile-INT (20261201T194116Z): exit 0 · 115/115 passed · 0 skipped (sim-manifest-all.json).
+guard: 1672 caminhos alterados · 1672 OK · 0 exigem aprovação · 0 proibidos
+swift-size: 191 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
