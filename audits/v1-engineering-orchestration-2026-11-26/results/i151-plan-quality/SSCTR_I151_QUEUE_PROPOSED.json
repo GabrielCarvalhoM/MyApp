@@ -1,0 +1,207 @@
+{
+ "queue_revision": "SSCTR-I151-HRQ-PROPOSED-r1",
+ "note": "Proposed entries for Chief to append to the central queue; this file is not the central queue.",
+ "funding_trigger": {
+  "state": "NOT_DECLARED",
+  "declaration_ref": null,
+  "declared_at": null
+ },
+ "items": [
+  {
+   "queue_id": "HQ-I151-RUNQ",
+   "decision_id": "SSCTR-I151-RUNQ",
+   "decision_revision": "r1",
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/src/r6-program.mjs",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "d8610065e4c58b959440893ea5299afc14e0ac4d8c16803b252f282a27be786f",
+    "rule_ids": [
+     "r6-program.mjs arrangementCandidates qualityAllowed (run goal RACE|PERFORMANCE gate, lines 124-125)",
+     "PROGRAM_POLICY_R6 boundary R6-RUN-QUALITY",
+     "operational.run.thresholdLadder, tenKSpecificLadder, strides"
+    ]
+   },
+   "approved_scope": "Recreational adults with current easy running of at least the EASY_CURRENT class and >=3 chosen run days; effort-cue prescription; no pace prediction.",
+   "conditions": [
+    "GENERAL and REGULAR become quality-eligible only under every other existing R6 quality gate unchanged: run class EASY_CURRENT or QUALITY_FAMILIAR (or B0-C01 graduation), at least 3 chosen run days, development context (consolidation weeks hold), R6-RUN-QUALITY enabled, activation after 2 executed established easy weeks, one step per dimension, missed or adverse repeats and repeated adverse regresses.",
+    "Frequency: RACE and PERFORMANCE unchanged (at most one quality session per week); GENERAL and REGULAR default one quality session every second development week; strides continue on the other weeks. FLEXED FOR EXPERIENCE: the athlete may opt into one per week instead of every second week; evidence range still respected because one per week is the reviewed R6 ceiling already used for RACE/PERFORMANCE with identical gates.",
+    "FLEXED FOR EXPERIENCE: strides (4-6 x 20 s relaxed-fast, 90 s recovery) may start in week 1 for run class EASY_CURRENT or QUALITY_FAMILIAR with intermediate or experienced run experience, instead of after 2 executed easy weeks; evidence range still respected because strides add about 2 minutes of controlled fast running inside an easy run already within current exposure. The 2-executed-easy-week gate for threshold and interval sessions is NOT flexed.",
+    "Diversification within reviewed doses: threshold ladder 3x5 to 3x10 min, and after at least 2 executed threshold sessions without adverse response alternation with the reviewed 5-6 x 3-4 min interval dose (TEN_K_EFFORT cue) outside event phases. FLEXED FOR EXPERIENCE: the same reviewed step may also be presented as a progression run (easy run whose final block equals the current threshold step work minutes at the THRESHOLD_CONTROLLED cue) or as a time-based fartlek (the current step work minutes split into surges at the same cue with the same recoveries); evidence range still respected because work minutes, effort and recovery equal the reviewed step, so only the presentation changes. Hills (only with declared terrain) and sub-2-minute hard repetitions need a bounded SSCTR dose review before use; this is a catalogue gap, not a safety block.",
+    "Placement unchanged: never the day before or after the long run when another chosen run day can hold it; the existing hybrid arrangement ranking applies.",
+    "Market reference (#156): non-race consumer plans run one structured session every week; making weekly the GENERAL/REGULAR default instead of every second week is also inside the evidence range and is a Founder choice. A second full quality session per week (market: with >=4 runs) is NOT approved here (R6 ceiling is one); with >=4 run days the other easy runs may carry strides. A second quality session for QUALITY_FAMILIAR runners with >=4 run days can be put to a bounded SSCTR review.",
+    "For GENERAL and REGULAR the structured session shows an easy run of the usual length as an equal alternative; choosing it never regresses the plan and is not an adverse response.",
+    "The whole session (10 min warm-up, work, 5 min cool-down) must fit the declared session minutes; if it does not, the ladder step holds rather than cutting warm-up.",
+    "Pain, injury or illness signals keep routing to CLINICAL_HUMAN_REQUIRED; unknown eligibility stays ASK.",
+    "Implementation by CCP with an independent SSCTR recheck of the diff and GENERAL/REGULAR golden plans before Verified."
+   ],
+   "approval_date": "2026-12-01",
+   "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+   "owner": "Chief / Founder",
+   "human_review": null,
+   "re_review_triggers": [
+    "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+    "Change to the R6 population, goals or catalogue",
+    "Adverse-event or injury signal in product data",
+    "CCP implementation diff that departs from these conditions",
+    "Founder funding declaration (human revalidation)"
+   ]
+  },
+  {
+   "queue_id": "HQ-I151-RUNVOL",
+   "decision_id": "SSCTR-I151-RUNVOL",
+   "decision_revision": "r1",
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/r6/PROGRAM_POLICY_R6.json",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "a75be1aae3818616888e641c104407926d5f16f213a04137f5b21024ccafe100",
+    "rule_ids": [
+     "operational.run.longRunTargets (GENERAL 50, REGULAR 60)",
+     "easy-run budget = declared session minutes",
+     "operational.run.longRunShareOfWeeklyMinutesMax 0.45",
+     "operational.run.singleRunCeiling"
+    ]
+   },
+   "approved_scope": "Recreational adults on GENERAL or REGULAR goals with established easy running; declared session minutes respected.",
+   "conditions": [
+    "Easy runs stay capped by the declared minutes per session (hard schedule constraint).",
+    "longRunTargets for GENERAL and REGULAR may be raised to any value from the current 50/60 up to 75 min (the PERFORMANCE value); exact values are a Founder product choice; above 75 needs a new review.",
+    "All goal-independent rails stay unchanged: single-run ceiling (+5 min over the longest completed run in the previous 30 days), long-run share <= 0.45 of weekly running, one dimension steps per week, executed-week gating, consolidation every 4th development week, short-reference step disclosure.",
+    "When declared session minutes cap weekly volume the plan tells the athlete that longer sessions or another day are the lever; no silent change of the declared cap.",
+    "Quality minutes from SSCTR-I151-RUNQ count in weekly volume and the share cap.",
+    "Market alignment (#156), no change needed: the existing +5 min per executed development week (about +1 km) and the consolidation week every 4th development week (long run back two steps) already match the market pattern of about +1 km/week with a cutback week.",
+    "FLEXED FOR EXPERIENCE: for GENERAL and REGULAR the default target may be set at the top of the range (75 min, like PERFORMANCE) so the long run visibly progresses; evidence range still respected because each step remains limited by the single-run ceiling and the share cap, which are not flexed."
+   ],
+   "approval_date": "2026-12-01",
+   "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+   "owner": "Chief / Founder",
+   "human_review": null,
+   "re_review_triggers": [
+    "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+    "Change to the R6 population, goals or catalogue",
+    "Adverse-event or injury signal in product data",
+    "CCP implementation diff that departs from these conditions",
+    "Founder funding declaration (human revalidation)"
+   ]
+  },
+  {
+   "queue_id": "HQ-I151-STRDOSE",
+   "decision_id": "SSCTR-I151-STRDOSE",
+   "decision_revision": "r1",
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/r6/PROGRAM_POLICY_R6.json",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "a75be1aae3818616888e641c104407926d5f16f213a04137f5b21024ccafe100",
+    "rule_ids": [
+     "operational.strength.goalDoses",
+     "operational.establishment.effortGuidedLoad",
+     "r6-program.mjs planPhases ESTABLISHMENT for FAMILIAR_UNKNOWN_LOAD (line 75) and FIRST_ESTABLISH cap 2 (line 523)",
+     "r6-intake.mjs currentFamiliar (line 37) KNOWN_LOAD criteria (D01)"
+    ]
+   },
+   "approved_scope": "Nonclinical adults with strength experience INTERMEDIATE/EXPERIENCED or familiar exercises (strength classes FAMILIAR_UNKNOWN_LOAD and KNOWN_LOAD); novices (class NONE) keep the existing progressive start.",
+   "conditions": [
+    "Default working doses for non-novices, by exercise role (FLEXED FOR EXPERIENCE to the #156 market defaults; evidence range still respected because every prescription in CURRIER2023 beat control, >80% 1RM maximises strength and multiple sets rank highest for hypertrophy): main compound 3x8-10 (HYPERTROPHY may use 4 sets, e.g. 4x8), STRENGTH goal main compound 4x4-6, RUNNING_SUPPORT main compound 3x6-10; secondary compound 3x10-12; accessory or isolation 3x12-15; target RIR 1-3, never to failure by default; main-lift maximum 4 working sets. About 10 or more weekly hard sets per major muscle is the HYPERTROPHY-goal target, not a requirement for GENERAL or RUNNING_SUPPORT; no invented weekly lower-body set cap for runners: lower-body fatigue is contained by placement (SSCTR-I151-SPLIT) and response gating.",
+    "Strength class FAMILIAR_UNKNOWN_LOAD gets no separate low-volume establishment week: the load is found inside the first exposure by the R6-LOAD-ESTABLISHMENT ascending ramp, then the first exposure of each exercise uses the full default working sets at RIR >= 3 (FLEXED FOR EXPERIENCE: full default sets instead of the default minus one; evidence range still respected because RIR >= 3 keeps every set well short of failure, multi-set doses are well supported, and the ramp has just set the load). Exception, not flexed: a lower-body session that is an exercise's first exposure and falls the day before a quality or long run uses the default minus one. Target RIR moves toward the goal value from the next exposure when the first was logged without adverse response. Removing the week also removes the one-week delay of run strides and quality caused by planPhases.",
+    "D01 (skip establishment, KNOWN_LOAD): only when the exercise is in the catalogue and familiar, performed within 28 days, tolerated without pain, with load and unit/convention, sets, reps and RIR all supplied; minimal UX is one confirmation per main lift; ordinal RIR answers map to the lower bound; any missing field or older date falls back to the in-session ramp; reported pain routes clinically, never to establishment.",
+    "Strength class NONE (complete beginner): technique practice first, then FLEXED FOR EXPERIENCE 2 sets of 12-15 with a light load at RIR >= 4 in week 1 (instead of a single unloaded practice set), the two-template density cap kept, and the default set count reached by the end of the first block (about week 4-5) when exposures were ADVANCE or EARNED; evidence range still respected because low multi-set doses at high RIR are effective in untrained adults and every step stays response-gated. The market practice of full set count in week 1 for absolute beginners is not adopted (untrained people get the largest first-exposure soreness).",
+    "Fit to declared time: use the default dose when it fits; when it does not, drop accessory exercises first (down to the main-only budget), then accessory sets, then main sets; never below the 15-min minimum; disclose that the dose is time-limited.",
+    "Progression stays response-gated: REPS_THEN_LOAD is the double progression the market uses (top of the rep range on all sets, then add the smallest load), LOAD mode for STRENGTH, +1 set at a block boundary only after ADVANCE or EARNED exposures up to the maximum; the consolidation week every 4th development week (one set fewer, load held) stays as the deload; event-phase reductions unchanged. A Hevy-style -40% load deload every 6 weeks is a market reference, not evidence, and is not adopted; deload evidence was not reviewed in depth here.",
+    "Implementation by CCP with an independent SSCTR recheck of the diff and golden plans (FAMILIAR_UNKNOWN_LOAD, KNOWN_LOAD, NONE, time-limited) before Verified."
+   ],
+   "approval_date": "2026-12-01",
+   "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+   "owner": "Chief / Founder",
+   "human_review": null,
+   "re_review_triggers": [
+    "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+    "Change to the R6 population, goals or catalogue",
+    "Adverse-event or injury signal in product data",
+    "CCP implementation diff that departs from these conditions",
+    "Founder funding declaration (human revalidation)"
+   ]
+  },
+  {
+   "queue_id": "HQ-I151-SPLIT",
+   "decision_id": "SSCTR-I151-SPLIT",
+   "decision_revision": "r1",
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/r7/b0/REPERTOIRE_CATALOG_B0.json",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "ceee276a424ee7575b4477a2bc429de2e8cd854e3cb82ac767776492cdcb92f9",
+    "rule_ids": [
+     "strength.templatesByDayCount (3 days: LOWER, UPPER, FULL_B)",
+     "strength.templates",
+     "strength.configurations (catalogue)",
+     "R6-HYBRID-ARRANGEMENT"
+    ]
+   },
+   "approved_scope": "Nonclinical adults with any strength class; novice density cap still applies to class NONE.",
+   "conditions": [
+    "Template families by strength days: 1 day full body; 2 days full A/B (or upper/lower); 3 days full body A/B/C (default), with upper/lower/full and push/pull/legs as options; 4 days upper/lower x2; 5 days upper/lower plus push/pull/legs (or plus full); 6 days push/pull/legs x2. FLEXED FOR EXPERIENCE to the #156 market defaults: A/B/C is the 3-day default for beginners and intermediates, including runners; evidence range still respected because volume-equated splits perform alike and the key-run placement and lower-demand variant rules below are not flexed. Suggest upper/lower/full or push/pull/legs when two key runs per week fall right after strength days and the A/B/C lower-demand variant would otherwise be needed on both.",
+    "Volume equivalence: for the same goal every template gives each primary pattern (knee-dominant, hip-dominant, single-leg, horizontal and vertical push, horizontal and vertical pull, calf, trunk) at least one weekly exposure and weekly hard sets per pattern within the same range as the default template.",
+    "Every template session carries a lower-body demand class (existing demand semantics); the R6-HYBRID-ARRANGEMENT ranking places HEAVY or MODERATE lower sessions outside the day before a key run (quality or long) when an alternative exists, keeps 48 h between heavy lower sessions, and discloses any remaining moderate-or-higher cost with alternatives.",
+    "Full body A/B/C with alternating run days: the session before a key run uses a lower-demand variant (no HEAVY hinge or squat main, reduced lower accessory sets) or the cost is disclosed. Any family is available by athlete choice; the placement rule and disclosure are not flexed.",
+    "Push/pull/legs: the legs session is never the day before the long run or a quality run.",
+    "Explosive or plyometric work is not combined with running in the same session where another day can hold it.",
+    "Same day with a key run and lower-body strength: run first, strength later, at least the existing sameSessionGapHours (6 h) apart when the athlete's shifts allow; otherwise the existing cost disclosure applies. No heavy lower session on the long-run day. Existing gap parameters (nextDayGapHours 30, heavyLowerRepeatGapHours 48, preRaceStrengthGapHours 72) stay; no new minimum window is invented, because the acute evidence cannot resolve 6 vs 24 vs 48 h.",
+    "No sex-specific interference rule: the 2024 meta-analysis cited by #156 (lower-body strength attenuated in men, not women) was not verified by this reviewer; it is a re-review trigger, not a rule.",
+    "Catalogue expansion only as configurations with all B0 fields (pattern, subpattern, equipment, skill, axial/eccentric/lower demand, load convention) admitted under B0-C03 (admission adds no dose; HIGH skill only via ladder); the data delta gets an SSCTR review.",
+    "Template changes only at block boundaries; new exercises start with the in-session establishment ramp.",
+    "Implementation by CCP with an independent SSCTR recheck of templates and golden arrangements (RACE and GENERAL, 3 strength days alternating) before Verified."
+   ],
+   "approval_date": "2026-12-01",
+   "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+   "owner": "Chief / Founder",
+   "human_review": null,
+   "re_review_triggers": [
+    "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+    "Change to the R6 population, goals or catalogue",
+    "Adverse-event or injury signal in product data",
+    "CCP implementation diff that departs from these conditions",
+    "Founder funding declaration (human revalidation)"
+   ]
+  },
+  {
+   "queue_id": "HQ-I151-HK",
+   "decision_id": "SSCTR-I151-HK",
+   "decision_revision": "r1",
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/src/r6-intake.mjs",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "aa35e295e1b58031daeb27e039bf32e8e7f7c29dc37df6f8023483bd39ecbb09",
+    "rule_ids": [
+     "r6-intake.mjs historySummary (28-day window, lines 66-71)",
+     "recentRun conservative merge (lines 168-174)",
+     "knownExercises from wearable (line 177)"
+    ]
+   },
+   "approved_scope": "Athletes who authorise HealthKit; running workouts in the 28 days before intake.",
+   "conditions": [
+    "Window: the 28 days before the intake date; running workouts only (walking and hiking excluded unless separately typed); per-workout start date and duration feed minutes per week, run days per week and longest run.",
+    "Completeness defaults to PARTIAL; FULL only when the athlete confirms that all runs in the window were recorded (or a Data-owned coverage rule establishes it); under PARTIAL the wearable is a lower bound only.",
+    "Disagreement keeps the lower current exposure with disclosed uncertainty; when the watch shows more than self-report the app may ask the athlete to confirm the higher value and never raises it automatically.",
+    "The longest recorded single run in the window feeds the single-run ceiling.",
+    "HealthKit strength workouts inform frequency and recency only; they never create KNOWN_LOAD.",
+    "Regeneration at intake and on an explicit athlete action, prospective only: completed sessions and logs are preserved, no silent mid-week rewrite, existing stability rules apply.",
+    "HealthKit absent, denied or empty leaves the self-report path unchanged.",
+    "Privacy, consent scope, retention and the CoachingHost contract are owned by Data/Privacy/Legal and are not approved by this record."
+   ],
+   "approval_date": "2026-12-01",
+   "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+   "owner": "Chief / Founder",
+   "human_review": null,
+   "re_review_triggers": [
+    "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+    "Change to the R6 population, goals or catalogue",
+    "Adverse-event or injury signal in product data",
+    "CCP implementation diff that departs from these conditions",
+    "Founder funding declaration (human revalidation)"
+   ]
+  }
+ ]
+}

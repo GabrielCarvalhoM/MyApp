@@ -1,0 +1,2193 @@
+{
+ "record_set": "SSCTR-I151",
+ "issue": "RepMile #151",
+ "records": [
+  {
+   "schema_version": "1.0.0",
+   "review_id": "SSCTR-I151-RUNQ",
+   "review_revision": "r1",
+   "review_date": "2026-12-01",
+   "agent_version": "SSCTR-1.0.0",
+   "constitution_revision": "SSCTR-CONST-1.0.0",
+   "protocol_revision": "SSCTR-EP-1.0.0",
+   "reviewer": {
+    "actor_type": "AI_AGENT",
+    "instance_id": "ssctr-i151-2026-12-01 (Chief-launched subagent with this role's constitution/skill loaded; native adapter type not separately confirmed; explicit default-instance fallback)",
+    "human_credentials_claimed": false,
+    "independent_of_target_author": true
+   },
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/src/r6-program.mjs",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "d8610065e4c58b959440893ea5299afc14e0ac4d8c16803b252f282a27be786f",
+    "rule_ids": [
+     "r6-program.mjs arrangementCandidates qualityAllowed (run goal RACE|PERFORMANCE gate, lines 124-125)",
+     "PROGRAM_POLICY_R6 boundary R6-RUN-QUALITY",
+     "operational.run.thresholdLadder, tenKSpecificLadder, strides"
+    ]
+   },
+   "question": "How can GENERAL ('Health and well-being') and REGULAR ('Run regularly') run goals receive structured quality sessions safely, at a lower frequency than RACE/PERFORMANCE, per the Founder direction?",
+   "population_context": {
+    "population": "Nonclinical eligible adults (18+) inside the R6 population (recreational novice-to-experienced hybrid runners/strength trainees); excludes adolescents, pregnancy/postpartum, rehabilitation, clinical return and elite programming.",
+    "eligibility_status": "SCOPE_DEFINITION_ONLY",
+    "facts": [
+     "REAL (Founder report relayed by Chief, not verified by this reviewer): recreationally active adult ~10 months, 3 strength days, 16 weeks; plan had all-easy runs for 16 weeks, week-1 strength 2x5 under 30 min, fixed lower/upper/full split.",
+     "SYNTHETIC (Chief probe of the real engine at a507102e, scratchpad plan-quality): intake 150 run min/week over 3 days, longest 60 min, 45 min per run session, 60 min strength sessions, 80 min long-run budget, intermediate both sports; run class EASY_CURRENT, strength class FAMILIAR_UNKNOWN_LOAD.",
+     "FOUNDER DIRECTION (chat 01/12, relayed by Chief; DECIDED product input, not a scientific claim): HealthKit history used at intake with regeneration; structured running for every goal at lower frequency for non-race goals; popular strength families and expanded catalogue; default doses like 4x8, 3x10, 3x12, short sessions only for time limits or complete beginners; retention/satisfaction weighs as much as physiology; safety fail-closed and clinical limits stay.",
+     "FOUNDER CLARIFICATION (chat 01/12, relayed by Chief): this role is the scientific conscience but must not spoil the experience; prescription choices (splits, sets x reps, run-session variety, duration, progression pace, ramp to normal volume) may flex toward leading consumer apps when inside a reasonable evidence range, each flex stated explicitly; safety fail-closed, red flags, CLINICAL_HUMAN_REQUIRED and injury/eligibility gates are not flexible.",
+     "MARKET INPUT (#156 MARKET_RESEARCH.md, Chief-commissioned, public sources; market practice, not evidence): 3-day default full body A/B/C for beginners, PPL as intermediate option, no app uses a fixed LOWER/UPPER/FULL; compounds 3x6-12, isolation 3x12-15, strength days 4x4-6; no app documents a reduced-volume establishment week (normal volume, conservative load); Runna/NRC non-race plans have >=1 structured run per week, long run about +1 km/week with a cutback week; hybrid guidance about 2 strength sessions/week, run before lift on key days, no heavy legs on the long-run day."
+    ],
+    "unknowns": [
+     "Athlete's tolerance of intensity (learned only from executed sessions)",
+     "Calibration of effort cues (first exposure is a calibration)",
+     "Coverage of non-threshold families (hills, fartlek, short intervals) by reviewed doses"
+    ]
+   },
+   "scope": {
+    "gate": "G02",
+    "item_ids": [
+     "#151 item 1 quality gate on run goal"
+    ],
+    "prescriptive_impact": true,
+    "whole_gate_closure": false
+   },
+   "literature_snapshot": {
+    "as_of": "2026-12-01",
+    "searches": [
+     {
+      "query": "Frandsen 2025 BJSM single running session longest run 30 days injury",
+      "site": "WebSearch + Europe PMC REST",
+      "searched_on": "2026-12-01",
+      "purpose": "single-session progression evidence",
+      "result_notes": "Found FRANDSEN2025; full text via Europe PMC."
+     },
+     {
+      "query": "polarized vs pyramidal training recreational runners randomized 10 km",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "intensity in recreational runners",
+      "result_notes": "MUNOZ2014; OLIVEIRA2024 via Europe PMC title query."
+     },
+     {
+      "query": "Run Clever progression running intensity volume recreational runners",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: does adding intensity raise injury",
+      "result_notes": "RAMSKOV2018 (no difference, wide CI)."
+     },
+     {
+      "query": "HIT vs continuous endurance training VO2max meta-analysis",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: is all-easy ineffective",
+      "result_notes": "MILANOVIC2015: continuous alone large effect."
+     },
+     {
+      "query": "Schumann 2022 concurrent aerobic strength meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "interference",
+      "result_notes": "SCHUMANN2022 full text."
+     },
+     {
+      "query": "Currier 2023 resistance training prescription network meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "dose (load/sets/frequency)",
+      "result_notes": "CURRIER2023 full text."
+     },
+     {
+      "query": "Grgic 2018 training frequency strength; split vs full-body meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "split/frequency",
+      "result_notes": "GRGIC2018, RAMOSCAMPO2024 abstracts."
+     },
+     {
+      "query": "Schoenfeld weekly volume hypertrophy; minimum effective dose 1RM trained",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "volume dose and counter (low dose works)",
+      "result_notes": "SCHOENFELD2017, ANDROULAKIS2020 abstracts."
+     },
+     {
+      "query": "Bosquet 2013 training cessation meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "currency of known load",
+      "result_notes": "BOSQUET2013 abstract."
+     },
+     {
+      "query": "acute effects strength training runners meta-analysis; Doma resistance running",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "residual fatigue before key runs",
+      "result_notes": "DECARVALHO2022 full text; a Doma 2017 review was not located (gap)."
+     },
+     {
+      "query": "Blagrove 2018 strength training distance runners systematic review; Llanos-Lagos 2024",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "strength value for runners",
+      "result_notes": "BLAGROVE2018 full text; Llanos-Lagos 2024 seen in search only, not read."
+     },
+     {
+      "query": "validity self-reported running distance GPS",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "wearable vs self-report",
+      "result_notes": "DIDERIKSEN2016 abstract."
+     }
+    ],
+    "sources": [
+     {
+      "source_id": "RAMSKOV2018",
+      "title": "Run Clever - No difference in risk of injury when comparing progression in running volume and running intensity in recreational runners: A randomised trial",
+      "authors": "Ramskov D, Rasmussen S, Sorensen H, Parner ET, Lind M, Nielsen RO",
+      "year": 2018,
+      "url": "https://europepmc.org/article/PMC/PMC5841490",
+      "doi": "10.1136/bmjsem-2017-000333",
+      "pmid": "29527322",
+      "source_type": "RCT",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "839 healthy recreational runners; 8-week common preconditioning, then 447 randomized 16 weeks to intensity-progression (Sch-I) or volume-progression (Sch-V) schedules; GPS-recorded; outcome running-related injury.",
+      "findings": "Similar injury proportions; risk differences e.g. 16 weeks RD -14.0% (95% CI -36.9% to 8.9%).",
+      "locator": "Abstract; Methods (Power: 620 needed for 15% difference); 'Limitations and future considerations' (estimated VO2max from a self-administered test).",
+      "limitations": [
+       "Wide confidence intervals; powered for a 15% difference only",
+       "Intensity anchored to estimated VO2max",
+       "Danish recreational runners after an 8-week preconditioning"
+      ],
+      "counterevidence": [
+       "Absence of a detected difference is not proof of equal safety"
+      ]
+     },
+     {
+      "source_id": "OLIVEIRA2024",
+      "title": "Comparison of Polarized Versus Other Types of Endurance Training Intensity Distribution on Athletes' Endurance Performance: A Systematic Review with Meta-analysis",
+      "authors": "Silva Oliveira P, Boppre G, Fonseca H",
+      "year": 2024,
+      "url": "https://europepmc.org/article/PMC/PMC11329428",
+      "doi": "10.1007/s40279-024-02034-z",
+      "pmid": "38717713",
+      "source_type": "META_ANALYSIS",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "17 studies, n=437, adults 15-65, >=4 weeks, >=3 sessions/week; polarized vs threshold, pyramidal, HIIT and other intensity distributions.",
+      "findings": "Polarized superior for VO2peak (SMD 0.24) mainly <12 weeks and highly trained; time-trial, TTE and threshold speed similar across distributions. Every compared distribution contains above-first-threshold work; none is all-easy.",
+      "locator": "Abstract Results; Methods eligibility (PICOS).",
+      "limitations": [
+       "Few recreational-only studies",
+       "RCT risk of bias 'some concerns'",
+       "Does not test an all-easy comparator"
+      ],
+      "counterevidence": [
+       "Muñoz 2014 (MUNOZ2014): between-group 10K difference not significant"
+      ]
+     },
+     {
+      "source_id": "MUNOZ2014",
+      "title": "Does polarized training improve performance in recreational runners?",
+      "authors": "Munoz I, Seiler S, Bautista J, Espana J, Larumbe E, Esteve-Lanao J",
+      "year": 2014,
+      "url": "https://europepmc.org/article/MED/23752040",
+      "doi": "10.1123/ijspp.2012-0350",
+      "pmid": "23752040",
+      "source_type": "RCT",
+      "access": "ABSTRACT_ONLY",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": false,
+      "population_design_dose": "30 recreational runners, 10 weeks, HR-controlled; polarized (~77/3/20) vs between-thresholds (~46/35/19).",
+      "findings": "Both improved 10K (5.0% vs 3.6%), difference not significant; both arms contained high-intensity work.",
+      "locator": "Abstract Results/Conclusions.",
+      "limitations": [
+       "n=30; abstract only read",
+       "Lab-determined thresholds unlike app effort cues"
+      ],
+      "counterevidence": [
+       "Subset analysis only favoured polarized"
+      ]
+     },
+     {
+      "source_id": "MILANOVIC2015",
+      "title": "Effectiveness of High-Intensity Interval Training (HIT) and Continuous Endurance Training for VO2max Improvements: A Systematic Review and Meta-Analysis of Controlled Trials",
+      "authors": "Milanovic Z, Sporis G, Weston M",
+      "year": 2015,
+      "url": "https://europepmc.org/article/MED/26243014",
+      "doi": "10.1007/s40279-015-0365-0",
+      "pmid": "26243014",
+      "source_type": "META_ANALYSIS",
+      "access": "ABSTRACT_ONLY",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": false,
+      "population_design_dose": "28 controlled trials, 723 healthy adults 18-45, >=2 weeks.",
+      "findings": "Continuous endurance training +4.9 and HIT +5.5 mL/kg/min VO2max vs control; both large effects.",
+      "locator": "Abstract Results.",
+      "limitations": [
+       "Abstract only; magnitude-based inference"
+      ],
+      "counterevidence": [
+       "Continuous training alone also produced large VO2max gains: all-easy is not ineffective for health/fitness"
+      ]
+     },
+     {
+      "source_id": "FRANDSEN2025",
+      "title": "How much running is too much? Identifying high-risk running sessions in a 5200-person cohort study",
+      "authors": "Schuster Brandt Frandsen J, Hulme A, Parner ET, Moller M, Lindman I, Abrahamson J, Sjorup Simonsen N, Sandell Jacobsen J",
+      "year": 2025,
+      "url": "https://europepmc.org/article/PMC/PMC12421110",
+      "doi": "10.1136/bjsports-2024-109380",
+      "pmid": "40623829",
+      "source_type": "PROSPECTIVE_COHORT",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "5205 adult runners (mean age 45.8, 22% female), 18 months, 588071 Garmin-recorded sessions; exposures: single-session distance vs longest run in previous 30 days, ACWR, week-to-week ratio; outcome self-reported overuse injury; multistate Cox.",
+      "findings": "Single-session spikes >10% over the 30-day longest run: HRR 1.64 (1.31-2.05) for >10-30%, 1.52 (1.16-2.00) for >30-100%, 2.28 (1.50-3.48) for >100%; ACWR negative dose-response; week-to-week ratio no relationship.",
+      "locator": "Abstract Results/Conclusion; Discussion 'Limitations' (self-reported injury, binned distance exposure, generalisability, causal assumptions).",
+      "limitations": [
+       "Observational; causal assumptions",
+       "Self-reported injury outcome",
+       "Distance (not duration or intensity) exposure; device users, mostly male, mean age 46"
+      ],
+      "counterevidence": [
+       "Not monotonic across spike bands (30-100% HRR below 10-30%)",
+       "No randomized confirmation of a single-session rule"
+      ]
+     }
+    ],
+    "counterevidence_search": "Directed searches for: no injury difference vs intensity (Run Clever), effectiveness of continuous-only training (Milanovic), low-dose sufficiency (Androulakis-Korakakis), concurrent interference (Schumann, fibre-level note), acute post-strength running impairment. PubMed/PMC pages returned captcha to WebFetch; records and open-access full texts were read through the Europe PMC REST API. Search snippets were discovery only."
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "statement": "The approved R6-RUN-QUALITY envelope already covers recreational runners with established easy running regardless of goal; the RACE/PERFORMANCE restriction is a composition rule in r6-program.mjs, not an envelope limit.",
+     "basis": "OBSERVED",
+     "role": "CONTEXT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [],
+     "applicability": "Engine fact at a507102e",
+     "limitations": [
+      "Earlier B0 review restated the gate as a fidelity fact, not a scientific necessity"
+     ],
+     "counterevidence": [
+      "None found"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "statement": "In recreational runners with established running, a schedule progressing intensity did not produce a detectably different injury proportion from one progressing volume.",
+     "basis": "OBSERVED",
+     "role": "DECISION_SUPPORT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "RAMSKOV2018"
+     ],
+     "applicability": "Healthy recreational runners after preconditioning; GPS-monitored",
+     "limitations": [
+      "Wide CI; powered for 15% difference"
+     ],
+     "counterevidence": [
+      "Not equivalence"
+     ]
+    },
+    {
+     "claim_id": "C3",
+     "statement": "Every training-intensity distribution compared in endurance trials includes some work above the first threshold, and these distributions improve endurance performance; adding controlled-hard work to easy running is a standard, effective model.",
+     "basis": "OBSERVED",
+     "role": "DECISION_SUPPORT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "OLIVEIRA2024"
+     ],
+     "applicability": "Adults, >=3 sessions/week, >=4 weeks",
+     "limitations": [
+      "Few recreational-only studies"
+     ],
+     "counterevidence": [
+      "Continuous training alone also improves VO2max (MILANOVIC2015): all-easy was defensible for health goals, so this is a goal-alignment change, not a safety fix"
+     ]
+    },
+    {
+     "claim_id": "C4",
+     "statement": "The safety of intensity depends on the existing gates (established easy running, >=3 run days, executed-week gating, one quality per week, not adjacent to the long run), not on the goal label.",
+     "basis": "INFERRED",
+     "role": "CONTEXT",
+     "evidence_status": "PLAUSIBLE_BUT_UNCERTAIN",
+     "source_ids": [
+      "RAMSKOV2018",
+      "FRANDSEN2025"
+     ],
+     "applicability": "Inference from C2 and the R6 rails",
+     "limitations": [
+      "No trial isolates goal label"
+     ],
+     "counterevidence": [
+      "None"
+     ]
+    },
+    {
+     "claim_id": "C5",
+     "statement": "Every second development week for GENERAL/REGULAR is an operational frequency chosen to honour the Founder's 'lower frequency'; no evidence fixes the number.",
+     "basis": "DECIDED",
+     "role": "OPEN_QUESTION",
+     "evidence_status": "INSUFFICIENT_EVIDENCE",
+     "source_ids": [],
+     "applicability": "Product parameter inside a <=1/week ceiling",
+     "limitations": [
+      "No dose-frequency evidence for health-goal runners"
+     ],
+     "counterevidence": [
+      "None"
+     ]
+    },
+    {
+     "claim_id": "C6",
+     "statement": "Hills and sub-2-minute hard repetitions have no reviewed dose in this engine; fartlek and progression runs are approved only as presentations of reviewed doses.",
+     "basis": "DECIDED",
+     "role": "OPEN_QUESTION",
+     "evidence_status": "INSUFFICIENT_EVIDENCE",
+     "source_ids": [],
+     "applicability": "Catalogue gap",
+     "limitations": [
+      "Requires a dose review"
+     ],
+     "counterevidence": [
+      "None"
+     ]
+    }
+   ],
+   "evidence_status": "SUPPORTED_WITH_LIMITS",
+   "applicability": "Recreational adults with current easy running of at least the EASY_CURRENT class and >=3 chosen run days; effort-cue prescription; no pace prediction.",
+   "disposition": "APPROVE_WITH_CONDITIONS",
+   "proposed_action": "MODIFY_CANDIDATE",
+   "decision": {
+    "rationale": "Founder decided that every goal gets structured running. The approved R6-RUN-QUALITY envelope is goal-agnostic and the trial evidence does not show extra injury from intensity progression in established recreational runners, so the safe implementation removes only the goal-label gate and keeps every other quality gate. Frequency for non-race goals is a Founder parameter under a <=1/week ceiling; diversification is limited to doses already reviewed.",
+    "preserve": [
+     "All non-goal R6 quality gates",
+     "Strides rule",
+     "Effort cues, no pace prediction",
+     "Clinical routing"
+    ],
+    "modify": [
+     "Goal gate in qualityAllowed admits GENERAL and REGULAR (rule change via CCP)",
+     "New per-goal frequency parameter (GENERAL/REGULAR <= one quality session every second development week)",
+     "Alternation of threshold ladder with the reviewed 3-4 min interval ladder outside event phases"
+    ],
+    "mec_change_level": "Rule-level change (CCP) plus one new operational parameter; smaller options (copy pointing users to 'Run faster') were considered sufficient sportingly but are overridden by the Founder product decision.",
+    "trade_off": "Gains goal alignment with the Founder's 'improve running' intent and session variety (retention) at the cost of one harder session every other week; easy alternative keeps agency.",
+    "must_not": [
+     "No quality in ESTABLISHMENT, WALK_JOG, RESTART, RETURN, EASY_LOW (before graduation), TAPER, race window or POST_EVENT",
+     "No quality with fewer than 3 chosen run days",
+     "No more than one quality session in any week",
+     "No pace or HR-zone targets derived from goal or easy pace",
+     "No hills without declared terrain; no new family dose without review",
+     "No progression from calendar time",
+     "No flex of clinical routing, red-flag handling or eligibility gates"
+    ],
+    "conditions": [
+     "GENERAL and REGULAR become quality-eligible only under every other existing R6 quality gate unchanged: run class EASY_CURRENT or QUALITY_FAMILIAR (or B0-C01 graduation), at least 3 chosen run days, development context (consolidation weeks hold), R6-RUN-QUALITY enabled, activation after 2 executed established easy weeks, one step per dimension, missed or adverse repeats and repeated adverse regresses.",
+     "Frequency: RACE and PERFORMANCE unchanged (at most one quality session per week); GENERAL and REGULAR default one quality session every second development week; strides continue on the other weeks. FLEXED FOR EXPERIENCE: the athlete may opt into one per week instead of every second week; evidence range still respected because one per week is the reviewed R6 ceiling already used for RACE/PERFORMANCE with identical gates.",
+     "FLEXED FOR EXPERIENCE: strides (4-6 x 20 s relaxed-fast, 90 s recovery) may start in week 1 for run class EASY_CURRENT or QUALITY_FAMILIAR with intermediate or experienced run experience, instead of after 2 executed easy weeks; evidence range still respected because strides add about 2 minutes of controlled fast running inside an easy run already within current exposure. The 2-executed-easy-week gate for threshold and interval sessions is NOT flexed.",
+     "Diversification within reviewed doses: threshold ladder 3x5 to 3x10 min, and after at least 2 executed threshold sessions without adverse response alternation with the reviewed 5-6 x 3-4 min interval dose (TEN_K_EFFORT cue) outside event phases. FLEXED FOR EXPERIENCE: the same reviewed step may also be presented as a progression run (easy run whose final block equals the current threshold step work minutes at the THRESHOLD_CONTROLLED cue) or as a time-based fartlek (the current step work minutes split into surges at the same cue with the same recoveries); evidence range still respected because work minutes, effort and recovery equal the reviewed step, so only the presentation changes. Hills (only with declared terrain) and sub-2-minute hard repetitions need a bounded SSCTR dose review before use; this is a catalogue gap, not a safety block.",
+     "Placement unchanged: never the day before or after the long run when another chosen run day can hold it; the existing hybrid arrangement ranking applies.",
+     "Market reference (#156): non-race consumer plans run one structured session every week; making weekly the GENERAL/REGULAR default instead of every second week is also inside the evidence range and is a Founder choice. A second full quality session per week (market: with >=4 runs) is NOT approved here (R6 ceiling is one); with >=4 run days the other easy runs may carry strides. A second quality session for QUALITY_FAMILIAR runners with >=4 run days can be put to a bounded SSCTR review.",
+     "For GENERAL and REGULAR the structured session shows an easy run of the usual length as an equal alternative; choosing it never regresses the plan and is not an adverse response.",
+     "The whole session (10 min warm-up, work, 5 min cool-down) must fit the declared session minutes; if it does not, the ladder step holds rather than cutting warm-up.",
+     "Pain, injury or illness signals keep routing to CLINICAL_HUMAN_REQUIRED; unknown eligibility stays ASK.",
+     "Implementation by CCP with an independent SSCTR recheck of the diff and GENERAL/REGULAR golden plans before Verified."
+    ]
+   },
+   "confidence": {
+    "level": "LOW",
+    "rationale": "Direct evidence on injury and performance is supportive but imprecise and not specific to health-goal runners; the frequency number is a product choice."
+   },
+   "limitations": [
+    "No trial compares health-goal runners with and without one weekly controlled-hard session",
+    "Effort cues uncalibrated at first exposure",
+    "Search did not cover female-specific or older-adult intensity tolerance in depth"
+   ],
+   "ae_review": {
+    "applicable": true,
+    "answers": [
+     {
+      "question_number": 1,
+      "answer": "Yes for a health goal (all-easy is effective), no for the Founder's decided 'improve running' intent."
+     },
+     {
+      "question_number": 2,
+      "answer": "Material fact: Founder product decision plus engine fact that the envelope is goal-agnostic."
+     },
+     {
+      "question_number": 3,
+      "answer": "KEEP was defensible sportingly; unknown is user preference, now decided by Founder."
+     },
+     {
+      "question_number": 4,
+      "answer": "Necessary only relative to the Founder's goal semantics, not to safety."
+     },
+     {
+      "question_number": 5,
+      "answer": "Remove the goal gate only; add a lower-frequency parameter; reuse reviewed doses."
+     },
+     {
+      "question_number": 6,
+      "answer": "Copy-only change does not deliver structured sessions to these goals, which the Founder decided."
+     },
+     {
+      "question_number": 7,
+      "answer": "Protects easy-volume progression and the long run; quality never adjacent; easy alternative."
+     },
+     {
+      "question_number": 8,
+      "answer": "Supported with limits (Run Clever, intensity-distribution meta-analysis)."
+     },
+     {
+      "question_number": 9,
+      "answer": "Frequency number and individual intensity tolerance."
+     },
+     {
+      "question_number": 10,
+      "answer": "ASK only where eligibility is unknown; CLINICAL for pain signals; no HOLD needed."
+     }
+    ],
+    "not_applicable_reason": null
+   },
+   "governance": {
+    "gate_status": "NOT_CLOSED_BY_THIS_RECORD",
+    "publication_status": "NOT_PUBLISHED",
+    "human_validation": false,
+    "empirical_product_validation": false,
+    "clinical_clearance": false,
+    "next_owner": "Engineering (CCP author) then Chief",
+    "next_action": "Author CCP for qualityAllowed goal gate and per-goal frequency parameter; route the diff and golden plans to an independent SSCTR recheck."
+   },
+   "expiry": {
+    "owner": "Chief / SSCTR",
+    "review_by": "2027-06-01",
+    "event_based_expiry": "Expires on any trigger below or when the CCP implementing it is merged without an independent SSCTR recheck of the diff and golden plans.",
+    "triggers": [
+     "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+     "Change to the R6 population, goals or catalogue",
+     "Adverse-event or injury signal in product data",
+     "CCP implementation diff that departs from these conditions",
+     "Founder funding declaration (human revalidation)"
+    ]
+   },
+   "human_revalidation": {
+    "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+    "queue_ref": "audits/v1-ios-integration-2026-11-26/results/i151-plan-quality/SSCTR_I151_QUEUE_PROPOSED.json#HQ-I151-RUNQ",
+    "human_review": null
+   },
+   "supersedes": null,
+   "dependent_items": [
+    "RepMile #151",
+    "CCP for #151 (to be authored by Engineering)"
+   ]
+  },
+  {
+   "schema_version": "1.0.0",
+   "review_id": "SSCTR-I151-RUNVOL",
+   "review_revision": "r1",
+   "review_date": "2026-12-01",
+   "agent_version": "SSCTR-1.0.0",
+   "constitution_revision": "SSCTR-CONST-1.0.0",
+   "protocol_revision": "SSCTR-EP-1.0.0",
+   "reviewer": {
+    "actor_type": "AI_AGENT",
+    "instance_id": "ssctr-i151-2026-12-01 (Chief-launched subagent with this role's constitution/skill loaded; native adapter type not separately confirmed; explicit default-instance fallback)",
+    "human_credentials_claimed": false,
+    "independent_of_target_author": true
+   },
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/r6/PROGRAM_POLICY_R6.json",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "a75be1aae3818616888e641c104407926d5f16f213a04137f5b21024ccafe100",
+    "rule_ids": [
+     "operational.run.longRunTargets (GENERAL 50, REGULAR 60)",
+     "easy-run budget = declared session minutes",
+     "operational.run.longRunShareOfWeeklyMinutesMax 0.45",
+     "operational.run.singleRunCeiling"
+    ]
+   },
+   "question": "How can GENERAL/REGULAR running volume progress over 16 weeks safely, given easy runs are capped at the declared session minutes and the long-run target is below the athlete's current longest run?",
+   "population_context": {
+    "population": "Nonclinical eligible adults (18+) inside the R6 population (recreational novice-to-experienced hybrid runners/strength trainees); excludes adolescents, pregnancy/postpartum, rehabilitation, clinical return and elite programming.",
+    "eligibility_status": "SCOPE_DEFINITION_ONLY",
+    "facts": [
+     "REAL (Founder report relayed by Chief, not verified by this reviewer): recreationally active adult ~10 months, 3 strength days, 16 weeks; plan had all-easy runs for 16 weeks, week-1 strength 2x5 under 30 min, fixed lower/upper/full split.",
+     "SYNTHETIC (Chief probe of the real engine at a507102e, scratchpad plan-quality): intake 150 run min/week over 3 days, longest 60 min, 45 min per run session, 60 min strength sessions, 80 min long-run budget, intermediate both sports; run class EASY_CURRENT, strength class FAMILIAR_UNKNOWN_LOAD.",
+     "FOUNDER DIRECTION (chat 01/12, relayed by Chief; DECIDED product input, not a scientific claim): HealthKit history used at intake with regeneration; structured running for every goal at lower frequency for non-race goals; popular strength families and expanded catalogue; default doses like 4x8, 3x10, 3x12, short sessions only for time limits or complete beginners; retention/satisfaction weighs as much as physiology; safety fail-closed and clinical limits stay.",
+     "FOUNDER CLARIFICATION (chat 01/12, relayed by Chief): this role is the scientific conscience but must not spoil the experience; prescription choices (splits, sets x reps, run-session variety, duration, progression pace, ramp to normal volume) may flex toward leading consumer apps when inside a reasonable evidence range, each flex stated explicitly; safety fail-closed, red flags, CLINICAL_HUMAN_REQUIRED and injury/eligibility gates are not flexible.",
+     "MARKET INPUT (#156 MARKET_RESEARCH.md, Chief-commissioned, public sources; market practice, not evidence): 3-day default full body A/B/C for beginners, PPL as intermediate option, no app uses a fixed LOWER/UPPER/FULL; compounds 3x6-12, isolation 3x12-15, strength days 4x4-6; no app documents a reduced-volume establishment week (normal volume, conservative load); Runna/NRC non-race plans have >=1 structured run per week, long run about +1 km/week with a cutback week; hybrid guidance about 2 strength sessions/week, run before lift on key days, no heavy legs on the long-run day."
+    ],
+    "unknowns": [
+     "Whether the athlete would accept longer sessions",
+     "Executed response to longer long runs"
+    ]
+   },
+   "scope": {
+    "gate": "G02",
+    "item_ids": [
+     "#151 item 2 easy cap and flat weekly volume"
+    ],
+    "prescriptive_impact": true,
+    "whole_gate_closure": false
+   },
+   "literature_snapshot": {
+    "as_of": "2026-12-01",
+    "searches": [
+     {
+      "query": "Frandsen 2025 BJSM single running session longest run 30 days injury",
+      "site": "WebSearch + Europe PMC REST",
+      "searched_on": "2026-12-01",
+      "purpose": "single-session progression evidence",
+      "result_notes": "Found FRANDSEN2025; full text via Europe PMC."
+     },
+     {
+      "query": "polarized vs pyramidal training recreational runners randomized 10 km",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "intensity in recreational runners",
+      "result_notes": "MUNOZ2014; OLIVEIRA2024 via Europe PMC title query."
+     },
+     {
+      "query": "Run Clever progression running intensity volume recreational runners",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: does adding intensity raise injury",
+      "result_notes": "RAMSKOV2018 (no difference, wide CI)."
+     },
+     {
+      "query": "HIT vs continuous endurance training VO2max meta-analysis",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: is all-easy ineffective",
+      "result_notes": "MILANOVIC2015: continuous alone large effect."
+     },
+     {
+      "query": "Schumann 2022 concurrent aerobic strength meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "interference",
+      "result_notes": "SCHUMANN2022 full text."
+     },
+     {
+      "query": "Currier 2023 resistance training prescription network meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "dose (load/sets/frequency)",
+      "result_notes": "CURRIER2023 full text."
+     },
+     {
+      "query": "Grgic 2018 training frequency strength; split vs full-body meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "split/frequency",
+      "result_notes": "GRGIC2018, RAMOSCAMPO2024 abstracts."
+     },
+     {
+      "query": "Schoenfeld weekly volume hypertrophy; minimum effective dose 1RM trained",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "volume dose and counter (low dose works)",
+      "result_notes": "SCHOENFELD2017, ANDROULAKIS2020 abstracts."
+     },
+     {
+      "query": "Bosquet 2013 training cessation meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "currency of known load",
+      "result_notes": "BOSQUET2013 abstract."
+     },
+     {
+      "query": "acute effects strength training runners meta-analysis; Doma resistance running",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "residual fatigue before key runs",
+      "result_notes": "DECARVALHO2022 full text; a Doma 2017 review was not located (gap)."
+     },
+     {
+      "query": "Blagrove 2018 strength training distance runners systematic review; Llanos-Lagos 2024",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "strength value for runners",
+      "result_notes": "BLAGROVE2018 full text; Llanos-Lagos 2024 seen in search only, not read."
+     },
+     {
+      "query": "validity self-reported running distance GPS",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "wearable vs self-report",
+      "result_notes": "DIDERIKSEN2016 abstract."
+     }
+    ],
+    "sources": [
+     {
+      "source_id": "FRANDSEN2025",
+      "title": "How much running is too much? Identifying high-risk running sessions in a 5200-person cohort study",
+      "authors": "Schuster Brandt Frandsen J, Hulme A, Parner ET, Moller M, Lindman I, Abrahamson J, Sjorup Simonsen N, Sandell Jacobsen J",
+      "year": 2025,
+      "url": "https://europepmc.org/article/PMC/PMC12421110",
+      "doi": "10.1136/bjsports-2024-109380",
+      "pmid": "40623829",
+      "source_type": "PROSPECTIVE_COHORT",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "5205 adult runners (mean age 45.8, 22% female), 18 months, 588071 Garmin-recorded sessions; exposures: single-session distance vs longest run in previous 30 days, ACWR, week-to-week ratio; outcome self-reported overuse injury; multistate Cox.",
+      "findings": "Single-session spikes >10% over the 30-day longest run: HRR 1.64 (1.31-2.05) for >10-30%, 1.52 (1.16-2.00) for >30-100%, 2.28 (1.50-3.48) for >100%; ACWR negative dose-response; week-to-week ratio no relationship.",
+      "locator": "Abstract Results/Conclusion; Discussion 'Limitations' (self-reported injury, binned distance exposure, generalisability, causal assumptions).",
+      "limitations": [
+       "Observational; causal assumptions",
+       "Self-reported injury outcome",
+       "Distance (not duration or intensity) exposure; device users, mostly male, mean age 46"
+      ],
+      "counterevidence": [
+       "Not monotonic across spike bands (30-100% HRR below 10-30%)",
+       "No randomized confirmation of a single-session rule"
+      ]
+     }
+    ],
+    "counterevidence_search": "Directed searches for: no injury difference vs intensity (Run Clever), effectiveness of continuous-only training (Milanovic), low-dose sufficiency (Androulakis-Korakakis), concurrent interference (Schumann, fibre-level note), acute post-strength running impairment. PubMed/PMC pages returned captcha to WebFetch; records and open-access full texts were read through the Europe PMC REST API. Search snippets were discovery only."
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "statement": "In the synthetic case the plan is flat because easy runs already equal the declared 45 min and the GENERAL target (50) and REGULAR target (60) do not exceed the current 60-min longest run, which the engine never shortens.",
+     "basis": "OBSERVED",
+     "role": "CONTEXT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [],
+     "applicability": "Engine probe a507102e",
+     "limitations": [
+      "Synthetic intake"
+     ],
+     "counterevidence": [
+      "None"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "statement": "Single-session spikes over the 30-day longest run are associated with overuse injury; progression rails keyed to the longest recent run are the relevant safety bound, independent of the goal.",
+     "basis": "OBSERVED",
+     "role": "DECISION_SUPPORT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "FRANDSEN2025"
+     ],
+     "applicability": "Adult recreational device users",
+     "limitations": [
+      "Observational"
+     ],
+     "counterevidence": [
+      "Week-to-week ratio showed no relation"
+     ]
+    },
+    {
+     "claim_id": "C3",
+     "statement": "With the share cap 0.45 and a 45-min easy cap the long run cannot exceed about 70-73 min in this case whatever the target.",
+     "basis": "INFERRED",
+     "role": "CONTEXT",
+     "evidence_status": "PLAUSIBLE_BUT_UNCERTAIN",
+     "source_ids": [],
+     "applicability": "Arithmetic on policy parameters",
+     "limitations": [
+      "Depends on run days and quality minutes"
+     ],
+     "counterevidence": [
+      "None"
+     ]
+    }
+   ],
+   "evidence_status": "SUPPORTED_WITH_LIMITS",
+   "applicability": "Recreational adults on GENERAL or REGULAR goals with established easy running; declared session minutes respected.",
+   "disposition": "APPROVE_WITH_CONDITIONS",
+   "proposed_action": "MODIFY_CANDIDATE",
+   "decision": {
+    "rationale": "The declared session length is the athlete's own hard schedule constraint and stays a cap. The flat volume comes from goal long-run targets set at or below current exposure. Raising those targets to at most the PERFORMANCE value is a parameter change protected by the goal-independent rails (single-run ceiling, share cap, one-step-per-week, executed gating).",
+    "preserve": [
+     "Easy runs capped at declared session minutes",
+     "Single-run ceiling, long-run share cap, one dimension per week, consolidation weeks"
+    ],
+    "modify": [
+     "longRunTargets GENERAL and REGULAR may rise up to 75 min (exact values Founder-chosen)",
+     "Disclosure when declared minutes cap weekly volume"
+    ],
+    "mec_change_level": "Parameter-level change in PROGRAM_POLICY_R6; no rule change.",
+    "trade_off": "More aerobic durability for non-race goals versus longer weekend sessions; athlete can lower via declared long-run budget.",
+    "must_not": [
+     "Never exceed declared session minutes or long-run budget",
+     "Never step the long run more than 5 min over the longest completed run of the last 30 days",
+     "No GENERAL/REGULAR long-run target above 75 min without new review"
+    ],
+    "conditions": [
+     "Easy runs stay capped by the declared minutes per session (hard schedule constraint).",
+     "longRunTargets for GENERAL and REGULAR may be raised to any value from the current 50/60 up to 75 min (the PERFORMANCE value); exact values are a Founder product choice; above 75 needs a new review.",
+     "All goal-independent rails stay unchanged: single-run ceiling (+5 min over the longest completed run in the previous 30 days), long-run share <= 0.45 of weekly running, one dimension steps per week, executed-week gating, consolidation every 4th development week, short-reference step disclosure.",
+     "When declared session minutes cap weekly volume the plan tells the athlete that longer sessions or another day are the lever; no silent change of the declared cap.",
+     "Quality minutes from SSCTR-I151-RUNQ count in weekly volume and the share cap.",
+     "Market alignment (#156), no change needed: the existing +5 min per executed development week (about +1 km) and the consolidation week every 4th development week (long run back two steps) already match the market pattern of about +1 km/week with a cutback week.",
+     "FLEXED FOR EXPERIENCE: for GENERAL and REGULAR the default target may be set at the top of the range (75 min, like PERFORMANCE) so the long run visibly progresses; evidence range still respected because each step remains limited by the single-run ceiling and the share cap, which are not flexed."
+    ]
+   },
+   "confidence": {
+    "level": "MODERATE",
+    "rationale": "The rails are reviewed and supported by a large device-measured cohort; the target value itself is a product ceiling."
+   },
+   "limitations": [
+    "Duration vs distance mismatch with Frandsen exposure",
+    "No direct trial of goal-specific long-run targets"
+   ],
+   "ae_review": {
+    "applicable": true,
+    "answers": [
+     {
+      "question_number": 1,
+      "answer": "Adequate for maintenance; not for the Founder's progression intent."
+     },
+     {
+      "question_number": 2,
+      "answer": "Engine probe plus Founder direction."
+     },
+     {
+      "question_number": 3,
+      "answer": "KEEP of the cap is defensible and kept."
+     },
+     {
+      "question_number": 4,
+      "answer": "Target change needed only for progression intent."
+     },
+     {
+      "question_number": 5,
+      "answer": "Parameter change of two targets."
+     },
+     {
+      "question_number": 6,
+      "answer": "Removing the cap overrides athlete agency; rule change unnecessary."
+     },
+     {
+      "question_number": 7,
+      "answer": "Protects the long run's progression under existing rails."
+     },
+     {
+      "question_number": 8,
+      "answer": "Supported with limits (Frandsen)."
+     },
+     {
+      "question_number": 9,
+      "answer": "Individual response; target values."
+     },
+     {
+      "question_number": 10,
+      "answer": "No ASK/HOLD beyond existing eligibility and clinical routing."
+     }
+    ],
+    "not_applicable_reason": null
+   },
+   "governance": {
+    "gate_status": "NOT_CLOSED_BY_THIS_RECORD",
+    "publication_status": "NOT_PUBLISHED",
+    "human_validation": false,
+    "empirical_product_validation": false,
+    "clinical_clearance": false,
+    "next_owner": "Engineering (CCP author) then Chief",
+    "next_action": "Include target values in the #151 CCP; recheck in golden plans."
+   },
+   "expiry": {
+    "owner": "Chief / SSCTR",
+    "review_by": "2027-06-01",
+    "event_based_expiry": "Expires on any trigger below or when the CCP implementing it is merged without an independent SSCTR recheck of the diff and golden plans.",
+    "triggers": [
+     "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+     "Change to the R6 population, goals or catalogue",
+     "Adverse-event or injury signal in product data",
+     "CCP implementation diff that departs from these conditions",
+     "Founder funding declaration (human revalidation)"
+    ]
+   },
+   "human_revalidation": {
+    "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+    "queue_ref": "audits/v1-ios-integration-2026-11-26/results/i151-plan-quality/SSCTR_I151_QUEUE_PROPOSED.json#HQ-I151-RUNVOL",
+    "human_review": null
+   },
+   "supersedes": null,
+   "dependent_items": [
+    "RepMile #151",
+    "CCP for #151 (to be authored by Engineering)"
+   ]
+  },
+  {
+   "schema_version": "1.0.0",
+   "review_id": "SSCTR-I151-STRDOSE",
+   "review_revision": "r1",
+   "review_date": "2026-12-01",
+   "agent_version": "SSCTR-1.0.0",
+   "constitution_revision": "SSCTR-CONST-1.0.0",
+   "protocol_revision": "SSCTR-EP-1.0.0",
+   "reviewer": {
+    "actor_type": "AI_AGENT",
+    "instance_id": "ssctr-i151-2026-12-01 (Chief-launched subagent with this role's constitution/skill loaded; native adapter type not separately confirmed; explicit default-instance fallback)",
+    "human_credentials_claimed": false,
+    "independent_of_target_author": true
+   },
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/r6/PROGRAM_POLICY_R6.json",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "a75be1aae3818616888e641c104407926d5f16f213a04137f5b21024ccafe100",
+    "rule_ids": [
+     "operational.strength.goalDoses",
+     "operational.establishment.effortGuidedLoad",
+     "r6-program.mjs planPhases ESTABLISHMENT for FAMILIAR_UNKNOWN_LOAD (line 75) and FIRST_ESTABLISH cap 2 (line 523)",
+     "r6-intake.mjs currentFamiliar (line 37) KNOWN_LOAD criteria (D01)"
+    ]
+   },
+   "question": "How should strength doses, the first week for people who already train with unknown load, the use of declared time and the D01 known-load evidence be implemented safely per the Founder direction (normal doses like 4x8, 3x10, 3x12; short sessions only for time limits or complete beginners)?",
+   "population_context": {
+    "population": "Nonclinical eligible adults (18+) inside the R6 population (recreational novice-to-experienced hybrid runners/strength trainees); excludes adolescents, pregnancy/postpartum, rehabilitation, clinical return and elite programming.",
+    "eligibility_status": "SCOPE_DEFINITION_ONLY",
+    "facts": [
+     "REAL (Founder report relayed by Chief, not verified by this reviewer): recreationally active adult ~10 months, 3 strength days, 16 weeks; plan had all-easy runs for 16 weeks, week-1 strength 2x5 under 30 min, fixed lower/upper/full split.",
+     "SYNTHETIC (Chief probe of the real engine at a507102e, scratchpad plan-quality): intake 150 run min/week over 3 days, longest 60 min, 45 min per run session, 60 min strength sessions, 80 min long-run budget, intermediate both sports; run class EASY_CURRENT, strength class FAMILIAR_UNKNOWN_LOAD.",
+     "FOUNDER DIRECTION (chat 01/12, relayed by Chief; DECIDED product input, not a scientific claim): HealthKit history used at intake with regeneration; structured running for every goal at lower frequency for non-race goals; popular strength families and expanded catalogue; default doses like 4x8, 3x10, 3x12, short sessions only for time limits or complete beginners; retention/satisfaction weighs as much as physiology; safety fail-closed and clinical limits stay.",
+     "FOUNDER CLARIFICATION (chat 01/12, relayed by Chief): this role is the scientific conscience but must not spoil the experience; prescription choices (splits, sets x reps, run-session variety, duration, progression pace, ramp to normal volume) may flex toward leading consumer apps when inside a reasonable evidence range, each flex stated explicitly; safety fail-closed, red flags, CLINICAL_HUMAN_REQUIRED and injury/eligibility gates are not flexible.",
+     "MARKET INPUT (#156 MARKET_RESEARCH.md, Chief-commissioned, public sources; market practice, not evidence): 3-day default full body A/B/C for beginners, PPL as intermediate option, no app uses a fixed LOWER/UPPER/FULL; compounds 3x6-12, isolation 3x12-15, strength days 4x4-6; no app documents a reduced-volume establishment week (normal volume, conservative load); Runna/NRC non-race plans have >=1 structured run per week, long run about +1 km/week with a cutback week; hybrid guidance about 2 strength sessions/week, run before lift on key days, no heavy legs on the long-run day."
+    ],
+    "unknowns": [
+     "Actual current loads unless D01 answered",
+     "Individual soreness response to a new programme",
+     "Exercise familiarity per lift"
+    ]
+   },
+   "scope": {
+    "gate": "G02",
+    "item_ids": [
+     "#151 item 3 establishment, doses, time use, D01"
+    ],
+    "prescriptive_impact": true,
+    "whole_gate_closure": false
+   },
+   "literature_snapshot": {
+    "as_of": "2026-12-01",
+    "searches": [
+     {
+      "query": "Frandsen 2025 BJSM single running session longest run 30 days injury",
+      "site": "WebSearch + Europe PMC REST",
+      "searched_on": "2026-12-01",
+      "purpose": "single-session progression evidence",
+      "result_notes": "Found FRANDSEN2025; full text via Europe PMC."
+     },
+     {
+      "query": "polarized vs pyramidal training recreational runners randomized 10 km",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "intensity in recreational runners",
+      "result_notes": "MUNOZ2014; OLIVEIRA2024 via Europe PMC title query."
+     },
+     {
+      "query": "Run Clever progression running intensity volume recreational runners",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: does adding intensity raise injury",
+      "result_notes": "RAMSKOV2018 (no difference, wide CI)."
+     },
+     {
+      "query": "HIT vs continuous endurance training VO2max meta-analysis",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: is all-easy ineffective",
+      "result_notes": "MILANOVIC2015: continuous alone large effect."
+     },
+     {
+      "query": "Schumann 2022 concurrent aerobic strength meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "interference",
+      "result_notes": "SCHUMANN2022 full text."
+     },
+     {
+      "query": "Currier 2023 resistance training prescription network meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "dose (load/sets/frequency)",
+      "result_notes": "CURRIER2023 full text."
+     },
+     {
+      "query": "Grgic 2018 training frequency strength; split vs full-body meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "split/frequency",
+      "result_notes": "GRGIC2018, RAMOSCAMPO2024 abstracts."
+     },
+     {
+      "query": "Schoenfeld weekly volume hypertrophy; minimum effective dose 1RM trained",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "volume dose and counter (low dose works)",
+      "result_notes": "SCHOENFELD2017, ANDROULAKIS2020 abstracts."
+     },
+     {
+      "query": "Bosquet 2013 training cessation meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "currency of known load",
+      "result_notes": "BOSQUET2013 abstract."
+     },
+     {
+      "query": "acute effects strength training runners meta-analysis; Doma resistance running",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "residual fatigue before key runs",
+      "result_notes": "DECARVALHO2022 full text; a Doma 2017 review was not located (gap)."
+     },
+     {
+      "query": "Blagrove 2018 strength training distance runners systematic review; Llanos-Lagos 2024",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "strength value for runners",
+      "result_notes": "BLAGROVE2018 full text; Llanos-Lagos 2024 seen in search only, not read."
+     },
+     {
+      "query": "validity self-reported running distance GPS",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "wearable vs self-report",
+      "result_notes": "DIDERIKSEN2016 abstract."
+     }
+    ],
+    "sources": [
+     {
+      "source_id": "CURRIER2023",
+      "title": "Resistance training prescription for muscle strength and hypertrophy in healthy adults: a systematic review and Bayesian network meta-analysis",
+      "authors": "Currier BS, Mcleod JC, Banfield L, Beyene J, Welton NJ, D'Souza AC, Keogh JAJ, Lin L, Coletta G, Yang A, Colenso-Semple L, et al.",
+      "year": 2023,
+      "url": "https://europepmc.org/article/PMC/PMC10579494",
+      "doi": "10.1136/bjsports-2023-106807",
+      "pmid": "37414459",
+      "source_type": "META_ANALYSIS",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "RCTs in healthy adults; strength network 178 studies (n=5097), hypertrophy 119 (n=3364); prescriptions by load, sets and weekly frequency (1-3x).",
+      "findings": "All prescriptions beat control; >80% 1RM maximised strength; all comparably promoted hypertrophy; top-ranked: higher-load multiset 3x/week for strength, higher-load multiset 2x/week for hypertrophy; training status, age, sex did not modify effects in network meta-regression.",
+      "locator": "Abstract Results; Results 'Network meta-regression'; Discussion 'Limitations' (risk of bias from protocol deviations, randomisation, selective reporting).",
+      "limitations": [
+       "Not concurrent-training specific",
+       "Data-sparse nodes",
+       "Many trials in untrained participants"
+      ],
+      "counterevidence": [
+       "Androulakis-Korakakis 2020 (ANDROULAKIS2020): single sets suffice for 1RM gains in trained men"
+      ]
+     },
+     {
+      "source_id": "SCHUMANN2022",
+      "title": "Compatibility of Concurrent Aerobic and Strength Training for Skeletal Muscle Size and Function: An Updated Systematic Review and Meta-Analysis",
+      "authors": "Schumann M, Feuerbacher JF, Sunkeler M, Freitag N, Ronnestad BR, Doma K, Lundberg TR",
+      "year": 2022,
+      "url": "https://europepmc.org/article/PMC/PMC8891239",
+      "doi": "10.1007/s40279-021-01587-7",
+      "pmid": "34757594",
+      "source_type": "META_ANALYSIS",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "43 supervised studies >=4 weeks, healthy adults; concurrent vs identical strength-only.",
+      "findings": "Maximal strength SMD -0.06 (-0.20 to 0.09), hypertrophy -0.01 (-0.16 to 0.18): no compromise; explosive strength -0.28 (-0.48 to -0.08), attenuated mainly when performed in the same session (not when separated >=3 h); no moderation by running vs cycling, frequency, training status, age.",
+      "locator": "Abstract Results; Discussion on proximity; 'Limitations' (mostly medium-quality studies, mean PEDro 4.3).",
+      "limitations": [
+       "Mostly medium/low quality studies",
+       "Supervised lab programmes, moderate aerobic volumes"
+      ],
+      "counterevidence": [
+       "Lundberg et al. 2022 fibre-level subanalysis: small negative effect on type I fibre hypertrophy with running (not read here)"
+      ]
+     },
+     {
+      "source_id": "DECARVALHO2022",
+      "title": "Acute Neuromuscular, Physiological and Performance Responses After Strength Training in Runners: A Systematic Review and Meta-Analysis",
+      "authors": "de Carvalho e Silva GI, Brandao LHA, Dos Santos Silva D, de Jesus Alves MD, Aidar FJ, de Sousa Fernandes MS, Sampaio RAC, et al.",
+      "year": 2022,
+      "url": "https://europepmc.org/article/PMC/PMC9385928",
+      "doi": "10.1186/s40798-022-00497-w",
+      "pmid": "35976540",
+      "source_type": "META_ANALYSIS",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "19 studies (13 meta-analysed) of runners measured immediately to 48 h after a strength session.",
+      "findings": "Peak torque down, DOMS, CK and RPE up after strength sessions; time-to-exhaustion reduced in all studies measuring it; low impact on submaximal running variables.",
+      "locator": "Abstract Results/Conclusion; Discussion 'limitations' (too few studies to separate 0, 6, 24, 48 h).",
+      "limitations": [
+       "Few heterogeneous acute studies",
+       "Time course not resolvable"
+      ],
+      "counterevidence": [
+       "Submaximal (easy) running largely unaffected"
+      ]
+     },
+     {
+      "source_id": "BOSQUET2013",
+      "title": "Effect of training cessation on muscular performance: a meta-analysis",
+      "authors": "Bosquet L, Berryman N, Dupuy O, Mekary S, Arvisais D, Bherer L, Mujika I",
+      "year": 2013,
+      "url": "https://europepmc.org/article/MED/23347054",
+      "doi": "10.1111/sms.12047",
+      "pmid": "23347054",
+      "source_type": "META_ANALYSIS",
+      "access": "ABSTRACT_ONLY",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": false,
+      "population_design_dose": "103 studies of resistance-training cessation.",
+      "findings": "Cessation reduces strength with dose-response by duration; smaller effects in recreational athletes than inactive people.",
+      "locator": "Abstract.",
+      "limitations": [
+       "Abstract only; week-level figures not verified"
+      ],
+      "counterevidence": [
+       "No exact currency window derivable"
+      ]
+     },
+     {
+      "source_id": "SCHOENFELD2017",
+      "title": "Dose-response relationship between weekly resistance training volume and increases in muscle mass: A systematic review and meta-analysis",
+      "authors": "Schoenfeld BJ, Ogborn D, Krieger JW",
+      "year": 2017,
+      "url": "https://europepmc.org/article/MED/27433992",
+      "doi": "10.1080/02640414.2016.1210197",
+      "pmid": "27433992",
+      "source_type": "META_ANALYSIS",
+      "access": "ABSTRACT_ONLY",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": false,
+      "population_design_dose": "15 studies, 34 treatment groups.",
+      "findings": "Graded dose-response of weekly sets on hypertrophy; trend across <5, 5-9, 10+ sets/muscle/week.",
+      "locator": "Abstract.",
+      "limitations": [
+       "Abstract only; small study count"
+      ],
+      "counterevidence": [
+       "Not in concurrent runners"
+      ]
+     },
+     {
+      "source_id": "ANDROULAKIS2020",
+      "title": "The Minimum Effective Training Dose Required to Increase 1RM Strength in Resistance-Trained Men: A Systematic Review and Meta-Analysis",
+      "authors": "Androulakis-Korakakis P, Fisher JP, Steele J",
+      "year": 2020,
+      "url": "https://europepmc.org/article/MED/31797219",
+      "doi": "10.1007/s40279-019-01236-0",
+      "pmid": "31797219",
+      "source_type": "META_ANALYSIS",
+      "access": "ABSTRACT_ONLY",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": false,
+      "population_design_dose": "6 studies, resistance-trained men.",
+      "findings": "A single set of 6-12 reps at ~70-85% 1RM 2-3x/week increased 1RM.",
+      "locator": "Abstract.",
+      "limitations": [
+       "Abstract only; men only; 6 studies"
+      ],
+      "counterevidence": [
+       "Shows low doses work: higher default doses are a preference/hypertrophy choice, not a strength necessity"
+      ]
+     }
+    ],
+    "counterevidence_search": "Directed searches for: no injury difference vs intensity (Run Clever), effectiveness of continuous-only training (Milanovic), low-dose sufficiency (Androulakis-Korakakis), concurrent interference (Schumann, fibre-level note), acute post-strength running impairment. PubMed/PMC pages returned captcha to WebFetch; records and open-access full texts were read through the Europe PMC REST API. Search snippets were discovery only."
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "statement": "Multi-set prescriptions over a range of loads all increase strength and hypertrophy in healthy adults; higher loads (>80% 1RM) maximise strength and multiple sets rank highest for hypertrophy; training status did not modify these effects.",
+     "basis": "OBSERVED",
+     "role": "DECISION_SUPPORT",
+     "evidence_status": "WELL_SUPPORTED",
+     "source_ids": [
+      "CURRIER2023"
+     ],
+     "applicability": "Healthy adults, mixed training status",
+     "limitations": [
+      "Not concurrent-specific"
+     ],
+     "counterevidence": [
+      "Low doses also work (ANDROULAKIS2020)"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "statement": "Concurrent running does not compromise maximal strength or hypertrophy gains versus strength alone.",
+     "basis": "OBSERVED",
+     "role": "DECISION_SUPPORT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "SCHUMANN2022"
+     ],
+     "applicability": "Supervised programmes, moderate aerobic volume",
+     "limitations": [
+      "Medium-quality studies"
+     ],
+     "counterevidence": [
+      "Fibre-level type I note with running"
+     ]
+    },
+    {
+     "claim_id": "C3",
+     "statement": "A strength session acutely raises soreness and lowers peak torque and time-to-exhaustion for up to ~48 h, so the first exposure to new exercises before runs is the main reason for a cautious first week.",
+     "basis": "OBSERVED",
+     "role": "DECISION_SUPPORT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "DECARVALHO2022"
+     ],
+     "applicability": "Runners after a strength session",
+     "limitations": [
+      "Few studies; time course unresolved"
+     ],
+     "counterevidence": [
+      "Submaximal running largely unaffected"
+     ]
+    },
+    {
+     "claim_id": "C4",
+     "statement": "Strength declines with training cessation in a duration-dependent way and less in recreational athletes, so a load observed within the last 28 days is a reasonable currency window.",
+     "basis": "OBSERVED",
+     "role": "CONTEXT",
+     "evidence_status": "PLAUSIBLE_BUT_UNCERTAIN",
+     "source_ids": [
+      "BOSQUET2013"
+     ],
+     "applicability": "Mixed populations",
+     "limitations": [
+      "Abstract only; no exact window"
+     ],
+     "counterevidence": [
+      "None"
+     ]
+    },
+    {
+     "claim_id": "C5",
+     "statement": "Weekly set volume shows a graded dose-response for hypertrophy, supporting normal (not minimal) default doses for non-novices with time available.",
+     "basis": "OBSERVED",
+     "role": "CONTEXT",
+     "evidence_status": "PLAUSIBLE_BUT_UNCERTAIN",
+     "source_ids": [
+      "SCHOENFELD2017"
+     ],
+     "applicability": "Non-concurrent trials",
+     "limitations": [
+      "Abstract only"
+     ],
+     "counterevidence": [
+      "ANDROULAKIS2020"
+     ]
+    },
+    {
+     "claim_id": "C6",
+     "statement": "Full default sets at RIR >= 3 at first exposure (and default minus one only for lower-body first exposures before a key run) is an operational choice flexed for experience; no trial fixes it.",
+     "basis": "DECIDED",
+     "role": "OPEN_QUESTION",
+     "evidence_status": "INSUFFICIENT_EVIDENCE",
+     "source_ids": [],
+     "applicability": "Operational",
+     "limitations": [
+      "No direct evidence"
+     ],
+     "counterevidence": [
+      "None"
+     ]
+    }
+   ],
+   "evidence_status": "SUPPORTED_WITH_LIMITS",
+   "applicability": "Nonclinical adults with strength experience INTERMEDIATE/EXPERIENCED or familiar exercises (strength classes FAMILIAR_UNKNOWN_LOAD and KNOWN_LOAD); novices (class NONE) keep the existing progressive start.",
+   "disposition": "APPROVE_WITH_CONDITIONS",
+   "proposed_action": "MODIFY_CANDIDATE",
+   "decision": {
+    "rationale": "The unknown load is already resolved inside the first exposure by the reviewed R6-LOAD-ESTABLISHMENT ramp, so a whole low-volume establishment week is not needed for safety in people who already train. Normal multi-set doses are well supported and compatible with concurrent running; the only defensible caution is the first exposure to each exercise before runs.",
+    "preserve": [
+     "R6-LOAD-ESTABLISHMENT in-session ramp",
+     "Response-gated progression and consolidation",
+     "Novice practice start and density cap",
+     "Event-phase strength reductions",
+     "Clinical routing"
+    ],
+    "modify": [
+     "goalDoses defaults raised to normal doses by goal",
+     "No ESTABLISHMENT week (and no run-progression delay) for FAMILIAR_UNKNOWN_LOAD; first exposure per exercise at the full default sets with RIR >= 3",
+     "Fill-to-time order",
+     "D01 capture feeds existing KNOWN_LOAD"
+    ],
+    "mec_change_level": "Parameter changes (goalDoses) plus a rule change (planPhases establishment trigger, FIRST_ESTABLISH cap) via CCP.",
+    "trade_off": "More stimulus and normal-looking sessions (retention) versus slightly more first-week soreness before easy runs; mitigated by RIR >= 3 and one set fewer only for lower-body first exposures before a key run.",
+    "must_not": [
+     "No default training to failure",
+     "No kilogram invented from body mass, sex or another exercise",
+     "No KNOWN_LOAD from HealthKit or from a load older than 28 days",
+     "No session below 15 min",
+     "No main-lift dose above 4 working sets (5+ needs new review)"
+    ],
+    "conditions": [
+     "Default working doses for non-novices, by exercise role (FLEXED FOR EXPERIENCE to the #156 market defaults; evidence range still respected because every prescription in CURRIER2023 beat control, >80% 1RM maximises strength and multiple sets rank highest for hypertrophy): main compound 3x8-10 (HYPERTROPHY may use 4 sets, e.g. 4x8), STRENGTH goal main compound 4x4-6, RUNNING_SUPPORT main compound 3x6-10; secondary compound 3x10-12; accessory or isolation 3x12-15; target RIR 1-3, never to failure by default; main-lift maximum 4 working sets. About 10 or more weekly hard sets per major muscle is the HYPERTROPHY-goal target, not a requirement for GENERAL or RUNNING_SUPPORT; no invented weekly lower-body set cap for runners: lower-body fatigue is contained by placement (SSCTR-I151-SPLIT) and response gating.",
+     "Strength class FAMILIAR_UNKNOWN_LOAD gets no separate low-volume establishment week: the load is found inside the first exposure by the R6-LOAD-ESTABLISHMENT ascending ramp, then the first exposure of each exercise uses the full default working sets at RIR >= 3 (FLEXED FOR EXPERIENCE: full default sets instead of the default minus one; evidence range still respected because RIR >= 3 keeps every set well short of failure, multi-set doses are well supported, and the ramp has just set the load). Exception, not flexed: a lower-body session that is an exercise's first exposure and falls the day before a quality or long run uses the default minus one. Target RIR moves toward the goal value from the next exposure when the first was logged without adverse response. Removing the week also removes the one-week delay of run strides and quality caused by planPhases.",
+     "D01 (skip establishment, KNOWN_LOAD): only when the exercise is in the catalogue and familiar, performed within 28 days, tolerated without pain, with load and unit/convention, sets, reps and RIR all supplied; minimal UX is one confirmation per main lift; ordinal RIR answers map to the lower bound; any missing field or older date falls back to the in-session ramp; reported pain routes clinically, never to establishment.",
+     "Strength class NONE (complete beginner): technique practice first, then FLEXED FOR EXPERIENCE 2 sets of 12-15 with a light load at RIR >= 4 in week 1 (instead of a single unloaded practice set), the two-template density cap kept, and the default set count reached by the end of the first block (about week 4-5) when exposures were ADVANCE or EARNED; evidence range still respected because low multi-set doses at high RIR are effective in untrained adults and every step stays response-gated. The market practice of full set count in week 1 for absolute beginners is not adopted (untrained people get the largest first-exposure soreness).",
+     "Fit to declared time: use the default dose when it fits; when it does not, drop accessory exercises first (down to the main-only budget), then accessory sets, then main sets; never below the 15-min minimum; disclose that the dose is time-limited.",
+     "Progression stays response-gated: REPS_THEN_LOAD is the double progression the market uses (top of the rep range on all sets, then add the smallest load), LOAD mode for STRENGTH, +1 set at a block boundary only after ADVANCE or EARNED exposures up to the maximum; the consolidation week every 4th development week (one set fewer, load held) stays as the deload; event-phase reductions unchanged. A Hevy-style -40% load deload every 6 weeks is a market reference, not evidence, and is not adopted; deload evidence was not reviewed in depth here.",
+     "Implementation by CCP with an independent SSCTR recheck of the diff and golden plans (FAMILIAR_UNKNOWN_LOAD, KNOWN_LOAD, NONE, time-limited) before Verified."
+    ]
+   },
+   "confidence": {
+    "level": "MODERATE",
+    "rationale": "Dose evidence is strong and broad; first-exposure caution and the 28-day window are reasoned operational choices with indirect support."
+   },
+   "limitations": [
+    "Concurrent-specific dose trials in recreational hybrid athletes are sparse",
+    "First-exposure set reduction is operational",
+    "Abstract-only for volume dose-response and detraining"
+   ],
+   "ae_review": {
+    "applicable": true,
+    "answers": [
+     {
+      "question_number": 1,
+      "answer": "Current plan is under-dosed for an experienced lifter with time available."
+     },
+     {
+      "question_number": 2,
+      "answer": "Founder direction plus engine probe (2x5, 28-30 min week 1)."
+     },
+     {
+      "question_number": 3,
+      "answer": "KEEP not defensible against the decided dose intent; unknown is individual soreness."
+     },
+     {
+      "question_number": 4,
+      "answer": "Yes relative to normal multi-set dosing."
+     },
+     {
+      "question_number": 5,
+      "answer": "Raise goal doses, remove the establishment week for familiar lifters, keep in-session ramp."
+     },
+     {
+      "question_number": 6,
+      "answer": "Keeping the 2-set week delays dose and running progression without a safety need."
+     },
+     {
+      "question_number": 7,
+      "answer": "Protects running by RIR >= 3 and one set fewer at first exposure; event reductions intact."
+     },
+     {
+      "question_number": 8,
+      "answer": "Well supported for doses; supported with limits for concurrency."
+     },
+     {
+      "question_number": 9,
+      "answer": "First-exposure soreness; exact currency window."
+     },
+     {
+      "question_number": 10,
+      "answer": "ASK for missing D01 fields only as optional; CLINICAL for pain."
+     }
+    ],
+    "not_applicable_reason": null
+   },
+   "governance": {
+    "gate_status": "NOT_CLOSED_BY_THIS_RECORD",
+    "publication_status": "NOT_PUBLISHED",
+    "human_validation": false,
+    "empirical_product_validation": false,
+    "clinical_clearance": false,
+    "next_owner": "Engineering (CCP author) then Chief",
+    "next_action": "Include goalDoses, establishment trigger and fill order in the #151 CCP; D01 confirmation in onboarding; route to SSCTR recheck."
+   },
+   "expiry": {
+    "owner": "Chief / SSCTR",
+    "review_by": "2027-06-01",
+    "event_based_expiry": "Expires on any trigger below or when the CCP implementing it is merged without an independent SSCTR recheck of the diff and golden plans.",
+    "triggers": [
+     "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+     "Change to the R6 population, goals or catalogue",
+     "Adverse-event or injury signal in product data",
+     "CCP implementation diff that departs from these conditions",
+     "Founder funding declaration (human revalidation)"
+    ]
+   },
+   "human_revalidation": {
+    "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+    "queue_ref": "audits/v1-ios-integration-2026-11-26/results/i151-plan-quality/SSCTR_I151_QUEUE_PROPOSED.json#HQ-I151-STRDOSE",
+    "human_review": null
+   },
+   "supersedes": null,
+   "dependent_items": [
+    "RepMile #151",
+    "CCP for #151 (to be authored by Engineering)"
+   ]
+  },
+  {
+   "schema_version": "1.0.0",
+   "review_id": "SSCTR-I151-SPLIT",
+   "review_revision": "r1",
+   "review_date": "2026-12-01",
+   "agent_version": "SSCTR-1.0.0",
+   "constitution_revision": "SSCTR-CONST-1.0.0",
+   "protocol_revision": "SSCTR-EP-1.0.0",
+   "reviewer": {
+    "actor_type": "AI_AGENT",
+    "instance_id": "ssctr-i151-2026-12-01 (Chief-launched subagent with this role's constitution/skill loaded; native adapter type not separately confirmed; explicit default-instance fallback)",
+    "human_credentials_claimed": false,
+    "independent_of_target_author": true
+   },
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/r7/b0/REPERTOIRE_CATALOG_B0.json",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "ceee276a424ee7575b4477a2bc429de2e8cd854e3cb82ac767776492cdcb92f9",
+    "rule_ids": [
+     "strength.templatesByDayCount (3 days: LOWER, UPPER, FULL_B)",
+     "strength.templates",
+     "strength.configurations (catalogue)",
+     "R6-HYBRID-ARRANGEMENT"
+    ]
+   },
+   "question": "How can popular strength families (A/B/C full body, upper/lower, push/pull/legs, full body) and an expanded catalogue be offered safely to athletes who also run?",
+   "population_context": {
+    "population": "Nonclinical eligible adults (18+) inside the R6 population (recreational novice-to-experienced hybrid runners/strength trainees); excludes adolescents, pregnancy/postpartum, rehabilitation, clinical return and elite programming.",
+    "eligibility_status": "SCOPE_DEFINITION_ONLY",
+    "facts": [
+     "REAL (Founder report relayed by Chief, not verified by this reviewer): recreationally active adult ~10 months, 3 strength days, 16 weeks; plan had all-easy runs for 16 weeks, week-1 strength 2x5 under 30 min, fixed lower/upper/full split.",
+     "SYNTHETIC (Chief probe of the real engine at a507102e, scratchpad plan-quality): intake 150 run min/week over 3 days, longest 60 min, 45 min per run session, 60 min strength sessions, 80 min long-run budget, intermediate both sports; run class EASY_CURRENT, strength class FAMILIAR_UNKNOWN_LOAD.",
+     "FOUNDER DIRECTION (chat 01/12, relayed by Chief; DECIDED product input, not a scientific claim): HealthKit history used at intake with regeneration; structured running for every goal at lower frequency for non-race goals; popular strength families and expanded catalogue; default doses like 4x8, 3x10, 3x12, short sessions only for time limits or complete beginners; retention/satisfaction weighs as much as physiology; safety fail-closed and clinical limits stay.",
+     "FOUNDER CLARIFICATION (chat 01/12, relayed by Chief): this role is the scientific conscience but must not spoil the experience; prescription choices (splits, sets x reps, run-session variety, duration, progression pace, ramp to normal volume) may flex toward leading consumer apps when inside a reasonable evidence range, each flex stated explicitly; safety fail-closed, red flags, CLINICAL_HUMAN_REQUIRED and injury/eligibility gates are not flexible.",
+     "MARKET INPUT (#156 MARKET_RESEARCH.md, Chief-commissioned, public sources; market practice, not evidence): 3-day default full body A/B/C for beginners, PPL as intermediate option, no app uses a fixed LOWER/UPPER/FULL; compounds 3x6-12, isolation 3x12-15, strength days 4x4-6; no app documents a reduced-volume establishment week (normal volume, conservative load); Runna/NRC non-race plans have >=1 structured run per week, long run about +1 km/week with a cutback week; hybrid guidance about 2 strength sessions/week, run before lift on key days, no heavy legs on the long-run day."
+    ],
+    "unknowns": [
+     "Athlete template preference",
+     "Lower-body fatigue response per athlete"
+    ]
+   },
+   "scope": {
+    "gate": "G02",
+    "item_ids": [
+     "#151 item 4 three-day split and template families"
+    ],
+    "prescriptive_impact": true,
+    "whole_gate_closure": false
+   },
+   "literature_snapshot": {
+    "as_of": "2026-12-01",
+    "searches": [
+     {
+      "query": "Frandsen 2025 BJSM single running session longest run 30 days injury",
+      "site": "WebSearch + Europe PMC REST",
+      "searched_on": "2026-12-01",
+      "purpose": "single-session progression evidence",
+      "result_notes": "Found FRANDSEN2025; full text via Europe PMC."
+     },
+     {
+      "query": "polarized vs pyramidal training recreational runners randomized 10 km",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "intensity in recreational runners",
+      "result_notes": "MUNOZ2014; OLIVEIRA2024 via Europe PMC title query."
+     },
+     {
+      "query": "Run Clever progression running intensity volume recreational runners",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: does adding intensity raise injury",
+      "result_notes": "RAMSKOV2018 (no difference, wide CI)."
+     },
+     {
+      "query": "HIT vs continuous endurance training VO2max meta-analysis",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: is all-easy ineffective",
+      "result_notes": "MILANOVIC2015: continuous alone large effect."
+     },
+     {
+      "query": "Schumann 2022 concurrent aerobic strength meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "interference",
+      "result_notes": "SCHUMANN2022 full text."
+     },
+     {
+      "query": "Currier 2023 resistance training prescription network meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "dose (load/sets/frequency)",
+      "result_notes": "CURRIER2023 full text."
+     },
+     {
+      "query": "Grgic 2018 training frequency strength; split vs full-body meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "split/frequency",
+      "result_notes": "GRGIC2018, RAMOSCAMPO2024 abstracts."
+     },
+     {
+      "query": "Schoenfeld weekly volume hypertrophy; minimum effective dose 1RM trained",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "volume dose and counter (low dose works)",
+      "result_notes": "SCHOENFELD2017, ANDROULAKIS2020 abstracts."
+     },
+     {
+      "query": "Bosquet 2013 training cessation meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "currency of known load",
+      "result_notes": "BOSQUET2013 abstract."
+     },
+     {
+      "query": "acute effects strength training runners meta-analysis; Doma resistance running",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "residual fatigue before key runs",
+      "result_notes": "DECARVALHO2022 full text; a Doma 2017 review was not located (gap)."
+     },
+     {
+      "query": "Blagrove 2018 strength training distance runners systematic review; Llanos-Lagos 2024",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "strength value for runners",
+      "result_notes": "BLAGROVE2018 full text; Llanos-Lagos 2024 seen in search only, not read."
+     },
+     {
+      "query": "validity self-reported running distance GPS",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "wearable vs self-report",
+      "result_notes": "DIDERIKSEN2016 abstract."
+     }
+    ],
+    "sources": [
+     {
+      "source_id": "CURRIER2023",
+      "title": "Resistance training prescription for muscle strength and hypertrophy in healthy adults: a systematic review and Bayesian network meta-analysis",
+      "authors": "Currier BS, Mcleod JC, Banfield L, Beyene J, Welton NJ, D'Souza AC, Keogh JAJ, Lin L, Coletta G, Yang A, Colenso-Semple L, et al.",
+      "year": 2023,
+      "url": "https://europepmc.org/article/PMC/PMC10579494",
+      "doi": "10.1136/bjsports-2023-106807",
+      "pmid": "37414459",
+      "source_type": "META_ANALYSIS",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "RCTs in healthy adults; strength network 178 studies (n=5097), hypertrophy 119 (n=3364); prescriptions by load, sets and weekly frequency (1-3x).",
+      "findings": "All prescriptions beat control; >80% 1RM maximised strength; all comparably promoted hypertrophy; top-ranked: higher-load multiset 3x/week for strength, higher-load multiset 2x/week for hypertrophy; training status, age, sex did not modify effects in network meta-regression.",
+      "locator": "Abstract Results; Results 'Network meta-regression'; Discussion 'Limitations' (risk of bias from protocol deviations, randomisation, selective reporting).",
+      "limitations": [
+       "Not concurrent-training specific",
+       "Data-sparse nodes",
+       "Many trials in untrained participants"
+      ],
+      "counterevidence": [
+       "Androulakis-Korakakis 2020 (ANDROULAKIS2020): single sets suffice for 1RM gains in trained men"
+      ]
+     },
+     {
+      "source_id": "SCHUMANN2022",
+      "title": "Compatibility of Concurrent Aerobic and Strength Training for Skeletal Muscle Size and Function: An Updated Systematic Review and Meta-Analysis",
+      "authors": "Schumann M, Feuerbacher JF, Sunkeler M, Freitag N, Ronnestad BR, Doma K, Lundberg TR",
+      "year": 2022,
+      "url": "https://europepmc.org/article/PMC/PMC8891239",
+      "doi": "10.1007/s40279-021-01587-7",
+      "pmid": "34757594",
+      "source_type": "META_ANALYSIS",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "43 supervised studies >=4 weeks, healthy adults; concurrent vs identical strength-only.",
+      "findings": "Maximal strength SMD -0.06 (-0.20 to 0.09), hypertrophy -0.01 (-0.16 to 0.18): no compromise; explosive strength -0.28 (-0.48 to -0.08), attenuated mainly when performed in the same session (not when separated >=3 h); no moderation by running vs cycling, frequency, training status, age.",
+      "locator": "Abstract Results; Discussion on proximity; 'Limitations' (mostly medium-quality studies, mean PEDro 4.3).",
+      "limitations": [
+       "Mostly medium/low quality studies",
+       "Supervised lab programmes, moderate aerobic volumes"
+      ],
+      "counterevidence": [
+       "Lundberg et al. 2022 fibre-level subanalysis: small negative effect on type I fibre hypertrophy with running (not read here)"
+      ]
+     },
+     {
+      "source_id": "DECARVALHO2022",
+      "title": "Acute Neuromuscular, Physiological and Performance Responses After Strength Training in Runners: A Systematic Review and Meta-Analysis",
+      "authors": "de Carvalho e Silva GI, Brandao LHA, Dos Santos Silva D, de Jesus Alves MD, Aidar FJ, de Sousa Fernandes MS, Sampaio RAC, et al.",
+      "year": 2022,
+      "url": "https://europepmc.org/article/PMC/PMC9385928",
+      "doi": "10.1186/s40798-022-00497-w",
+      "pmid": "35976540",
+      "source_type": "META_ANALYSIS",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "19 studies (13 meta-analysed) of runners measured immediately to 48 h after a strength session.",
+      "findings": "Peak torque down, DOMS, CK and RPE up after strength sessions; time-to-exhaustion reduced in all studies measuring it; low impact on submaximal running variables.",
+      "locator": "Abstract Results/Conclusion; Discussion 'limitations' (too few studies to separate 0, 6, 24, 48 h).",
+      "limitations": [
+       "Few heterogeneous acute studies",
+       "Time course not resolvable"
+      ],
+      "counterevidence": [
+       "Submaximal (easy) running largely unaffected"
+      ]
+     },
+     {
+      "source_id": "BLAGROVE2018",
+      "title": "Effects of Strength Training on the Physiological Determinants of Middle- and Long-Distance Running Performance: A Systematic Review",
+      "authors": "Blagrove RC, Howatson G, Hayes PR",
+      "year": 2018,
+      "url": "https://europepmc.org/article/PMC/PMC5889786",
+      "doi": "10.1007/s40279-017-0835-7",
+      "pmid": "29249083",
+      "source_type": "SYSTEMATIC_REVIEW",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "24 studies, runners with >=6 months experience, heavy/explosive/plyometric strength >=4 weeks vs running-only.",
+      "findings": "Running economy generally improved 2-8%, time trials and sprint qualities tended to improve; 2-3 strength sessions/week recommended; included studies mostly scheduled strength on separate sessions/days from running.",
+      "locator": "Abstract; study characteristics table (frequency, '>=48 h between sessions', 'Separate session to running').",
+      "limitations": [
+       "PEDro 4-6",
+       "Mostly trained runners"
+      ],
+      "counterevidence": [
+       "Not consistent across all studies"
+      ]
+     },
+     {
+      "source_id": "RAMOSCAMPO2024",
+      "title": "Efficacy of Split Versus Full-Body Resistance Training on Strength and Muscle Growth: A Systematic Review With Meta-Analysis",
+      "authors": "Ramos-Campo DJ, Benito-Peinado PJ, Andreu-Caravaca L, Rojo-Tirado MA, Rubio-Arias JA",
+      "year": 2024,
+      "url": "https://europepmc.org/article/MED/38595233",
+      "doi": "10.1519/JSC.0000000000004774",
+      "pmid": "38595233",
+      "source_type": "META_ANALYSIS",
+      "access": "ABSTRACT_ONLY",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": false,
+      "population_design_dose": "14 studies, 392 healthy adults, split vs full-body, volume-equated.",
+      "findings": "No difference in bench/lower-limb strength or muscle size; authors: choose by preference.",
+      "locator": "Abstract.",
+      "limitations": [
+       "Abstract only",
+       "Not concurrent with running"
+      ],
+      "counterevidence": [
+       "Single RCTs report secondary differences (e.g. fat mass) not relevant here"
+      ]
+     },
+     {
+      "source_id": "GRGIC2018",
+      "title": "Effect of Resistance Training Frequency on Gains in Muscular Strength: A Systematic Review and Meta-Analysis",
+      "authors": "Grgic J, Schoenfeld BJ, Davies TB, Lazinica B, Krieger JW, Pedisic Z",
+      "year": 2018,
+      "url": "https://europepmc.org/article/MED/29470825",
+      "doi": "10.1007/s40279-018-0872-x",
+      "pmid": "29470825",
+      "source_type": "META_ANALYSIS",
+      "access": "ABSTRACT_ONLY",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": false,
+      "population_design_dose": "22 studies comparing weekly frequencies.",
+      "findings": "Frequency effect disappears when volume is equated (p=0.421).",
+      "locator": "Abstract Results.",
+      "limitations": [
+       "Abstract only; moderate quality studies"
+      ],
+      "counterevidence": [
+       "Higher frequency helped multi-joint and upper-body strength when volume not equated"
+      ]
+     }
+    ],
+    "counterevidence_search": "Directed searches for: no injury difference vs intensity (Run Clever), effectiveness of continuous-only training (Milanovic), low-dose sufficiency (Androulakis-Korakakis), concurrent interference (Schumann, fibre-level note), acute post-strength running impairment. PubMed/PMC pages returned captcha to WebFetch; records and open-access full texts were read through the Europe PMC REST API. Search snippets were discovery only."
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "statement": "When weekly volume is equated, split choice and training frequency (1-3x/week per muscle) do not materially change strength or hypertrophy outcomes.",
+     "basis": "OBSERVED",
+     "role": "DECISION_SUPPORT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "CURRIER2023",
+      "RAMOSCAMPO2024",
+      "GRGIC2018"
+     ],
+     "applicability": "Healthy adults, non-concurrent trials",
+     "limitations": [
+      "Split meta-analysis read as abstract only"
+     ],
+     "counterevidence": [
+      "Higher frequency helps when volume rises with it"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "statement": "Recent strength work acutely impairs subsequent hard running (lower peak torque, more soreness, shorter time to exhaustion), and explosive gains are attenuated when strength and running share a session; so lower-body demand placement relative to key runs matters more than the split name.",
+     "basis": "OBSERVED",
+     "role": "DECISION_SUPPORT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "DECARVALHO2022",
+      "SCHUMANN2022"
+     ],
+     "applicability": "Runners; concurrent programmes",
+     "limitations": [
+      "Time course unresolved"
+     ],
+     "counterevidence": [
+      "Easy running largely unaffected"
+     ]
+    },
+    {
+     "claim_id": "C3",
+     "statement": "2-3 strength sessions per week including heavy and explosive work benefit distance runners.",
+     "basis": "OBSERVED",
+     "role": "CONTEXT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "BLAGROVE2018"
+     ],
+     "applicability": "Runners >=6 months",
+     "limitations": [
+      "Mostly trained runners"
+     ],
+     "counterevidence": [
+      "Inconsistent across studies"
+     ]
+    },
+    {
+     "claim_id": "C4",
+     "statement": "With strength and run days alternating, the current LOWER/UPPER/FULL_B set has two lower-loaded sessions, so in RACE builds the deadlift FULL_B session lands the day before the long run; full body x3 would place lower work before every run day; upper/lower/full or push/pull/legs can protect two key runs.",
+     "basis": "INFERRED",
+     "role": "CONTEXT",
+     "evidence_status": "PLAUSIBLE_BUT_UNCERTAIN",
+     "source_ids": [],
+     "applicability": "Engine probe RACE10K week 4/8/12",
+     "limitations": [
+      "Depends on chosen days"
+     ],
+     "counterevidence": [
+      "Arranger already discloses moderate costs"
+     ]
+    }
+   ],
+   "evidence_status": "SUPPORTED_WITH_LIMITS",
+   "applicability": "Nonclinical adults with any strength class; novice density cap still applies to class NONE.",
+   "disposition": "APPROVE_WITH_CONDITIONS",
+   "proposed_action": "MODIFY_CANDIDATE",
+   "decision": {
+    "rationale": "Template family is a preference variable when weekly volume per pattern is held, which supports the Founder's retention principle. The sporting risk is lower-body demand before key runs, which the existing hybrid arrangement rules control; every new template must expose its lower-body demand so the arranger can protect quality and long runs.",
+    "preserve": [
+     "R6-HYBRID-ARRANGEMENT costs and disclosure",
+     "B0 configuration fields and admission rules",
+     "Novice density cap",
+     "Rotation and substitution rules"
+    ],
+    "modify": [
+     "Add template families per day count (A/B/C, upper/lower, push/pull/legs, full body) with athlete choice",
+     "Per-session lower-body demand class on every template",
+     "Catalogue expansion as configuration data"
+    ],
+    "mec_change_level": "Catalogue data plus a rule change in template selection (CCP).",
+    "trade_off": "Preference and familiarity (retention) versus possible concentrated leg fatigue; contained by placement rules and disclosure.",
+    "must_not": [
+     "No template without full weekly pattern coverage",
+     "No heavy lower session the day before a quality or long run when an alternative arrangement exists",
+     "No new exercise without full B0 configuration fields and admission",
+     "No mid-block template switch"
+    ],
+    "conditions": [
+     "Template families by strength days: 1 day full body; 2 days full A/B (or upper/lower); 3 days full body A/B/C (default), with upper/lower/full and push/pull/legs as options; 4 days upper/lower x2; 5 days upper/lower plus push/pull/legs (or plus full); 6 days push/pull/legs x2. FLEXED FOR EXPERIENCE to the #156 market defaults: A/B/C is the 3-day default for beginners and intermediates, including runners; evidence range still respected because volume-equated splits perform alike and the key-run placement and lower-demand variant rules below are not flexed. Suggest upper/lower/full or push/pull/legs when two key runs per week fall right after strength days and the A/B/C lower-demand variant would otherwise be needed on both.",
+     "Volume equivalence: for the same goal every template gives each primary pattern (knee-dominant, hip-dominant, single-leg, horizontal and vertical push, horizontal and vertical pull, calf, trunk) at least one weekly exposure and weekly hard sets per pattern within the same range as the default template.",
+     "Every template session carries a lower-body demand class (existing demand semantics); the R6-HYBRID-ARRANGEMENT ranking places HEAVY or MODERATE lower sessions outside the day before a key run (quality or long) when an alternative exists, keeps 48 h between heavy lower sessions, and discloses any remaining moderate-or-higher cost with alternatives.",
+     "Full body A/B/C with alternating run days: the session before a key run uses a lower-demand variant (no HEAVY hinge or squat main, reduced lower accessory sets) or the cost is disclosed. Any family is available by athlete choice; the placement rule and disclosure are not flexed.",
+     "Push/pull/legs: the legs session is never the day before the long run or a quality run.",
+     "Explosive or plyometric work is not combined with running in the same session where another day can hold it.",
+     "Same day with a key run and lower-body strength: run first, strength later, at least the existing sameSessionGapHours (6 h) apart when the athlete's shifts allow; otherwise the existing cost disclosure applies. No heavy lower session on the long-run day. Existing gap parameters (nextDayGapHours 30, heavyLowerRepeatGapHours 48, preRaceStrengthGapHours 72) stay; no new minimum window is invented, because the acute evidence cannot resolve 6 vs 24 vs 48 h.",
+     "No sex-specific interference rule: the 2024 meta-analysis cited by #156 (lower-body strength attenuated in men, not women) was not verified by this reviewer; it is a re-review trigger, not a rule.",
+     "Catalogue expansion only as configurations with all B0 fields (pattern, subpattern, equipment, skill, axial/eccentric/lower demand, load convention) admitted under B0-C03 (admission adds no dose; HIGH skill only via ladder); the data delta gets an SSCTR review.",
+     "Template changes only at block boundaries; new exercises start with the in-session establishment ramp.",
+     "Implementation by CCP with an independent SSCTR recheck of templates and golden arrangements (RACE and GENERAL, 3 strength days alternating) before Verified."
+    ]
+   },
+   "confidence": {
+    "level": "MODERATE",
+    "rationale": "Split equivalence and acute fatigue evidence are consistent, but split studies are non-concurrent and partly abstract-only."
+   },
+   "limitations": [
+    "Split equivalence evidence is not in concurrent athletes",
+    "No trial compares split types in runners",
+    "Placement benefit inferred from acute studies"
+   ],
+   "ae_review": {
+    "applicable": true,
+    "answers": [
+     {
+      "question_number": 1,
+      "answer": "Current split is adequate for strength but rigid and protects only one key run in alternating weeks."
+     },
+     {
+      "question_number": 2,
+      "answer": "Founder direction plus engine probe."
+     },
+     {
+      "question_number": 3,
+      "answer": "KEEP defensible sportingly; preference now decided."
+     },
+     {
+      "question_number": 4,
+      "answer": "Yes for retention and for protecting two key runs."
+     },
+     {
+      "question_number": 5,
+      "answer": "Add families with demand classes; reuse arranger."
+     },
+     {
+      "question_number": 6,
+      "answer": "Single fixed template cannot honour preference or two-key-run protection."
+     },
+     {
+      "question_number": 7,
+      "answer": "Protects quality and long run; strength volume equated."
+     },
+     {
+      "question_number": 8,
+      "answer": "Supported with limits."
+     },
+     {
+      "question_number": 9,
+      "answer": "Individual leg fatigue; preference."
+     },
+     {
+      "question_number": 10,
+      "answer": "No ASK beyond preference capture; clinical routing unchanged."
+     }
+    ],
+    "not_applicable_reason": null
+   },
+   "governance": {
+    "gate_status": "NOT_CLOSED_BY_THIS_RECORD",
+    "publication_status": "NOT_PUBLISHED",
+    "human_validation": false,
+    "empirical_product_validation": false,
+    "clinical_clearance": false,
+    "next_owner": "Engineering (CCP author) then Chief",
+    "next_action": "Author template families and demand classes in the catalogue CCP; SSCTR review of the catalogue delta and arrangements."
+   },
+   "expiry": {
+    "owner": "Chief / SSCTR",
+    "review_by": "2027-06-01",
+    "event_based_expiry": "Expires on any trigger below or when the CCP implementing it is merged without an independent SSCTR recheck of the diff and golden plans.",
+    "triggers": [
+     "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+     "Change to the R6 population, goals or catalogue",
+     "Adverse-event or injury signal in product data",
+     "CCP implementation diff that departs from these conditions",
+     "Founder funding declaration (human revalidation)"
+    ]
+   },
+   "human_revalidation": {
+    "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+    "queue_ref": "audits/v1-ios-integration-2026-11-26/results/i151-plan-quality/SSCTR_I151_QUEUE_PROPOSED.json#HQ-I151-SPLIT",
+    "human_review": null
+   },
+   "supersedes": null,
+   "dependent_items": [
+    "RepMile #151",
+    "CCP for #151 (to be authored by Engineering)"
+   ]
+  },
+  {
+   "schema_version": "1.0.0",
+   "review_id": "SSCTR-I151-HK",
+   "review_revision": "r1",
+   "review_date": "2026-12-01",
+   "agent_version": "SSCTR-1.0.0",
+   "constitution_revision": "SSCTR-CONST-1.0.0",
+   "protocol_revision": "SSCTR-EP-1.0.0",
+   "reviewer": {
+    "actor_type": "AI_AGENT",
+    "instance_id": "ssctr-i151-2026-12-01 (Chief-launched subagent with this role's constitution/skill loaded; native adapter type not separately confirmed; explicit default-instance fallback)",
+    "human_credentials_claimed": false,
+    "independent_of_target_author": true
+   },
+   "target": {
+    "project": "MyApp / Vilumo Fit",
+    "artifact": "CoachingCore/src/r6-intake.mjs",
+    "artifact_revision": "integration a507102e (a507102edc3463d1dc1deb6406b6ba16b7c0fdd0)",
+    "sha256": "aa35e295e1b58031daeb27e039bf32e8e7f7c29dc37df6f8023483bd39ecbb09",
+    "rule_ids": [
+     "r6-intake.mjs historySummary (28-day window, lines 66-71)",
+     "recentRun conservative merge (lines 168-174)",
+     "knownExercises from wearable (line 177)"
+    ]
+   },
+   "question": "How should HealthKit history be used at intake, with plan regeneration, safely?",
+   "population_context": {
+    "population": "Nonclinical eligible adults (18+) inside the R6 population (recreational novice-to-experienced hybrid runners/strength trainees); excludes adolescents, pregnancy/postpartum, rehabilitation, clinical return and elite programming.",
+    "eligibility_status": "SCOPE_DEFINITION_ONLY",
+    "facts": [
+     "REAL (Founder report relayed by Chief, not verified by this reviewer): recreationally active adult ~10 months, 3 strength days, 16 weeks; plan had all-easy runs for 16 weeks, week-1 strength 2x5 under 30 min, fixed lower/upper/full split.",
+     "SYNTHETIC (Chief probe of the real engine at a507102e, scratchpad plan-quality): intake 150 run min/week over 3 days, longest 60 min, 45 min per run session, 60 min strength sessions, 80 min long-run budget, intermediate both sports; run class EASY_CURRENT, strength class FAMILIAR_UNKNOWN_LOAD.",
+     "FOUNDER DIRECTION (chat 01/12, relayed by Chief; DECIDED product input, not a scientific claim): HealthKit history used at intake with regeneration; structured running for every goal at lower frequency for non-race goals; popular strength families and expanded catalogue; default doses like 4x8, 3x10, 3x12, short sessions only for time limits or complete beginners; retention/satisfaction weighs as much as physiology; safety fail-closed and clinical limits stay.",
+     "FOUNDER CLARIFICATION (chat 01/12, relayed by Chief): this role is the scientific conscience but must not spoil the experience; prescription choices (splits, sets x reps, run-session variety, duration, progression pace, ramp to normal volume) may flex toward leading consumer apps when inside a reasonable evidence range, each flex stated explicitly; safety fail-closed, red flags, CLINICAL_HUMAN_REQUIRED and injury/eligibility gates are not flexible.",
+     "MARKET INPUT (#156 MARKET_RESEARCH.md, Chief-commissioned, public sources; market practice, not evidence): 3-day default full body A/B/C for beginners, PPL as intermediate option, no app uses a fixed LOWER/UPPER/FULL; compounds 3x6-12, isolation 3x12-15, strength days 4x4-6; no app documents a reduced-volume establishment week (normal volume, conservative load); Runna/NRC non-race plans have >=1 structured run per week, long run about +1 km/week with a cutback week; hybrid guidance about 2 strength sessions/week, run before lift on key days, no heavy legs on the long-run day."
+    ],
+    "unknowns": [
+     "Whether every run in the window was recorded",
+     "Activity type accuracy in HealthKit",
+     "Privacy, consent, retention and contract (outside this role)"
+    ]
+   },
+   "scope": {
+    "gate": "G02",
+    "item_ids": [
+     "#151 item 5 HealthKit history at intake"
+    ],
+    "prescriptive_impact": true,
+    "whole_gate_closure": false
+   },
+   "literature_snapshot": {
+    "as_of": "2026-12-01",
+    "searches": [
+     {
+      "query": "Frandsen 2025 BJSM single running session longest run 30 days injury",
+      "site": "WebSearch + Europe PMC REST",
+      "searched_on": "2026-12-01",
+      "purpose": "single-session progression evidence",
+      "result_notes": "Found FRANDSEN2025; full text via Europe PMC."
+     },
+     {
+      "query": "polarized vs pyramidal training recreational runners randomized 10 km",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "intensity in recreational runners",
+      "result_notes": "MUNOZ2014; OLIVEIRA2024 via Europe PMC title query."
+     },
+     {
+      "query": "Run Clever progression running intensity volume recreational runners",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: does adding intensity raise injury",
+      "result_notes": "RAMSKOV2018 (no difference, wide CI)."
+     },
+     {
+      "query": "HIT vs continuous endurance training VO2max meta-analysis",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "counterevidence: is all-easy ineffective",
+      "result_notes": "MILANOVIC2015: continuous alone large effect."
+     },
+     {
+      "query": "Schumann 2022 concurrent aerobic strength meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "interference",
+      "result_notes": "SCHUMANN2022 full text."
+     },
+     {
+      "query": "Currier 2023 resistance training prescription network meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "dose (load/sets/frequency)",
+      "result_notes": "CURRIER2023 full text."
+     },
+     {
+      "query": "Grgic 2018 training frequency strength; split vs full-body meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "split/frequency",
+      "result_notes": "GRGIC2018, RAMOSCAMPO2024 abstracts."
+     },
+     {
+      "query": "Schoenfeld weekly volume hypertrophy; minimum effective dose 1RM trained",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "volume dose and counter (low dose works)",
+      "result_notes": "SCHOENFELD2017, ANDROULAKIS2020 abstracts."
+     },
+     {
+      "query": "Bosquet 2013 training cessation meta-analysis",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "currency of known load",
+      "result_notes": "BOSQUET2013 abstract."
+     },
+     {
+      "query": "acute effects strength training runners meta-analysis; Doma resistance running",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "residual fatigue before key runs",
+      "result_notes": "DECARVALHO2022 full text; a Doma 2017 review was not located (gap)."
+     },
+     {
+      "query": "Blagrove 2018 strength training distance runners systematic review; Llanos-Lagos 2024",
+      "site": "WebSearch + Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "strength value for runners",
+      "result_notes": "BLAGROVE2018 full text; Llanos-Lagos 2024 seen in search only, not read."
+     },
+     {
+      "query": "validity self-reported running distance GPS",
+      "site": "Europe PMC",
+      "searched_on": "2026-12-01",
+      "purpose": "wearable vs self-report",
+      "result_notes": "DIDERIKSEN2016 abstract."
+     }
+    ],
+    "sources": [
+     {
+      "source_id": "FRANDSEN2025",
+      "title": "How much running is too much? Identifying high-risk running sessions in a 5200-person cohort study",
+      "authors": "Schuster Brandt Frandsen J, Hulme A, Parner ET, Moller M, Lindman I, Abrahamson J, Sjorup Simonsen N, Sandell Jacobsen J",
+      "year": 2025,
+      "url": "https://europepmc.org/article/PMC/PMC12421110",
+      "doi": "10.1136/bjsports-2024-109380",
+      "pmid": "40623829",
+      "source_type": "PROSPECTIVE_COHORT",
+      "access": "FULL_TEXT",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": true,
+      "population_design_dose": "5205 adult runners (mean age 45.8, 22% female), 18 months, 588071 Garmin-recorded sessions; exposures: single-session distance vs longest run in previous 30 days, ACWR, week-to-week ratio; outcome self-reported overuse injury; multistate Cox.",
+      "findings": "Single-session spikes >10% over the 30-day longest run: HRR 1.64 (1.31-2.05) for >10-30%, 1.52 (1.16-2.00) for >30-100%, 2.28 (1.50-3.48) for >100%; ACWR negative dose-response; week-to-week ratio no relationship.",
+      "locator": "Abstract Results/Conclusion; Discussion 'Limitations' (self-reported injury, binned distance exposure, generalisability, causal assumptions).",
+      "limitations": [
+       "Observational; causal assumptions",
+       "Self-reported injury outcome",
+       "Distance (not duration or intensity) exposure; device users, mostly male, mean age 46"
+      ],
+      "counterevidence": [
+       "Not monotonic across spike bands (30-100% HRR below 10-30%)",
+       "No randomized confirmation of a single-session rule"
+      ]
+     },
+     {
+      "source_id": "DIDERIKSEN2016",
+      "title": "Validity of Self-Reported Running Distance",
+      "authors": "Dideriksen M, Soegaard C, Nielsen RO",
+      "year": 2016,
+      "url": "https://europepmc.org/article/MED/26479023",
+      "doi": "10.1519/JSC.0000000000001244",
+      "pmid": "26479023",
+      "source_type": "OTHER_OBSERVATIONAL",
+      "access": "ABSTRACT_ONLY",
+      "accessed_on": "2026-12-01",
+      "verified": true,
+      "prescriptive_support_eligible": false,
+      "population_design_dose": "100 runners, one run, self-report vs GPS watch.",
+      "findings": "Mean difference 1.86% (ns) but individual 95% limits of agreement -28% to +40%.",
+      "locator": "Abstract.",
+      "limitations": [
+       "Single run, not 28-day recall",
+       "Abstract only"
+      ],
+      "counterevidence": [
+       "Group-mean agreement is good"
+      ]
+     }
+    ],
+    "counterevidence_search": "Directed searches for: no injury difference vs intensity (Run Clever), effectiveness of continuous-only training (Milanovic), low-dose sufficiency (Androulakis-Korakakis), concurrent interference (Schumann, fibre-level note), acute post-strength running impairment. PubMed/PMC pages returned captcha to WebFetch; records and open-access full texts were read through the Europe PMC REST API. Search snippets were discovery only."
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "statement": "Device-measured single-session distance relative to the longest run of the previous 30 days is the progression exposure with the strongest injury association; measured history therefore improves the single-run ceiling over recall.",
+     "basis": "OBSERVED",
+     "role": "DECISION_SUPPORT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "FRANDSEN2025"
+     ],
+     "applicability": "Adult device users",
+     "limitations": [
+      "Observational; distance not duration"
+     ],
+     "counterevidence": [
+      "None"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "statement": "Self-reported running is unbiased on average but individually off by about -28% to +40% against GPS.",
+     "basis": "OBSERVED",
+     "role": "CONTEXT",
+     "evidence_status": "SUPPORTED_WITH_LIMITS",
+     "source_ids": [
+      "DIDERIKSEN2016"
+     ],
+     "applicability": "One run, 100 runners",
+     "limitations": [
+      "Abstract only; single-run recall"
+     ],
+     "counterevidence": [
+      "Group mean agreement good"
+     ]
+    },
+    {
+     "claim_id": "C3",
+     "statement": "Missing device data is not zero running: incomplete recording would falsely lower class and doses if treated as complete.",
+     "basis": "INFERRED",
+     "role": "CONTEXT",
+     "evidence_status": "PLAUSIBLE_BUT_UNCERTAIN",
+     "source_ids": [],
+     "applicability": "Engine merge logic",
+     "limitations": [
+      "Coverage unknown"
+     ],
+     "counterevidence": [
+      "None"
+     ]
+    }
+   ],
+   "evidence_status": "SUPPORTED_WITH_LIMITS",
+   "applicability": "Athletes who authorise HealthKit; running workouts in the 28 days before intake.",
+   "disposition": "APPROVE_WITH_CONDITIONS",
+   "proposed_action": "MODIFY_CANDIDATE",
+   "decision": {
+    "rationale": "The engine already accepts a 28-day history with a conservative merge. Measured history improves the safety ceiling and class assignment, provided coverage is not overstated and the watch never raises exposure without the athlete's confirmation.",
+    "preserve": [
+     "Engine 28-day window and lower-of merge for FULL coverage",
+     "PARTIAL as lower bound only",
+     "Self-report path when HealthKit is absent",
+     "Eligibility from the athlete, never from a wearable"
+    ],
+    "modify": [
+     "App sends running history (and strength-workout frequency) in IntakeRequest",
+     "Plan regenerated at intake and on explicit athlete action"
+    ],
+    "mec_change_level": "App input change and regeneration trigger; no engine rule change.",
+    "trade_off": "Better-grounded first plan versus possible under-classification if coverage is overstated; contained by PARTIAL default.",
+    "must_not": [
+     "Never treat absent HealthKit data as zero running",
+     "Never raise exposure above self-report without confirmation",
+     "Never derive sets, reps, load, RIR or effort from HealthKit/heart rate",
+     "Never infer eligibility or clearance from wearable data",
+     "Never regenerate silently mid-week or rewrite completed history"
+    ],
+    "conditions": [
+     "Window: the 28 days before the intake date; running workouts only (walking and hiking excluded unless separately typed); per-workout start date and duration feed minutes per week, run days per week and longest run.",
+     "Completeness defaults to PARTIAL; FULL only when the athlete confirms that all runs in the window were recorded (or a Data-owned coverage rule establishes it); under PARTIAL the wearable is a lower bound only.",
+     "Disagreement keeps the lower current exposure with disclosed uncertainty; when the watch shows more than self-report the app may ask the athlete to confirm the higher value and never raises it automatically.",
+     "The longest recorded single run in the window feeds the single-run ceiling.",
+     "HealthKit strength workouts inform frequency and recency only; they never create KNOWN_LOAD.",
+     "Regeneration at intake and on an explicit athlete action, prospective only: completed sessions and logs are preserved, no silent mid-week rewrite, existing stability rules apply.",
+     "HealthKit absent, denied or empty leaves the self-report path unchanged.",
+     "Privacy, consent scope, retention and the CoachingHost contract are owned by Data/Privacy/Legal and are not approved by this record."
+    ]
+   },
+   "confidence": {
+    "level": "MODERATE",
+    "rationale": "The safety use (ceiling from measured longest run) has large cohort support; coverage semantics are the main residual risk and are handled conservatively."
+   },
+   "limitations": [
+    "Duration vs distance",
+    "HealthKit workout typing accuracy not reviewed",
+    "Privacy/consent out of scope"
+   ],
+   "ae_review": {
+    "applicable": true,
+    "answers": [
+     {
+      "question_number": 1,
+      "answer": "Self-report-only plan is adequate but less grounded."
+     },
+     {
+      "question_number": 2,
+      "answer": "Founder decision plus engine fact that the path exists."
+     },
+     {
+      "question_number": 3,
+      "answer": "KEEP defensible; Founder decided to use it."
+     },
+     {
+      "question_number": 4,
+      "answer": "Yes for grounding the ceiling."
+     },
+     {
+      "question_number": 5,
+      "answer": "Send history through the existing intake path with PARTIAL default."
+     },
+     {
+      "question_number": 6,
+      "answer": "Ignoring measured data leaves the ceiling on recall."
+     },
+     {
+      "question_number": 7,
+      "answer": "Protects the first plan from over- and under-estimation."
+     },
+     {
+      "question_number": 8,
+      "answer": "Supported with limits (Frandsen)."
+     },
+     {
+      "question_number": 9,
+      "answer": "Coverage of recording."
+     },
+     {
+      "question_number": 10,
+      "answer": "ASK to confirm a higher watch value; clinical routing unchanged."
+     }
+    ],
+    "not_applicable_reason": null
+   },
+   "governance": {
+    "gate_status": "NOT_CLOSED_BY_THIS_RECORD",
+    "publication_status": "NOT_PUBLISHED",
+    "human_validation": false,
+    "empirical_product_validation": false,
+    "clinical_clearance": false,
+    "next_owner": "Engineering + Data/Privacy owners, then Chief",
+    "next_action": "Implement IntakeRequest history and regeneration; Data owner defines coverage semantics; Privacy/Legal review consent and contract."
+   },
+   "expiry": {
+    "owner": "Chief / SSCTR",
+    "review_by": "2027-06-01",
+    "event_based_expiry": "Expires on any trigger below or when the CCP implementing it is merged without an independent SSCTR recheck of the diff and golden plans.",
+    "triggers": [
+     "New systematic review/meta-analysis on the decisive question, or correction/retraction of a decisive source",
+     "Change to the R6 population, goals or catalogue",
+     "Adverse-event or injury signal in product data",
+     "CCP implementation diff that departs from these conditions",
+     "Founder funding declaration (human revalidation)"
+    ]
+   },
+   "human_revalidation": {
+    "state": "QUEUED_FOR_FUNDED_HUMAN_REVALIDATION",
+    "queue_ref": "audits/v1-ios-integration-2026-11-26/results/i151-plan-quality/SSCTR_I151_QUEUE_PROPOSED.json#HQ-I151-HK",
+    "human_review": null
+   },
+   "supersedes": null,
+   "dependent_items": [
+    "RepMile #151",
+    "CCP for #151 (to be authored by Engineering)"
+   ]
+  }
+ ]
+}
