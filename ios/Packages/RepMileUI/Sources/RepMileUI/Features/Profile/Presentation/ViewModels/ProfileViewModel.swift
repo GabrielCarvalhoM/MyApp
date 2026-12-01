@@ -12,9 +12,6 @@ final class ProfileViewModel {
     enum Write: Equatable { case consent(ConsentPurpose), eraseHealth, eraseAccount }
     enum Activity: Equatable { case idle, writing(Write) }
     enum Outcome: Equatable { case done, failed(String) }
-    /// A consent's state as this screen knows it (#163 B5). The read ports expose no consent state, so it is known only once the engine
-    /// recorded a grant or a revocation here; until then it is `.unknown` and the screen claims neither (nil ≠ false).
-    enum ConsentState: Equatable { case unknown, granted, revoked }
 
     /// The erase confirmation on screen, if any.
     var confirm: Confirm?
@@ -25,9 +22,6 @@ final class ProfileViewModel {
     /// The purposes whose last grant or revocation the engine did not record: shown as an error, never as silence (a revocation that
     /// failed is a privacy fact the athlete must see). Cleared when that purpose is written again.
     private(set) var consentFailed: Set<ConsentPurpose> = []
-    /// The last grant or revocation the engine recorded on this screen, per purpose. A write it did not record changes nothing here.
-    private(set) var consentStates: [ConsentPurpose: ConsentState] = [:]
-    func consentState(_ purpose: ConsentPurpose) -> ConsentState { consentStates[purpose] ?? .unknown }
 
     private let writer: CoachingWriting
     private let reload: @MainActor () async -> Void
@@ -50,7 +44,7 @@ final class ProfileViewModel {
         consentFailed.remove(purpose)
         let out = await writer.setConsent(purpose, granted: granted)
         let done = Self.outcome(out.answer) == .done
-        if done { consentDone.insert(purpose); consentStates[purpose] = granted ? .granted : .revoked } else { consentFailed.insert(purpose) }
+        if done { consentDone.insert(purpose) } else { consentFailed.insert(purpose) }
         activity = .idle
         if done { await reload() }
     }

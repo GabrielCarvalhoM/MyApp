@@ -4,22 +4,11 @@ public enum AppTab: String, CaseIterable, Identifiable, Sendable {
     case today, plan, history, progress
     public var id: String { rawValue }
     var icon: RMIcon { switch self { case .today: .hoje; case .plan: .plano; case .history: .historico; case .progress: .progresso } }
-    /// The tab's glyph (#145): Hoje is the system house (`house`, filled when active); the others keep their Figma icons.
-    @ViewBuilder func glyph(active: Bool, size: CGFloat) -> some View {
-        if self == .today {
-            Image(systemName: active ? "house.fill" : "house").font(.system(size: size * 0.82, weight: .medium)).frame(width: size, height: size)
-                .accessibilityHidden(true)
-        } else {
-            RMIconView(icon, size: size)
-        }
-    }
     var title: String { L.t("tab." + rawValue) }
 }
 
 /// Figma "Tab bar" (`507:313`): four tabs and, in the centre, the + that opens the unplanned-workout actions. The + is an action, not a tab.
-/// The active tab is "the light of now" (agora/suave). 68 pt, radius 34; placed by `TabBarArea`. #145: the bar is Liquid Glass (iOS 26
-/// `glassEffect`, native material before), floating over the content: not a system `TabView` (its centre cannot hold the + action), so it
-/// is a faithful alternative built from the native glass component, never an opaque capsule.
+/// The active tab is "the light of now" (agora/suave). 68 pt, radius 34; placed by `TabBarArea`.
 struct RMTabBar: View {
     @Binding var selection: AppTab
     var onAdd: () -> Void
@@ -41,7 +30,7 @@ struct RMTabBar: View {
         .padding(10)
         .frame(height: TabBarArea.barHeight)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .rmGlass(in: Capsule())
+        .background(RM.Palette.fundoElevado, in: Capsule())
         .padding(.horizontal, RM.Space.gutter)
     }
 
@@ -49,7 +38,7 @@ struct RMTabBar: View {
         let active = selection == tab
         return Button { selection = tab } label: {
             VStack(spacing: 5) {
-                tab.glyph(active: active, size: 22)
+                RMIconView(tab.icon, size: 22)
                 Text(tab.title).rmText(.tab, active ? RM.Palette.agora : RM.Palette.textoTerciario).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(active ? RM.Palette.agora : RM.Palette.textoTerciario)
@@ -58,7 +47,7 @@ struct RMTabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityShowsLargeContentViewer { Label { Text(tab.title) } icon: { tab == .today ? Image(systemName: "house") : tab.icon.image } }
+        .accessibilityShowsLargeContentViewer { Label { Text(tab.title) } icon: { tab.icon.image } }
         .accessibilityLabel(tab.title)
         .accessibilityAddTraits(active ? [.isSelected, .isButton] : .isButton)
         .accessibilityIdentifier("tab-" + tab.rawValue)
@@ -66,8 +55,9 @@ struct RMTabBar: View {
 }
 
 /// Where the tab bar sits (#99 H2, Figma `880:4403` "Tab bar" area, 393 × 118: the bar 353 × 68 with 20 pt above it and 30 pt below it to
-/// the bottom edge). #145 (Founder): no plate behind the bar. The content scrolls on behind the glass bar, and gets a bottom inset that
-/// ends it at the area's top, so the last section is always reachable above the bar. No scrim, gradient or opaque footer.
+/// the bottom edge). The area is the screen's own fundo/app, as in the frame: content scrolling under it is covered by the area, not cut
+/// by the bar's edge, and the content gets a bottom inset that ends it at the area's top, so nothing ends hidden under the bar. No other
+/// scrim, gradient or elevation: the Figma area has none.
 struct TabBarArea: View {
     @Binding var selection: AppTab
     var onAdd: () -> Void
@@ -84,6 +74,7 @@ struct TabBarArea: View {
         RMTabBar(selection: $selection, onAdd: onAdd)
             .padding(.top, Self.clearance)
             .padding(.bottom, Self.bottomGap)
+            .background(RM.Palette.fundoApp)
     }
 }
 
@@ -92,16 +83,5 @@ extension View {
     /// tab's NavigationStack (an inset outside it does not reach the scroll view); a pushed screen has no bar and gets none.
     func tabBarInset(_ height: CGFloat) -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height).allowsHitTesting(false) }
-    }
-}
-
-extension View {
-    /// Liquid Glass (#145): the system `glassEffect` on iOS 26 and later; the native regular material before. Never an opaque fill.
-    @ViewBuilder func rmGlass<S: Shape>(in shape: S) -> some View {
-        if #available(iOS 26.0, *) {
-            glassEffect(.regular, in: shape)
-        } else {
-            background(.regularMaterial, in: shape)
-        }
     }
 }

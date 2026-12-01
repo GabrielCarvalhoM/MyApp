@@ -140,8 +140,8 @@ final class RouteUITests: XCTestCase {
     func testProfile() {
         let app = launch("profile")
         XCTAssertTrue(element(app, "screen-profile").waitForExistence(timeout: 10))
-        app.buttons["profile-close"].tap()   // `512:1000`: Perfil closes with its own button (no navigation bar)
-        XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 5), "close goes to Hoje")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 5), "back goes to Hoje")
     }
 
     @MainActor

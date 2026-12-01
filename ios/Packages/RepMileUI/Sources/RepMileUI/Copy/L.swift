@@ -12,8 +12,6 @@ enum L {
         let s = t(key)
         return s == key ? nil : s
     }
-    /// The bundle the copy lives in (tests read every localization's table through it).
-    static var bundle: Bundle { .module }
     /// The localization the copy is read in (the bundle's choice for this device).
     static var localization: String { Bundle.module.preferredLocalizations.first ?? "pt-BR" }
     /// Whether every key has a real translation in `localization` (none is PENDING_TRANSLATION there, `PendingTranslation`).
@@ -102,16 +100,6 @@ enum Fmt {
         let f = DateFormatter(); f.calendar = cal; f.timeZone = timeZone; f.locale = locale
         f.setLocalizedDateFormatFromTemplate("jmm")
         return f.string(from: d)
-    }
-    /// "quarta, 22:10": a device instant's weekday ("-feira" dropped) and time, in the device's zone (`577:2074` last update).
-    static func weekdayAndTime(_ d: Date, in timeZone: TimeZone = .current) -> String {
-        var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
-        func f(_ template: String) -> String {
-            let f = DateFormatter(); f.calendar = cal; f.timeZone = timeZone; f.locale = locale
-            f.setLocalizedDateFormatFromTemplate(template)
-            return f.string(from: d)
-        }
-        return f("EEEE").replacingOccurrences(of: "-feira", with: "") + ", " + f("jmm")
     }
     static func instant(_ iso: String, in timeZone: TimeZone = .current) -> String? {
         let parser = ISO8601DateFormatter(); parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

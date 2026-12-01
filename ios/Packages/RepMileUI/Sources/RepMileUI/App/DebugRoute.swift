@@ -21,7 +21,6 @@ enum DebugRoute: Equatable {
     case progress
     case profile
     case zones
-    case dataPrivacy
     case run
     case sheet(Sheet)
 
@@ -42,7 +41,6 @@ enum DebugRoute: Equatable {
         case "progress": return .progress
         case "profile": return .profile
         case "profile/zones": return .zones
-        case "profile/data": return .dataPrivacy
         case "run": return .run
         default:
             if value.hasPrefix("session/") {
@@ -96,7 +94,6 @@ enum DebugRoute: Equatable {
         case .progress: return Landing(tab: .progress)
         case .profile: return Landing(todayPath: [.profile])
         case .zones: return Landing(todayPath: [.profile, .hrZones])
-        case .dataPrivacy: return Landing(todayPath: [.profile, .dataPrivacy])
         case .session(let id):
             // The current week first (as `AppTabs.destination` resolves a session), then every week.
             guard let s = current.first(where: { $0.id == id }) ?? weeks.flatMap(\.sessions).first(where: { $0.id == id }) else {
