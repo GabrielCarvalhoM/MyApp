@@ -7,117 +7,12 @@ import XCTest
 /// folder of that token and A's Keychain items under a service of their own, so a test never depends on what an earlier test or run left
 /// (an athlete enrolled by a run that failed half way) and never reads or touches the app's standard stores or Keychain items. The token is
 /// new in `setUp`, kept across the relaunches of one test (the same install), and changed on purpose to stand for a reinstall.
-final class LiveCompositionTests: XCTestCase {
-    /// The install this test runs in (`-isolatedLiveStores`).
-    private var install = ""
-
-    override func setUp() {
-        continueAfterFailure = false
-        install = UUID().uuidString
-    }
-
-    @MainActor
-    private func launch(_ extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        // `-simulatedLocation` (Debug): scripted location in the live composition, so a run records with no permission prompt (#63 P3-6).
-        app.launchArguments = extra + ["-isolatedLiveStores", install, "-simulatedLocation", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
-        app.launch()
-        return app
-    }
-    @MainActor private func el(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
-    @MainActor
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
-    }
-    @MainActor
-    private func tapScrolling(_ app: XCUIApplication, _ e: XCUIElement) {
-        var tries = 0
-        while !e.isHittable && tries < 8 { app.swipeUp(); tries += 1 }
-        e.tap()
-    }
-
-    /// Waits for `ob-next` to exist and be enabled, taps it, then waits for the next step's own element (as OnboardingTests).
-    @MainActor
-    private func tapNext(_ app: XCUIApplication, expecting next: XCUIElement?, _ step: String) {
-        let button = app.buttons["ob-next"]
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND isEnabled == true"), object: button)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "ob-next enabled before \(step)")
-        button.tap()
-        if let next { XCTAssertTrue(next.waitForExistence(timeout: 10), "reached \(step)") }
-    }
-
-    /// Picks next month's 15th in the race-date calendar and confirms (as OnboardingTests).
-    @MainActor
-    private func chooseRaceDate(_ app: XCUIApplication) {
-        tapScrolling(app, app.buttons["ob-event-date"])
-        let picker = app.datePickers.firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 10))
-        let header = picker.buttons["DatePicker.Show"].staticTexts.firstMatch
-        XCTAssertTrue(header.waitForExistence(timeout: 10))
-        let shown = header.label
-        picker.buttons["DatePicker.NextMonth"].tap()
-        let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", shown), object: header)
-        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 10), .completed, "the calendar shows the next month")
-        let day = picker.buttons.matching(NSPredicate(format: "label CONTAINS ', 15 de ' AND enabled == true")).firstMatch
-        XCTAssertTrue(day.waitForExistence(timeout: 10))
-        day.tap()
-        let confirm = app.buttons["ob-event-date-confirm"]
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: confirm)
-        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
-        confirm.tap()
-        XCTAssertTrue(confirm.waitForNonExistence(timeout: 10), "the calendar closed")
-    }
-
-    /// NOT_ENROLLED from the real host: onboarding, never the fixture "Hoje", never the operational error, no crash.
-    @MainActor
-    private func assertOnboarding(_ app: XCUIApplication, _ name: String) {
-        XCTAssertTrue(el(app, "screen-onboarding").waitForExistence(timeout: 60), "the real host answers NOT_ENROLLED → onboarding")
-        XCTAssertFalse(el(app, "state-operational-error").exists)
-        XCTAssertFalse(app.buttons["tab-today"].exists)
-        XCTAssertEqual(app.state, .runningForeground)
-        attach(app, name)
-    }
-
+/// The shared steps (launch, onboarding, erasure) are `LiveTestCase`'s.
+final class LiveCompositionTests: LiveTestCase {
     @MainActor
     func testAFreshLaunchShowsOnboardingFromTheRealHost() {
         let app = launch()
         assertOnboarding(app, "live — primeira abertura (NOT_ENROLLED)")
-    }
-
-    /// Real onboarding with synthetic answers until the real engine built the plan and Hoje reads it from the same host.
-    @MainActor
-    private func enroll(_ app: XCUIApplication, _ label: String) {
-        let age = app.textFields["ob-age"]
-        tapNext(app, expecting: age, "age")
-        age.tap(); age.typeText("32")
-        // #61: the race date and the plan length are the athlete's choices (no default). A 10K on next month's 15th inside a 12-week plan.
-        tapNext(app, expecting: app.buttons["ob-event-date"], "goals")
-        chooseRaceDate(app)
-        tapNext(app, expecting: app.staticTexts["Sua experiência"], "experience")
-        tapNext(app, expecting: app.staticTexts["Sua semana"], "schedule")
-        tapScrolling(app, app.buttons["chip-12"])
-        tapNext(app, expecting: app.staticTexts["O que você tem para treinar força?"], "equipment")
-        tapNext(app, expecting: el(app, "ob-anchor-toggle"), "anchor")
-        tapNext(app, expecting: app.staticTexts["Cuidados"], "care")
-        app.buttons["ob-care.none"].tap()
-        for k in ["pain", "persistentPain", "injury", "illness", "functionalLimitation", "clinicalConcern"] { tapScrolling(app, app.buttons["eligibility-\(k)-no"]) }
-        let confirm = app.switches["eligibility-confirm"]
-        var tries = 0
-        while !confirm.isHittable && tries < 8 { app.swipeUp(); tries += 1 }
-        confirm.switches.firstMatch.exists ? confirm.switches.firstMatch.tap() : confirm.tap()
-        XCTAssertTrue(app.buttons["ob-next"].isEnabled)
-        app.buttons["ob-next"].tap()
-        for p in ["COACHING", "HEALTH_SIGNALS", "LEARNING"] { tapScrolling(app, app.buttons["consent-\(p)-yes"]) }
-        app.buttons["ob-next"].tap()
-
-        XCTAssertTrue(el(app, "ob-created").waitForExistence(timeout: 60), "the real engine created the plan (\(label))")
-        XCTAssertFalse(el(app, "state-operational-error").exists)
-        attach(app, "live — plano criado pelo motor real (\(label))")
-        app.buttons["ob-open"].tap()
-        XCTAssertTrue(app.buttons["tab-today"].waitForExistence(timeout: 30))
-        XCTAssertTrue(el(app, "screen-today").waitForExistence(timeout: 10))
-        XCTAssertFalse(el(app, "state-operational-error").exists)
-        attach(app, "live — Hoje depois do cadastro real (\(label))")
     }
 
     /// An unplanned run recorded by the live composition's recorder into the REAL `RecordingStore` (scripted location, `-simulatedLocation`),
@@ -162,20 +57,6 @@ final class LiveCompositionTests: XCTestCase {
         XCTAssertTrue(el(again, "screen-report").waitForNonExistence(timeout: 10), "the report closed")
         XCTAssertTrue(again.buttons["tab-today"].waitForExistence(timeout: 10))
         return again
-    }
-
-    /// Profile → erase the account (G07 through A, B purged by A, C's recordings by the shell) → the erased state.
-    @MainActor
-    private func eraseAccount(_ app: XCUIApplication, _ label: String) {
-        app.buttons["open-profile"].tap()
-        let erase = app.buttons["profile-erase-account"]
-        XCTAssertTrue(erase.waitForExistence(timeout: 10))
-        var tries = 0
-        while !erase.isHittable && tries < 8 { app.swipeUp(); tries += 1 }
-        erase.tap()
-        app.buttons["profile-erase-confirm"].firstMatch.tap()
-        XCTAssertTrue(el(app, "state-gone").waitForExistence(timeout: 30))
-        attach(app, "live — conta apagada (\(label))")
     }
 
     /// #76: a damaged identity file shows its own state, with no "try again", through the live composition's real failure path
