@@ -77,7 +77,7 @@ final class AppearanceUITests: XCTestCase {
             }
             app.buttons["tab-today"].tap()
             app.buttons["open-profile"].tap()
-            XCTAssertTrue(app.navigationBars["Perfil"].waitForExistence(timeout: 5))
+            XCTAssertTrue(el(app, "screen-profile").waitForExistence(timeout: 5))
             assertPage(app, appearance, "Perfil \(name)")
             attach(app, "Perfil — \(name)")
             app.terminate()

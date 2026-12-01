@@ -28,8 +28,8 @@ final class NavigationTests: XCTestCase {
             XCTAssertTrue(app.buttons["tab-\(tab)"].isSelected, tab)
         }
         app.buttons["open-profile"].tap()
-        XCTAssertTrue(app.navigationBars["Perfil"].waitForExistence(timeout: 5))
-        app.navigationBars["Perfil"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["screen-profile"].waitForExistence(timeout: 5))
+        app.buttons["profile-close"].tap()
         XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 5))
     }
 
