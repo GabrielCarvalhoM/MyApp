@@ -12,7 +12,7 @@ do fundador (`tools/orchestration/verified.sh advance`; checkout em `~/Documents
 
 ## Pendências por issue Integrated (auditoria de 01/12, decidida issue a issue)
 
-Nada aqui foi promovido por número de testes, CI verde, revisão de código ou merge. Classe = o que ainda falta provar.
+Padrão (fundador, 01/12): Verified só com o app buildado do commit integrado executando o cenário com a composição real e o comportamento observado (WORKFLOW §2a). Nada aqui foi promovido por número de testes, CI verde, revisão de código ou merge. Classe = o que ainda falta provar.
 
 | issue | classe | falta |
 |---|---|---|
@@ -29,7 +29,7 @@ Nada aqui foi promovido por número de testes, CI verde, revisão de código ou 
 | #12 execução · #13 histórico/perfil | visual | screenshots do app composto × Figma |
 | #6 fixtures | PARTIAL | FixtureReplayTests ×6 decodificam as 109 fixtures; falta renderizar tela/preview por fixture (só Hoje passa por TodayContent) |
 | #16 portas reais | — | **Verified** em `a507102e` |
-| #59 · #68 · #72 | — | **Verified** em `a507102e` (#72: o ASK do motor a sinal urgente sem triagem é do #79) |
+| #59 · #68 · #72 | fluxo/segurança | **regredidos em 01/12** (prova era unit/replay/UI com fixture): falta a jornada ao vivo no app composto (#18) |
 | #37 registro de força | visual | comportamento provado em `a507102e`; falta o controle "Fiz como prescrito" × Figma (depois do sync C 4) |
 | #58 reler depois de escrever | visual | comportamento provado em `a507102e`; falta a exibição do erro de consentimento × Figma (depois do sync C 4) |
 | #61 padrões do onboarding | SSCTR | comportamento provado em `a507102e`; falta o veredito SSCTR dos outros valores iniciais (PR #64) e a tela de INVALID_INPUT × Figma |
@@ -37,9 +37,9 @@ Nada aqui foi promovido por número de testes, CI verde, revisão de código ou 
 | #74 triagem | decisão + visual | #114 (visual), #79, #87 |
 | #76 seguimentos do #63 | fluxo | #92 |
 | #83 testes ao vivo isolados | — | **Verified** em `a507102e` (sim.sh all 96/96) |
-| #85 retryLater | — | **Verified** em `a507102e` |
+| #85 retryLater | fluxo | **regredido em 01/12** (prova era teste de pacote): falta provocar a falha de gravação no app composto e ver o reenvio (ou #19) |
 | #49 condições do CoachingHost | bloqueado | P2-1/P2-2/P3-4/P3 provados em `a507102e`; falta CCP-A-05 (#28, aguarda o fundador; `Requests/Intake.swift:48` ainda diz "A sets it from the authenticated account") e o Release no aparelho (#19) |
-| #109 CCP-ONB-1 | — | **Verified** em `a507102e` (CoachingPresentation 40/40, CoachingHost 72/0, app composto 96/96); as telas que usam o contrato seguem no #8 |
+| #109 CCP-ONB-1 | fluxo | **regredido em 01/12** (prova era contrato): falta o onboarding do app composto mandando os campos novos ao motor real (depois do sync C 4) |
 | #112 governança da missão | — | **Verified** em `a507102e`: CURRENT_MISSION/CLAUDE/AGENTS dizem que a implementação está autorizada |
 
 ## Lacunas de cobertura encontradas na verificação

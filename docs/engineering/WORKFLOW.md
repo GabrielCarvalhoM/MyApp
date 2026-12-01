@@ -50,6 +50,13 @@ Mude estado **só** por `node tools/orchestration/board.mjs set <issue> --status
 
 ### 2a. Passagem pós-integração (fundador, #148)
 
+**Padrão de Verified (fundador, 01/12, rígido):** issue com comportamento no app só vira `Verified` quando o **app buildado do commit
+integrado** executa o cenário da issue com a **composição real** (motor real, portas reais; nada de provedor de fixture no lugar do
+motor), o resultado é **observado e registrado** (screenshots de cada passo, e o estado depois de relançar o app quando a issue fala de
+persistência) e, se há tela, a tela confere com o Figma. Teste unitário, teste de pacote, replay em Node, contrato e XCUITest sobre fixture
+são evidência de apoio, **nunca** suficientes sozinhos. Validação `Contrato` só para o que não tem comportamento no app (documento,
+governança, CI, ferramentas). O que só o aparelho prova (HealthKit real, GPS, segundo plano, bloqueio) fica para o checkpoint do iPhone (#19).
+
 A cada merge na integração, o orquestrador: (1) roda os gates no **app composto** do commit integrado (`sim.sh all`, RepMileUI unit com
 `-scheme RepMileUI`, pacotes Swift, CoachingCore) e registra a linha em [`specs/v1/VALIDATION.md`](../../specs/v1/VALIDATION.md); (2) para cada issue afetada, decide se a
 evidência vale para esse commit ou se falta prova (simulador, contrato, Figma, iPhone) e grava Validação/Figma/Evidências pelo `board.mjs`;
