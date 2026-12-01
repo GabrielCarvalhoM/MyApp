@@ -21,8 +21,8 @@ for c in "${CONFIGS[@]}"; do
   esac
   xcrun simctl ui "$UDID" appearance "$([ "$mode" = escuro ] && echo dark || echo light)" || { echo "$c: appearance not set" >&2; exit 1; }
   rb="$TMP/$c.xcresult"
-  # At most two UI suites on this Mac at once (AGENTS.md rule 5).
-  while [ "$(pgrep -f 'xcodebuild.*test' | wc -l | tr -d ' ')" -ge 2 ]; do sleep 20; done
+  # At most five UI suites on this Mac at once (AGENTS.md rule 5, Founder dfa53736).
+  while [ "$(pgrep -f '^/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test' | wc -l | tr -d ' ')" -ge 5 ]; do sleep 20; done
   ( cd "$ROOT/ios/App" && TEST_RUNNER_REPMILE_LANG="$lang" TEST_RUNNER_REPMILE_TEXT_SIZE="$size" xcodebuild test -project RepMile.xcodeproj -scheme RepMile \
       -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$ROOT/ios/.build/DerivedData-C" \
       -only-testing:RepMileUITests/HistoryProgressTests/testCapturesHistoryAndProgress -resultBundlePath "$rb" >"$TMP/$c.log" 2>&1 )
