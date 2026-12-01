@@ -70,6 +70,11 @@ pelo orquestrador, não pelo revisor.
    fixture são apoio, nunca bastam. FAIL volta para correção (WORKFLOW §2a). O `board.mjs` recusa `Verified` em Simulador/iPhone sem o
    run observado nas Evidências.
 
+13. **Idioma com o fundador: português (fundador, 01/12; permanente).** Tudo o que é dirigido ao fundador é escrito em português do
+   Brasil: respostas e resumos do orquestrador, perguntas, cards de Founder Decision, comentários em issues e PRs para ele, relatórios de
+   checkpoint e de pausa. Vale mesmo quando a mensagem dele ou o relato de um agente chegou em outra língua. Código, identificadores e
+   mensagens de commit podem continuar em inglês (convenção do repositório).
+
 ## Verificar que os agentes estão disponíveis
 
 ```bash

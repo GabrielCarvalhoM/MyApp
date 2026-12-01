@@ -137,6 +137,8 @@ Sem daemon, sem nada em execução depois da confirmação.
 
 ## 8. Founder Decision: decisões do fundador, assíncronas, pelo GitHub
 
+Toda comunicação com o fundador (cards, perguntas, comentários, relatórios) é em português do Brasil (AGENTS.md regra 13).
+
 O fundador decide o produto; o Figma registra a experiência aprovada; as specs traduzem em requisitos; os agentes implementam, revisam,
 testam e integram; o quadro registra trabalho e decisões. **Ciclo de produto:** problema real → exploração no Figma → Founder Decision →
 comentário do fundador → aprovação → Figma canônico → implementação → validação. **Ciclo operacional:** executar → achar decisão → registrar
