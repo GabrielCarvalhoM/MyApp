@@ -1,0 +1,11 @@
+# #161 failing-first: test/v1i161-redflag-before-week1.test.mjs on the runtime before the fix (RECHECK-AMENDMENT-7, 99ed8ad3)
+✖ #161: chest pain answered yes before week 1 takes the same clinical route as on the start day (planQuality false) (146.66175ms)
+✖ #161: chest pain answered yes before week 1 takes the same clinical route as on the start day (planQuality true) (127.841666ms)
+✔ #161 parity: without a warning sign, a review before week 1 is answered exactly as before (the chronology HOLD) (55.202542ms)
+ℹ pass 1
+ℹ fail 2
+✖ failing tests:
+✖ #161: chest pain answered yes before week 1 takes the same clinical route as on the start day (planQuality false) (146.66175ms)
+  AssertionError [ERR_ASSERTION]: before week 1: HOLD 
+✖ #161: chest pain answered yes before week 1 takes the same clinical route as on the start day (planQuality true) (127.841666ms)
+  AssertionError [ERR_ASSERTION]: before week 1: HOLD 

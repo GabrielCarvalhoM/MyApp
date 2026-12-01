@@ -1,0 +1,17 @@
+{
+ "mission": "REPMILE #161 (safety, release blocker; found by the live journeys #18, confirmed by QRE on PR #165): a warning sign answered yes before week 1 got a validation HOLD with no clinical route. The next item of the controlled track after REPMILE-COACHINGCORE-V1-CCPPLAN2-RECHECK-AMENDMENT-7; not a new freeze cycle.",
+ "ccp": "audits/v1-ios-integration-2026-11-26/results/i161-exit/CCP-161.md",
+ "spec": "Issue #161; CCP-79 items 1, 2 and 5 (a sign answered yes takes its clinical route before the eligibility screen); the safety rule that a stated red flag routes clinically regardless of chronology (fail closed).",
+ "reason": "Before week 1 the app's integration sends weekIndex -1 (no week yet) with asOf before the plan's start; evaluateProgram failed the weekIndex check and answered HOLD 'Review contract or chronology failed validation' before reading the warning signs, so chest pain answered yes lost its clinical route and guidance level. On the start day the same answer was CLINICAL_HUMAN_REQUIRED.",
+ "rule": "A well-formed review whose only fault is its date (before the plan's first week, integer week index 0 or below; or outside the week it names) and that answers a warning sign yes takes the clinical route of a valid review (signRoute); nothing is planned or recorded from it. A malformed review still decides nothing (QRE-AIF-01, QRE-CORE-R2-01); without a sign answered yes the HOLD is unchanged. Engine-level: both rule views, every host.",
+ "tests": {
+  "new": "CoachingCore/test/v1i161-redflag-before-week1.test.mjs: 3 tests (before week 1 = start day route, under R6 and under the plan-quality view; parity without a sign); before the fix 2 fail and the parity test passes (failing-first-161.txt)",
+  "fixtures": "shared fixtures recaptured: unchanged; facade 98/98 equal"
+ },
+ "reviews": "PENDING: SSCTR (clinical routing note), QRE, Core; dispositions in CCP-161 and the pull request.",
+ "open": [
+  "SSCTR note on the routing (no new clinical rule: the existing signRoute)",
+  "#162 (a future session offered as startable) is a separate host/UI item"
+ ],
+ "validates": "For synthetic athletes only; not clinical validation; REAL_ATHLETE_READY stays NO."
+}

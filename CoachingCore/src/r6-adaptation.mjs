@@ -555,6 +555,14 @@ export function evaluateProgram(program,input,options={}){
  if(!Number.isInteger(w)||!week)errors.push('weekIndex');
  const asOfLocal=asOf?localDate(asOf,tz):null;
  if(week&&asOfLocal&&(asOfLocal<week.startDate||asOfLocal>onDate(week.startDate,6)))errors.push('weekIndex/asOf chronology');
+ // #161 (safety, fail closed): a well-formed review whose only fault is its date (before the plan's first week, where the host names no week: an
+ // integer index of 0 or below; or outside the week it names) and that answers a warning sign yes takes the same clinical route as a valid review
+ // (signRoute: its guidance level and the signs named); nothing is planned or recorded from it. A malformed review (contract, event, a week index
+ // that is not an integer or names no week after the start) still decides nothing (QRE-AIF-01, QRE-CORE-R2-01), and without a sign answered yes
+ // the answer is the HOLD below, unchanged.
+ const preStart=!!asOfLocal&&Number.isInteger(w)&&w<=0&&!!program.weeks[0]&&asOfLocal<program.weeks[0].startDate;
+ if(errors.length&&errors.every(e=>e==='weekIndex/asOf chronology'||preStart&&e==='weekIndex')){const s=[...new Set([review.wellbeing,review.wellbeingCheck,review.readiness].flatMap(signsYesIn))];
+  if(s.length){const r=signRoute(s);return finish('CLINICAL_HUMAN_REQUIRED','CLINICAL_HUMAN_REQUIRED',r.reason,keep({guidance:r.guidance,warningSigns:r.warningSigns}));}}
  if(errors.length)return finish('HOLD','HOLD','Review contract or chronology failed validation',{errors});
  const el=review.eligibility&&typeof review.eligibility==='object'?review.eligibility:null;
  // CCP-79 (#79 items 1, 2 and 5; Founder decision on #79, 2026-11-27): the warning signs and exercise-response items this review answers yes are read
