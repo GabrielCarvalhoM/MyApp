@@ -1,0 +1,78 @@
+import CoachingPresentation
+import Foundation
+
+/// The note under the calendar and the card under the legend of "Plano / Mês" (Figma 30 `596:1755`/`596:1779` for the month in course,
+/// `596:1812` for the race month). Pure, from the plan's weeks, `weekPlan`, the record and the plan-local today; no sports rule:
+/// - the race month says the race day (`596:1812` note) and, in "Rumo à prova", the days left and, only when the plan's own last three
+///   weeks fall week on week, their run minutes (the start time, and "a força cai para manutenção", are not sent: absent);
+/// - another month with weeks still ahead says which are provisional (`596:1756`);
+/// - the month in course shows "No plano até hoje" (`596:1781`): the sessions due so far (before today, and today's already done), what
+///   the record keeps as done, planned and done minutes per sport, and the next session. No time of day (#147).
+struct PlanMonthNotes: Equatable {
+    struct Card: Equatable {
+        let label: String
+        let title: String
+        let body: String?
+    }
+    let note: String?
+    let card: Card?
+
+    init(weeks: [Week], weekPlan: [WeekPlanEntry], logged: LoggedEntries?, today: String, currentIndex: Int?, isInMonth: (String) -> Bool) {
+        let event = weeks.flatMap(\.sessions).compactMap { $0.prescription?.event }.first
+        let eventName = event.flatMap { L.code("event", $0.kind) }
+        let raceHere = event.map { isInMonth($0.date) } ?? false
+
+        if raceHere, let event, let eventName {
+            note = L.f("plan.month.raceNote", Fmt.weekdayLong(event.date) + " " + Fmt.dayNumber(event.date), eventName)
+        } else if let currentIndex {
+            let ahead = weeks.filter { w in w.index > currentIndex && Self.days(of: w.startDate).contains(where: isInMonth) }.map(\.index).sorted()
+            if let lo = ahead.first, let hi = ahead.last {
+                note = lo == hi ? L.f("plan.month.provisional.one", "\(lo + 1)") : L.f("plan.month.provisional.many", "\(lo + 1)", "\(hi + 1)")
+            } else { note = nil }
+        } else {
+            note = nil
+        }
+
+        if raceHere, let event, let n = PlanPhasesModel.days(from: today, to: event.date), n >= 0 {
+            let title = n == 0 ? L.t("plan.month.race.today") : n == 1 ? L.t("plan.month.race.dayLeft") : L.f("plan.month.race.daysLeft", "\(n)")
+            let last = weekPlan.sorted { $0.index < $1.index }.suffix(3).compactMap(\.plannedRunMinutes)
+            let falling = last.count == 3 && last[0] > last[1] && last[1] > last[2]
+            card = Card(label: L.t("plan.month.race.label"), title: title,
+                        body: falling ? L.f("plan.month.race.taper", Fmt.minutes(last[0]), Fmt.minutes(last[1]), Fmt.minutes(last[2])) : nil)
+        } else if isInMonth(today) {
+            card = Self.toDate(weeks: weeks, logged: logged, today: today)
+        } else {
+            card = nil
+        }
+    }
+
+    /// "18 de 18 sessões feitas" · "Corrida: 434 de 434 min previstos. Força: 358 de 358 min. Nenhuma sessão ficou por fazer. Próxima: …".
+    /// Nothing due yet (the plan's first day): no card.
+    static func toDate(weeks: [Week], logged: LoggedEntries?, today: String) -> Card? {
+        let entries = (logged?.entries ?? []).filter { !$0.superseded && !$0.unplanned }
+        func entry(_ s: PlannedSession) -> LoggedEntry? { entries.first { $0.sessionId == s.id && $0.date == s.date } }
+        let sessions = weeks.flatMap(\.sessions).filter { $0.status.raw != "REST" && $0.status.raw != "SKIPPED" }.sorted(by: TodayContent.dayOrder)
+        let due = sessions.filter { $0.date < today || ($0.date == today && entry($0)?.completed == true) }
+        guard !due.isEmpty else { return nil }
+        let done = due.filter { entry($0)?.completed == true }
+        func planned(_ sport: String) -> Double { due.filter { $0.sport.raw == sport }.compactMap { $0.prescription?.durationMinutes }.reduce(0, +) }
+        func doneMinutes(_ sport: String) -> Double { done.filter { $0.sport.raw == sport }.compactMap { entry($0)?.minutes }.reduce(0, +) }
+        var parts: [String] = []
+        if planned("RUN") > 0 { parts.append(L.f("plan.month.toDate.run", Fmt.minutes(doneMinutes("RUN")), Fmt.minutes(planned("RUN")))) }
+        if planned("STRENGTH") > 0 { parts.append(L.f("plan.month.toDate.strength", Fmt.minutes(doneMinutes("STRENGTH")), Fmt.minutes(planned("STRENGTH")))) }
+        if done.count == due.count { parts.append(L.t("plan.month.toDate.allDone")) }
+        let next = sessions.first { $0.date >= today && $0.status.raw == "PLANNED" && $0.executable && !$0.projected && entry($0) == nil }
+        if let next {
+            let title = TodayContent.title(next).lowercased(with: Fmt.locale)
+            parts.append(next.date == today ? L.f("plan.month.toDate.next.today", title)
+                         : L.f("plan.month.toDate.next", title, Fmt.weekdayLong(next.date).lowercased(with: Fmt.locale)))
+        }
+        return Card(label: L.t("plan.month.toDate.label"), title: L.f("plan.month.toDate.title", "\(done.count)", "\(due.count)"),
+                    body: parts.isEmpty ? nil : parts.joined(separator: " "))
+    }
+
+    static func days(of weekStart: String) -> [String] {
+        guard let s = Fmt.day(weekStart) else { return [] }
+        return (0..<7).compactMap { Fmt.calendar.date(byAdding: .day, value: $0, to: s) }.map(Fmt.dayString)
+    }
+}

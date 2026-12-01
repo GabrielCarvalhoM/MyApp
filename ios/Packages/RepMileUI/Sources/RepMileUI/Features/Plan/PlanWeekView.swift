@@ -78,7 +78,8 @@ struct PlanWeekView: View {
     private func summary(_ s: WeekSummary) -> some View {
         let ahead = s.timing == .ahead
         return VStack(spacing: 20) {
-            let ring = DoubleLaneRing(runProgress: s.runProgress, strengthProgress: s.strengthProgress, done: s.doneSessions, total: s.totalSessions, ahead: ahead)
+            let ring = DoubleLaneRing(runProgress: s.runProgress, done: s.doneSessions, total: s.totalSessions,
+                                      strengthSessions: s.strengthTotal, strengthDone: s.strengthDone, ahead: ahead)
                 .frame(width: 190, height: 150)
             let readings = VStack(alignment: .leading, spacing: 14) {
                     reading(label: L.t("family.RUN"), mark: AnyView(Capsule().fill(RM.Palette.corrida).frame(width: 22, height: 8)),

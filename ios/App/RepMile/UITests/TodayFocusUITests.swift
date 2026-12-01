@@ -55,15 +55,19 @@ final class TodayFocusUITests: XCTestCase {
         assertNoTimeOfDay(app, "Treino planejado")
     }
 
-    /// A horizontal swipe on the strip moves the focus one day (today is Sunday, the week's last day: a swipe right shows Saturday).
+    /// #177: a horizontal swipe scrolls the strip (every day of the week can be seen); only a tap changes the focus.
     @MainActor
-    func testSwipeMovesTheFocus() {
+    func testSwipeScrollsTheStripWithoutMovingTheFocus() {
         let app = launch("today")
         let strip = el(app, "week-panels")
         XCTAssertTrue(strip.waitForExistence(timeout: 10))
+        let monday = el(app, "week-panel-2026-11-16")
+        let before = monday.frame.minX
         strip.swipeRight()
-        XCTAssertTrue(el(app, "today-back-to-today").waitForExistence(timeout: 5))
-        XCTAssertTrue(el(app, "today-headline").label.hasPrefix("Sábado"), el(app, "today-headline").label)
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertGreaterThan(monday.frame.minX, before + 20, "the strip scrolled")
+        XCTAssertFalse(el(app, "today-back-to-today").exists, "a swipe never changes the focus")
+        XCTAssertTrue(app.buttons["today-start"].exists)
     }
 
     /// #147: Hoje, the Plano rows and a session detail never name a time of day.

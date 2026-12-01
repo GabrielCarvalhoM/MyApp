@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// "Semana em painéis" (Figma `880:4283`): one panel per day, today wide in the centre; run marks above the baseline (line), strength below
+/// "Semana em painéis" (Figma `880:4283`): one panel per day, the focused day wide; run marks above the baseline (line), strength below
 /// (block). Filled = done, soft dashed = planned, white halo = the next session. Marks scale with prescribed or logged minutes (display only).
 ///
-/// Day focus (#146, `575:2151`): the wide panel is the focused day (today by default). A tap on a narrow panel, or a horizontal swipe on the
-/// strip, focuses another day of this week; today keeps its dot (`575:2259`) under its weekday while another day is in focus.
+/// Day focus (#146, `575:2151`; #177): the wide panel is the focused day (today by default). A tap on a narrow panel focuses that day: the
+/// wide panel shrinks to a narrow one while the tapped one widens, and the strip scrolls the new focus to the centre. The strip scrolls
+/// horizontally on its own, so every day of the week can be seen whatever the focus (the narrow panels past the screen's edges, as in
+/// `575:2151`, are reached by scrolling). Today keeps its dot (`575:2259`) under its weekday while another day is in focus.
 ///
 /// Large text (#99 H3, Figma `889:515` "Texto grande / Hoje", body +30 %): every measure of the strip grows with the text, by the same
 /// factor, up to the frame's × 1.3 (today's panel 247, the others 52, the cards 226 × 161); the text inside grows up to xxxLarge with it.
@@ -15,6 +17,7 @@ struct WeekPanels: View {
     /// Focus a day (nil: back to the default). Not offered under a hold: then nothing but the hold is in focus.
     var onFocus: ((String) -> Void)?
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 1 up to Large; the text's own growth above it, up to the Figma's large-text frame (× 1.3).
     static func scale(bodyScale: CGFloat) -> CGFloat { min(max(bodyScale, 1), 1.3) }
@@ -28,49 +31,65 @@ struct WeekPanels: View {
     private var gap: CGFloat { 4 * k }
     private var wide: CGFloat { 190 * k }
 
+    private var focusedDate: String? { days.first { $0.isFocused }?.date }
+
     var body: some View {
         GeometryReader { geo in
-            let focusIndex = days.firstIndex { $0.isFocused }
-            let focusX = (geo.size.width - wide) / 2
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(days.enumerated()), id: \.element.id) { i, day in
-                    let x = xFor(i, todayIndex: focusIndex, todayX: focusX, width: geo.size.width)
-                    if day.isFocused {
-                        todayPanel(day).offset(x: x)
-                    } else {
-                        narrowPanel(day).offset(x: x)
+            let hasFocus = focusedDate != nil
+            // No day in focus (no today in this week): seven equal panels across the width, nothing to scroll.
+            let equal = (geo.size.width - 6 * gap) / 7
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: gap) {
+                        ForEach(days) { day in
+                            panel(day, width: hasFocus ? (day.isFocused ? wide : narrow) : equal).id(day.date)
+                        }
                     }
+                    .frame(height: height, alignment: .top)
                 }
-                Rectangle().fill(RM.Palette.linhaBase).frame(height: 1).offset(y: baseline)
-                    .allowsHitTesting(false)
+                // The focused panel can sit in the centre at either end of the week (`575:2204` at x = (393 − 190) / 2).
+                .contentMargins(.horizontal, hasFocus ? max(0, (geo.size.width - wide) / 2) : 0, for: .scrollContent)
+                .scrollDisabled(!hasFocus)
+                .onAppear { if let d = focusedDate { proxy.scrollTo(d, anchor: .center) } }
+                .onChange(of: focusedDate) { _, d in
+                    guard let d else { return }
+                    if reduceMotion { proxy.scrollTo(d, anchor: .center) } else { withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(d, anchor: .center) } }
+                }
             }
-            .frame(width: geo.size.width, height: height, alignment: .topLeading)
-            .clipped()
+        }
+        // `575:2205`: the baseline crosses the whole screen, over the panels, wherever the strip is scrolled.
+        .overlay(alignment: .topLeading) {
+            Rectangle().fill(RM.Palette.linhaBase).frame(height: 1).offset(y: baseline).allowsHitTesting(false).accessibilityHidden(true)
         }
         .frame(height: height)
-        .contentShape(Rectangle())
-        // A horizontal swipe moves the focus one day; a vertical one stays the page's scroll.
-        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { v in
-            guard let onFocus, abs(v.translation.width) > max(40, abs(v.translation.height) * 1.5),
-                  let i = days.firstIndex(where: { $0.isFocused }) else { return }
-            let j = i + (v.translation.width < 0 ? 1 : -1)
-            if days.indices.contains(j) { onFocus(days[j].date) }
-        })
-        .accessibilityElement(children: .contain)
         // The geometry stops at the Figma's × 1.3; the text stops with it.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain).accessibilityIdentifier("week-panels")
     }
 
-    private func xFor(_ i: Int, todayIndex: Int?, todayX: CGFloat, width: CGFloat) -> CGFloat {
-        guard let t = todayIndex else {
-            // No today in this week (e.g. the eve of the plan): seven equal panels.
-            let w = (width - 6 * gap) / 7
-            return CGFloat(i) * (w + gap)
+    /// One day's panel. The same view whether narrow or focused, so a change of focus animates its width (the focused one shrinks, the
+    /// tapped one widens) and cross-fades its content, instead of swapping one panel for another.
+    private func panel(_ day: TodayContent.Day, width w: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: (day.isFocused ? 20 : 14) * k, style: .continuous)
+                .fill(day.isFocused ? RM.Palette.fundoElevado2 : RM.Palette.fundoElevado)
+                .frame(width: w, height: panelH)
+            if day.isFocused {
+                focusedContent(day).transition(.opacity)
+            } else if let onFocus {
+                Button { onFocus(day.date) } label: { narrowContent(day, width: w) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("week-day-" + day.date)
+                    .transition(.opacity)
+            } else {
+                narrowContent(day, width: w).transition(.opacity)
+            }
         }
-        if i < t { return todayX - CGFloat(t - i) * (narrow + gap) }
-        if i == t { return todayX }
-        return todayX + wide + gap + CGFloat(i - t - 1) * (narrow + gap)
+        .frame(width: w, height: height, alignment: .topLeading)
+        .clipped()
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("week-panel-" + day.date)
     }
 
     private func barHeight(_ minutes: Double?) -> CGFloat {
@@ -78,22 +97,8 @@ struct WeekPanels: View {
         return min(124, max(90, 90 + CGFloat(m - 40) * 0.85)) * k
     }
 
-    @ViewBuilder private func narrowPanel(_ day: TodayContent.Day) -> some View {
-        if let onFocus {
-            Button { onFocus(day.date) } label: { dayPanel(day) }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("week-day-" + day.date)
-        } else {
-            dayPanel(day)
-        }
-    }
-
-    @ViewBuilder private func dayPanel(_ day: TodayContent.Day) -> some View {
-        let hasFocus = days.contains { $0.isFocused }
-        let w = hasFocus ? narrow : 40 * k
+    private func narrowContent(_ day: TodayContent.Day, width w: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 14 * k, style: .continuous).fill(RM.Palette.fundoElevado)
-                .frame(width: w, height: panelH)
             if day.isRest {
                 ZStack {
                     RoundedRectangle(cornerRadius: 14 * k, style: .continuous).fill(RM.Palette.fundoElevado).frame(width: 28 * k, height: 28 * k)
@@ -141,9 +146,8 @@ struct WeekPanels: View {
         }
     }
 
-    private func todayPanel(_ day: TodayContent.Day) -> some View {
+    private func focusedContent(_ day: TodayContent.Day) -> some View {
         ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 20 * k, style: .continuous).fill(RM.Palette.fundoElevado2).frame(width: wide, height: panelH)
             Text(label).rmText(.micro, RM.Palette.textoSecundario).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 8 * k).frame(width: wide).offset(y: 14 * k)
             if day.isRest {
                 VStack(spacing: 6) {
