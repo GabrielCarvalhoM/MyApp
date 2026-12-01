@@ -1,0 +1,11 @@
+# #162 triage: is a planned session reported before its date ever kept by the real engine? (read-only replay, CoachingHost facade)
+Source: origin/claude/v1-ios-integration (a507102e) facade entry.mjs over the real CoachingCore boundary; synthetic athleteA, 8 weeks.
+Path replayed = the app's: a run started in the app is delivered on the device channel (importActivities, recorder voice) and then reported by
+the athlete (submit WEEKLY_REVIEW, athlete voice, occurrenceDate = the session's planned date as RunReportViewModel/StrengthLogViewModel send it).
+Result (result.json): every case KEEP, kept in the record, plan VALID_PLAN, nothing pending, no question:
+  run on its day · run 1 day early · run 8 days early (next week) · strength on its day · 1 day early · 9 days early (next week)
+  two runs on one day (today's + a later day's, back to back and evening): both KEEP, two entries.
+The logged entry is dated the day it was done. So the engine accepts an early session; host startability not checking the date is not what
+produces HOLD / "Não foi salvo como sessão separada" / "Prévia: depende de uma resposta sua" in these paths. The live journey's trigger was not
+reproduced: it needs that journey's record (requests and answers) to find the real cause.
+Run: INT=<checkout of origin/claude/v1-ios-integration> node replay.mjs > result.json
