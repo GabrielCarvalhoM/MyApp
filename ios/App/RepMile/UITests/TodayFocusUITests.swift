@@ -77,12 +77,11 @@ final class TodayFocusUITests: XCTestCase {
         assertNoTimeOfDay(app, "Plano")
         attach(app, "i163 plano sem turno")
         let row = app.buttons["plan-session-w0-str-d5"]
-        if row.waitForExistence(timeout: 5) {
-            scrollClearOfTabBar(app, row)
-            row.tap()
-            XCTAssertTrue(el(app, "screen-session").waitForExistence(timeout: 10))
-            assertNoTimeOfDay(app, "Treino de força")
-        }
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Saturday's strength row (QRE #167 P3: asserted, never skipped)")
+        XCTAssertTrue(scrollClearOfTabBar(app, row))
+        row.tap()
+        XCTAssertTrue(el(app, "screen-session").waitForExistence(timeout: 10))
+        assertNoTimeOfDay(app, "Treino de força")
     }
 
     /// The eve of week 1: the first training day is in the wide panel and "Ver o treino de …" opens it; nothing starts.
