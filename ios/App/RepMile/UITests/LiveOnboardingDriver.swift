@@ -176,4 +176,53 @@ extension LiveCompositionTests {
         XCTAssertFalse(el(app, "state-operational-error").exists)
         attach(app, "live — Hoje depois do cadastro real (\(label))")
     }
+
+    /// #158 repro (CCP-ONB-1 §X.1): "Só força" with "Dor hoje" marked on 27, every screen of that flow tapped as an athlete does, until the
+    /// real engine answers the clinical sign ("Retido por segurança", `838:3689`). Before CCP-ONB-1 this draft was held on 29 ("Montar meu
+    /// plano" disabled) and the sign never reached the engine. Each step is attached (`live · só força + dor · <step>`).
+    @MainActor
+    func enrollStrengthOnlyWithPain(_ app: XCUIApplication) {
+        func shot(_ step: String) { attach(app, "live · só força + dor · \(step)") }
+        func title(_ text: String) -> XCUIElement { app.staticTexts[text] }
+        XCTAssertTrue(app.buttons["ob-start"].waitForExistence(timeout: 10), "01 Abertura")
+        app.buttons["ob-start"].tap()
+        XCTAssertTrue(title("O que você quer treinar?").waitForExistence(timeout: 10), "02")
+        el(app, "ob-train-strengthOnly").tap()
+        shot("02 Só força")
+        tapNext(app, expecting: title("E na força?"), "06")
+        app.buttons["ob-pill-GENERAL"].tap()
+        tapNext(app, expecting: title("Objetivo · etapa 1 de 4 concluída"), "08")
+        shot("08 Respiro objetivo")
+        tapNext(app, expecting: title("Em quais dias você treina?"), "09")
+        for d in [1, 3] { tapScrolling(app, app.buttons["ob-day-strength-\(d)"]) }
+        tapScrolling(app, app.buttons["ob-turn-strength-night"])
+        shot("09 Sua semana")
+        tapNext(app, expecting: title("Quanto tempo cabe em cada treino?"), "11")
+        count(app, "ob-duration-strength", times: 8, reads: "45 min")
+        tapNext(app, expecting: title("Onde você treina força?"), "12")
+        app.buttons["ob-pill-fullGym"].tap()
+        tapNext(app, expecting: title("Rotina · etapa 2 de 4 concluída"), "16")
+        tapNext(app, expecting: title("Como podemos te chamar?"), "17")
+        tapNext(app, expecting: title("Qual é a sua idade?"), "18")
+        turnWheel(app, "ob-age", to: 32 - 9, row: { Int($0).map { $0 - 9 } })
+        tapNext(app, expecting: title("Altura e peso"), "19")
+        tapNext(app, expecting: title("Quer usar seus dados do Apple Saúde?"), "20", button: "ob-skip")   // "Pular"
+        tapNext(app, expecting: title("Há quanto tempo você treina força?"), "25", button: "ob-skip")   // "Agora não"
+        app.buttons["ob-pill-sixMonthsToTwoYears"].tap()
+        count(app, "ob-strength-days", times: 3, reads: "2 dias")
+        tapNext(app, expecting: title("Algum destes vale para você hoje?"), "27")
+        tapScrolling(app, app.buttons["ob-care-pain"])
+        shot("27 Cuidados · Dor hoje")
+        tapNext(app, expecting: app.buttons["ob-care-confirm"], "27b")
+        shot("27b Confirmar")
+        app.buttons["ob-care-confirm"].tap()
+        XCTAssertTrue(title("Você · etapa 3 de 4 concluída").waitForExistence(timeout: 10), "28")
+        tapNext(app, expecting: title("Como seus dados são usados"), "29")
+        shot("29 Seus dados · Montar meu plano ligado")
+        tapNext(app, expecting: nil, "envio ao motor", button: "ob-build")
+        XCTAssertTrue(title("Por enquanto, sem treinos prescritos").waitForExistence(timeout: 60), "the real engine routed the sign (838:3689)")
+        XCTAssertFalse(el(app, "state-operational-error").exists)
+        XCTAssertFalse(app.buttons["tab-today"].exists, "no plan: the engine enrolled nothing")
+        shot("838-3689 Retido por segurança (motor real)")
+    }
 }
