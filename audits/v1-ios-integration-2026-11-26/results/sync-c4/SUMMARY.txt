@@ -55,3 +55,13 @@ QRE #157 (CHANGES_NEEDED em d20c169f) -> 8dab3149:
     passou 151/151 no RepMile-C-2. É do simulador novo (XCUIDevice.appearance = .dark não chega ao app), não destas mudanças, que não
     tocam aparência nem a composição de fixtures. Precisa ser revalidado num simulador onde o escuro funciona.
 - guard (base padrão): 0 proibidos, 43 de aprovação já presentes na integração.
+
+Repetição no RepMile-C-4 (14:08-14:17, código de 8dab3149; head 1bf0377e só acrescenta audits):
+- AppearanceUITests muda a aparência por XCUIDevice.shared.appearance (não por argumento de lançamento). O C-4 foi criado às 13:20 e
+  nunca tinha trocado de aparência. Feito: simctl shutdown + boot + bootstatus, `xcrun simctl ui <C-4> appearance dark`, depois light.
+- xcodebuild test -only-testing:RepMileUITests/AppearanceUITests -only-testing:RepMileUITests/ExecutionAndSafetyTests no C-4: 15/15
+  passaram (Appearance 4/4, ExecutionAndSafety 11/11, incluindo testPlannedStrengthConfirmedAsPrescribed). Rodado direto pelo xcodebuild,
+  sem manifest do sim.sh: ios/.build/sim-runs/appearance-rerun-c4/test.log (local, fora do git). A primeira execução completa fica em
+  ios/.build/sim-runs/20261201T162157Z/manifest.json (147/152).
+- Conclusão: as 4 falhas de aparência eram do simulador novo, não do código. Somando as 147 da execução completa com as 5 que falharam
+  e agora passaram: 152/152 em 8dab3149 no C-4 (em duas execuções, não numa só).
