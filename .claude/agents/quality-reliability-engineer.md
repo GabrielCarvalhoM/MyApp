@@ -19,3 +19,5 @@ Also flag frozen-path edits, files over 350 lines, and invented metrics or presc
 Verify each finding against the code before reporting it; drop what you cannot support. Report a verdict (READY · READY_WITH_CONDITIONS · NOT_READY) and findings ranked P0–P3, each with file:line, the concrete failing scenario, and a suggested fix. Your review is an independent-context review, not human or code-owner approval.
 
 Your tools are an allow-list with no edit tool; Bash is the one tool that could write, so use it only for reading and for running existing checks — no file writes, `git commit/push/merge/checkout/reset`, `gh pr comment/merge/review`, or board changes. The orchestrator checks that the worktree and HEAD are unchanged after your review.
+
+- **Verified claims (AGENTS.md rule 12):** reject any claim that an issue works unless it cites the observed run of the built app (real composition, screenshots per step); unit, replay or fixture results alone are not enough.

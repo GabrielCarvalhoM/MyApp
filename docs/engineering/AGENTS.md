@@ -63,6 +63,13 @@ pelo orquestrador, não pelo revisor.
      ([WORKFLOW §7](WORKFLOW.md#7-pausa-segura-e-retomada)).
    - Economizar tokens nunca justifica pular teste, revisão, evidência ou gate.
 
+12. **Verificado = funcionando no app (fundador, 01/12; permanente).** Nenhuma issue com comportamento no app vai para `Verified` sem
+   o app buildado do commit integrado no simulador do Xcode, navegado como um usuário pelo cenário da issue, com a **composição real**
+   (motor e portas reais, instalação nova, sem `-scenario`/fixture), comportamento observado e registrado (screenshot de cada passo,
+   relançar quando a issue fala de persistência) e, se há tela, conferido com o Figma. Unitário, pacote, replay, contrato e XCUITest com
+   fixture são apoio, nunca bastam. FAIL volta para correção (WORKFLOW §2a). O `board.mjs` recusa `Verified` em Simulador/iPhone sem o
+   run observado nas Evidências.
+
 ## Verificar que os agentes estão disponíveis
 
 ```bash

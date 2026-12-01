@@ -12,6 +12,7 @@ export const loadConfig = () => JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
 export const FOUNDER_DECISION = 'Founder Decision';
 export const STATUS = ['Backlog', FOUNDER_DECISION, 'Ready', 'In Progress', 'Blocked', 'In Review', 'Ready to Integrate', 'Integrated', 'Verified'];
 export const VALIDATED = ['Simulador', 'Contrato', 'iPhone', 'Dados reais'];
+export const OBSERVED_RUN = /sim-runs\/|device-runs\/|live-journeys/;
 
 // Field name → definition. Single-select options are in board order.
 export const FIELDS = {
@@ -70,6 +71,11 @@ export function transitionError(to, { labels = [], validation, evidence, figma }
   if (to === 'Verified') {
     if (!VALIDATED.includes(validation)) return `Verified exige Validação em ${VALIDATED.join(' / ')} (implementado ≠ validado)`;
     if (!evidence?.trim()) return 'Verified exige Evidências (link do run, manifest.json, screenshot)';
+    // Fundador, 01/12: Verified = o app buildado do commit integrado executou o cenário com a composição real e o comportamento foi
+    // observado (WORKFLOW §2a). Simulador/iPhone exigem a referência a esse run (manifest de sim-runs/device-runs ou jornada ao vivo).
+    if (['Simulador', 'iPhone'].includes(validation) && !OBSERVED_RUN.test(evidence)) {
+      return 'Verified (Simulador/iPhone) exige o run observado do app composto nas Evidências: manifest de sim-runs/ ou device-runs/, ou a pasta live-journeys (WORKFLOW §2a)';
+    }
     // Tela ou fluxo visual: só fecha com a fidelidade ao Figma comprovada (MATCH) ou um desvio aprovado pelo fundador.
     if (figma && !['Não se aplica', 'MATCH', 'APPROVED_DEVIATION'].includes(figma)) return `Verified exige Figma = MATCH ou APPROVED_DEVIATION (hoje: ${figma})`;
   }

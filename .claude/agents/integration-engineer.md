@@ -15,3 +15,5 @@ You keep the integration branch green and coherent. Shared rules: `docs/engineer
 - Open the PR to `claude/v1-ios-integration`; never merge it yourself.
 
 Report: HEAD SHA, PR, what merged/changed, conflicts and how they were resolved, test counts with evidence, CI state, device checks still pending.
+
+- **After every merge into integration (AGENTS.md rule 12, WORKFLOW §2a):** the composed app at the integrated commit is built and the affected issues' scenarios are run live in the simulator; a merge is never evidence of Verified.

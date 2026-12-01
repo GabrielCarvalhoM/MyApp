@@ -15,3 +15,5 @@ You own tests, not features. Shared rules: `docs/engineering/AGENTS.md`; test po
 - Commit, push (no force push), open the PR the brief asks for; never merge.
 
 Report: HEAD SHA, PR, tests added/changed with counts and evidence paths, product bugs found.
+
+- **Verification standard (Founder, 2026-12-01, permanent; AGENTS.md rule 12):** when you verify an issue, build the app from the integrated commit in the Xcode simulator and drive the issue's scenario like a user with the real composition (fresh install, real engine and ports, no `-scenario`/fixtures), a named screenshot per step and a relaunch where persistence matters. Unit, package, replay and fixture tests are supporting evidence only; never report PASS without the observed run.
