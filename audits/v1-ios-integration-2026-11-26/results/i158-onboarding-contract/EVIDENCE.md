@@ -39,3 +39,19 @@ CLINICAL_HUMAN_REQUIRED, not enrolled.
 - Unit: `OnboardingIntakeFieldsTests` (8, new), the golden of Lucas (now with `timeGoalMinutes` and `conditions`), the hold and return
   tests rewritten for the lifted holds, `testAMarkedSignAlwaysReachesTheEngine`.
 - XCUITest: `OnboardingUITests.testAClinicalSignOnASingleSportReachesTheEngine` (new), `testAHeldPersonaCannotBuild` (D02 held, Rafa builds).
+
+## Live journey (rule 12)
+
+`LiveCompositionTests.testAClinicalSignOnASingleSportReachesTheRealEngine` (driver `enrollStrengthOnlyWithPain` in
+`LiveOnboardingDriver.swift`): a fresh isolated install, no `-scenario`, the real CoachingHost and engine. "Só força", every screen of
+that flow tapped, "Dor hoje" marked on 27 and confirmed on 27b, "Montar meu plano" enabled on 29 and sent: the real engine answers
+"Retido por segurança" (`838:3689`), no plan and no tab bar; after a relaunch the same state, never the form or a plan. Screenshots of each
+step: `screenshots/live-*`.
+
+## Audit #163 (onboarding items)
+
+- I9, 34 (`837:1239`): "Mudar dias ou horários" (an inert, dimmed link) is not drawn; its flow does not exist.
+- P21, 04 (`835:2245`): the wheel's "—" row (unanswered, D17) shows only while nothing is chosen; once a date is chosen the row above it is
+  blank, as drawn.
+- P21, 10 (`836:390`): the dot over the long-run day, and the empty strength slots for an athlete who also lifts, as drawn.
+- XCUITest `OnboardingUITests.testTheDateWheelAndTheLongRunDayAsDrawn`; 34 checked in `testLucasBuildsThePlanAndReachesToday`.
