@@ -52,9 +52,17 @@ extension OnboardingDraft {
         // Founder #120 item 10 B: a "Teste" whose method the contract cannot carry calibrates nothing. It is not sent (no MANUAL default,
         // SSCTR on CCP-ONB-1) and stays in the local profile; the onboarding is not held.
         guard let kind = measure.kind else { return [] }
+        // #179 (CCP-ANCHOR-1, SSCTR I179 A): a running result the athlete finished (24 asks the time) and said was tolerated is a completed
+        // run of that duration, so the engine's recent-race reading can use it. Not tolerated or unanswered: `completed` is omitted (nil, never
+        // false) and the result stays calibration evidence only.
+        let finished = tolerated && Self.completedKinds.contains(kind)
         return [PerformanceAnchor(kind: kind, distance: d.rawValue, seconds: Double(total), date: day, measurement: measure.measurement,
-                                  rpe: Double(effort), tolerated: tolerated, conditions: resultConditions == .normal ? [] : nil)]
+                                  rpe: Double(effort), tolerated: tolerated, conditions: resultConditions == .normal ? [] : nil,
+                                  sport: "RUN", completed: finished ? true : nil, durationMinutes: finished ? Double(total) / 60 : nil)]
     }
+
+    /// The result kinds that are a run completed by the athlete (a lab test is not), SSCTR I179 A.
+    static let completedKinds: Set<String> = ["RACE_RESULT", "TIME_TRIAL", "FIELD_TEST"]
 
     /// 05: the time goal in minutes (min + s/60); `nil` for "Seguir sem meta". Context only: the engine never paces from it.
     var timeGoalMinutes: Double? {
