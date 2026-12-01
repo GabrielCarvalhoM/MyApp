@@ -1,0 +1,7 @@
+# Preview gates. UNVERIFIED PREVIEW (see PREVIEW.md). Code head 0bb36bb2.
+sim.sh all --sim RepMile-C-3 on 0bb36bb2 (clean tree): 165/165 passed. This includes LiveCompositionTests against the real engine and the #158 safety journey (preview-test-tree.json).
+RepMileUI unit on 0bb36bb2: 350 tests, 16 failures. All are fixture-mode expectations (HistoryProgressDigestTests, PlanWeekSummaryTests, PhaseTrackTests). They come from the CCP-PLAN-2 captures (doses 3×8 instead of 2×8, 43 instead of 27 min, a 12-week plan without Base). They are listed, not fixed.
+CoachingCore npm test (suite-active) on the CCP-PLAN-2 tree: 1772 active, 1770 pass, 2 fail. Both failures are v1san-runtime-integrity: the bundle is not the AMENDMENT-7 one, which is expected (PREVIEW.md).
+CoachingHost swift test on c05a9b78 (CoachingHost unchanged since): 72 tests, 1 skipped, 2 failures. Both are in FacadeReplayTests.testFacadeAnswersAreTheFixtures: the 11 onb-* and P-week-plan fixtures not reproduced (PREVIEW.md).
+Merged: #169 head (9ba5f30e + evidence), front C dbfcbe67 (#165, #167), i163-histprog (#168, own gates green), CCP-PLAN-2 973c0183 (forced).
+Not merged: i163-tabperfil (no gate run of its own; reverted in 0bb36bb2), #18 live journeys (old-onboarding driver), i163-run (#170, not landed at freeze).

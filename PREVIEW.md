@@ -5,7 +5,7 @@ Branch `claude/v1-preview-2026-12-01`. This is a test build only, not the verifi
 ## What is merged
 - `claude/v1-ios-integration-i158-onboarding-contract` (#169: integration + sync C 4 with its QRE fixes + #158 + audit #163 onboarding items)
 - `claude/v1-ios-swiftui` at c98c510e (front C, with #165: #160 and #159)
-- `claude/v1-ios-swiftui-i163-histprog` (#168), `-i163-hoje`, `-i163-tabperfil`: pbxproj, Localizable and pending-translation lists resolved by union
+- `claude/v1-ios-swiftui` at dbfcbe67 (#167 included), `claude/v1-ios-swiftui-i163-histprog` (#168). `-i163-tabperfil` was merged and then reverted (no gate run of its own).
 - `claude/v1-ios-integration-i151-ccp-plan2` at 973c0183 (CCP-PLAN-2 phase A, with D24 #150 and #117), forced in for this preview
 
 ## Not merged
