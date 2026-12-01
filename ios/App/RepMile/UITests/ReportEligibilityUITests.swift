@@ -45,6 +45,8 @@ final class ReportEligibilityUITests: XCTestCase {
         let app = launch()
         app.buttons["today-start"].tap()
         XCTAssertTrue(el(app, "run-timer").waitForExistence(timeout: 10))
+        // 879:2089 / 659:401: "Encerrar" is in the paused controls (and under a safety gate); pause first when running.
+        if !app.buttons["run-finish"].exists { app.buttons["run-pause"].tap() }
         app.buttons["run-finish"].tap()
         app.buttons["run-finish-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "screen-report").waitForExistence(timeout: 5))

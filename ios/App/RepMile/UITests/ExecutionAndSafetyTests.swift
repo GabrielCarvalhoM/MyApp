@@ -27,8 +27,10 @@ final class ExecutionAndSafetyTests: XCTestCase {
         XCTAssertTrue(el(app, "run-location-NO_SIGNAL").exists, "location state visible, the run continues by time")
         attach(app, "Execução — corrida sem FC ao vivo (40)")
         app.buttons["run-pause"].tap()
-        XCTAssertTrue(app.staticTexts["Pausado"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Pausada"].waitForExistence(timeout: 3))
         app.buttons["run-pause"].tap()
+        // 879:2089 / 659:401: "Encerrar" is in the paused controls (and under a safety gate); pause first when running.
+        if !app.buttons["run-finish"].exists { app.buttons["run-pause"].tap() }
         app.buttons["run-finish"].tap()
         app.buttons["run-finish-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "screen-report").waitForExistence(timeout: 5))
@@ -48,6 +50,8 @@ final class ExecutionAndSafetyTests: XCTestCase {
         let app = launch("today")
         app.buttons["today-start"].tap()
         XCTAssertTrue(el(app, "run-timer").waitForExistence(timeout: 10))
+        // 879:2089 / 659:401: "Encerrar" is in the paused controls (and under a safety gate); pause first when running.
+        if !app.buttons["run-finish"].exists { app.buttons["run-pause"].tap() }
         app.buttons["run-finish"].tap()
         app.buttons["run-finish-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "screen-report").waitForExistence(timeout: 5))
@@ -77,6 +81,8 @@ final class ExecutionAndSafetyTests: XCTestCase {
         XCTAssertTrue(app.buttons["add-run-now"].waitForExistence(timeout: 5))
         app.buttons["add-run-now"].tap()
         XCTAssertTrue(el(app, "run-timer").waitForExistence(timeout: 10))
+        // 879:2089 / 659:401: "Encerrar" is in the paused controls (and under a safety gate); pause first when running.
+        if !app.buttons["run-finish"].exists { app.buttons["run-pause"].tap() }
         app.buttons["run-finish"].tap()
         app.buttons["run-finish-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "screen-report").waitForExistence(timeout: 5))
@@ -128,6 +134,8 @@ final class ExecutionAndSafetyTests: XCTestCase {
         let app = launch("today")
         app.buttons["today-start"].tap()
         XCTAssertTrue(el(app, "run-timer").waitForExistence(timeout: 10))
+        // 879:2089 / 659:401: "Encerrar" is in the paused controls (and under a safety gate); pause first when running.
+        if !app.buttons["run-finish"].exists { app.buttons["run-pause"].tap() }
         app.buttons["run-finish"].tap()
         app.buttons["run-finish-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "screen-report").waitForExistence(timeout: 5))
@@ -151,8 +159,10 @@ final class ExecutionAndSafetyTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(el(app, "run-timer").waitForExistence(timeout: 10), "the recording in progress is back")
-        XCTAssertTrue(app.staticTexts["Pausado"].exists)
+        XCTAssertTrue(app.staticTexts["Pausada"].exists)
         attach(app, "Execução — retomada depois de matar o processo")
+        // 879:2089 / 659:401: "Encerrar" is in the paused controls (and under a safety gate); pause first when running.
+        if !app.buttons["run-finish"].exists { app.buttons["run-pause"].tap() }
         app.buttons["run-finish"].tap()
         app.buttons["Descartar sem salvar"].firstMatch.tap()
     }
@@ -176,8 +186,10 @@ final class ExecutionAndSafetyTests: XCTestCase {
         XCTAssertTrue(el(app, "run-timer").exists, "the recording continues")
         XCTAssertTrue(el(app, "run-timer-elapsed").exists, "the main number is the elapsed time, not a countdown")
         XCTAssertFalse(app.staticTexts["restantes"].exists, "no countdown under a block")
-        XCTAssertTrue(app.staticTexts["Pausado"].exists, "the recording itself is untouched")
+        XCTAssertTrue(app.staticTexts["Pausada"].exists, "the recording itself is untouched")
         attach(app, "Execução — retomada sob bloqueio (#38)")
+        // 879:2089 / 659:401: "Encerrar" is in the paused controls (and under a safety gate); pause first when running.
+        if !app.buttons["run-finish"].exists { app.buttons["run-pause"].tap() }
         app.buttons["run-finish"].tap()
         app.buttons["run-finish-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "screen-report").waitForExistence(timeout: 5), "finishing still leads to the report")
