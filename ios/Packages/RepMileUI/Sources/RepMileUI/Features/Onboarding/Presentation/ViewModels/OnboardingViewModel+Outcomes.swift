@@ -50,9 +50,6 @@ extension OnboardingViewModel {
     /// #120 item 5: the question each hold comes from (display routing only; the hold itself is the contract's).
     static func holdStep(for hold: BuildHold, in flow: [OnboardingStep]) -> OnboardingStep {
         let target: OnboardingStep = switch hold {
-        case .singleSport: .train
-        case .noRaceWeeks: .runAim
-        case .beginnerRecent: .runRecentDays
         case .pregnancyCode: .care
         }
         return flow.contains(target) ? target : .dataUse

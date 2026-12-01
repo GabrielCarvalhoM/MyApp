@@ -58,6 +58,8 @@ enum OnboardingDebugSeed {
             d.raceDay = day(4, from: start)
         case "strength-only":   // `1491:8385`
             d.choose(train: .strengthOnly); d.strengthAim = .hypertrophy
+        case "strength-only-pain":   // #158 repro: "Só força" with "Dor hoje" marked on 27
+            d.choose(train: .strengthOnly); d.strengthAim = .hypertrophy; d.careNone = false; d.care = [.pain]
         case "rafa-hypertrophy":   // `1491:8326`
             d.name = "Rafa"; d.runAim = .noRace(.regularity); d.raceDay = nil; d.strengthAim = .hypertrophy
         case "half-result":   // `1491:8444`

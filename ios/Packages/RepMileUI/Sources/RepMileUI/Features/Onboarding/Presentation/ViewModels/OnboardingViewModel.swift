@@ -96,9 +96,10 @@ final class OnboardingViewModel {
     }
 
     /// The request is complete, no decision holds it, and its race day is still one a plan from the next Monday can hold (QRE P3-2: a draft
-    /// resumed days later can have a race that is now too close, past or beyond 16 weeks).
+    /// resumed days later can have a race that is now too close, past or beyond 16 weeks). QRE #169 P1: a clinical sign marked is never held
+    /// by the race day: the engine screens the sign first (CCP-ONB-1 §X.1; the contract lets it through without weeks).
     var buildable: Bool {
-        guard !raceDateProblem, case .ready = draft.build(athleteId: athleteId, today: today, startDate: startDay) else { return false }
+        guard draft.eligibility.statesAClinicalFlag || !raceDateProblem, case .ready = draft.build(athleteId: athleteId, today: today, startDate: startDay) else { return false }
         return true
     }
 
@@ -218,7 +219,7 @@ final class OnboardingViewModel {
     /// Sends the intake once. A second call while building or after an outcome does nothing (no double enrolment). `minimumDisplay` keeps
     /// "Montando seu plano" readable (0 in tests).
     func submit(minimumDisplay: Duration = .zero) async {
-        guard phase == .form, step == .dataUse, !isHeldForSafety, !raceDateProblem,
+        guard phase == .form, step == .dataUse, !isHeldForSafety, draft.eligibility.statesAClinicalFlag || !raceDateProblem,
               case .ready(let answers) = draft.build(athleteId: athleteId, today: today, startDate: startDay) else { return }
         persist()
         phase = .building

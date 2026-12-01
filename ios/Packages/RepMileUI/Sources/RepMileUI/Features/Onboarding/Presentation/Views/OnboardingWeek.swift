@@ -84,6 +84,8 @@ struct OBWeekGrid: View {
     let lifts: Bool
     let runDays: Set<Int>
     let strengthDays: Set<Int>
+    /// 10 `836:390`: the dot over the long-run day.
+    var longRun: Int? = nil
     let toggle: (_ day: Int, _ run: Bool) -> Void
 
     var body: some View {
@@ -119,6 +121,9 @@ struct OBWeekGrid: View {
                         .overlay(RoundedRectangle(cornerRadius: r, style: .continuous)
                             .strokeBorder(on ? .clear : RM.Palette.textoTerciario.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
                         .frame(width: 34, height: run ? 50 : 44)
+                        .overlay(alignment: .top) {
+                            if run, d == longRun { Circle().fill(RM.Palette.textoPrimario).frame(width: 6, height: 6).offset(y: -12).accessibilityHidden(true) }
+                        }
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .contentShape(Rectangle())
                 }

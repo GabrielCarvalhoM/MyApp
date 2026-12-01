@@ -67,6 +67,8 @@ final class OnboardingUITests: XCTestCase {
         attach(app, "10 · 33 Assinar · build de teste (1491:8865)")
         app.buttons["ob-test-continue"].tap()
         XCTAssertTrue(app.buttons["ob-go-today"].waitForExistence(timeout: 10), "34 Primeira semana")
+        XCTAssertFalse(app.buttons["ob-change-days"].exists, "audit #163 I9: no inert link")
+        attach(app, "163 34 837-1239 primeira semana sem link inerte")
         app.buttons["ob-go-today"].tap()
         XCTAssertTrue(app.buttons["tab-today"].waitForExistence(timeout: 15))
         attach(app, "Hoje — depois do cadastro")
@@ -151,13 +153,46 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ob-resume-continue"].waitForExistence(timeout: 10), "Retomar, no dead end")
     }
 
-    /// An open decision holds the send (Rafa: no race, so no plan length, D03): "Montar meu plano" stays disabled, nothing is sent.
+    /// Audit #163 P21: 04 (`835:2245`) shows no "—" row once a date is chosen (asserted); 10 (`836:390`) draws the dot over the long-run day
+    /// (capture only).
+    @MainActor
+    func testTheDateWheelAndTheLongRunDayAsDrawn() {
+        var app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "raceDate", "-onboardingPhase", "form"])
+        XCTAssertTrue(app.staticTexts["Quando é a prova?"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["—"].exists, "a chosen date has no unanswered row on screen")
+        attach(app, "163 04 835-2245 data da prova sem linhas vazias")
+        app.terminate()
+        app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "longRun", "-onboardingPhase", "form"])
+        XCTAssertTrue(app.staticTexts["Qual é o dia da corrida mais longa?"].waitForExistence(timeout: 10))
+        // Capture only: the dot is decoration (hidden from VoiceOver, the pill names the day), so no element asserts it; checked on the capture.
+        attach(app, "163 10 836-390 dia do longao com o ponto")
+    }
+
+    /// #158: only the contract's own hold keeps the send (the combined gestação/parto item, D02); Rafa (no race, D03 lifted by CCP-ONB-1)
+    /// builds.
     @MainActor
     func testAHeldPersonaCannotBuild() {
-        let app = launch(["-onboardingSeed", "rafa", "-onboardingStep", "dataUse", "-onboardingPhase", "form"])
+        var app = launch(["-onboardingSeed", "pregnancy", "-onboardingStep", "dataUse", "-onboardingPhase", "form"])
         XCTAssertTrue(app.buttons["ob-build"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["ob-build"].isEnabled)
-        attach(app, "10 · 29 Seus dados · envio retido (D03)")
+        attach(app, "158 29 1652-2723 Seus dados · envio retido (D02)")
+        app.terminate()
+        app = launch(["-onboardingSeed", "rafa", "-onboardingStep", "dataUse", "-onboardingPhase", "form"])
+        XCTAssertTrue(app.buttons["ob-build"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["ob-build"].isEnabled, "no race: the engine's own length")
+    }
+
+    /// #158 repro (CCP-ONB-1 §X.1): "Só força" with "Dor hoje" marked is never held before the engine: "Montar meu plano" sends it and the
+    /// engine's answer is "Retido por segurança" (`Captures/onboard-clinical`).
+    @MainActor
+    func testAClinicalSignOnASingleSportReachesTheEngine() {
+        let app = launch(["-onboardingSeed", "strength-only-pain", "-onboardingStep", "dataUse", "-onboardingPhase", "form"])
+        XCTAssertTrue(app.buttons["ob-build"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["ob-build"].isEnabled, "Montar meu plano")
+        attach(app, "158 29 Seus dados · Só força + Dor hoje")
+        app.buttons["ob-build"].tap()
+        XCTAssertTrue(app.staticTexts["Por enquanto, sem treinos prescritos"].waitForExistence(timeout: 20), "838:3689")
+        attach(app, "158 838-3689 Retido por segurança · Só força + Dor hoje")
     }
 
     /// VoiceOver labels and reading order of the safety and data screens (visual review evidence): 27, 27b, 29, Retido, 32. The tree of

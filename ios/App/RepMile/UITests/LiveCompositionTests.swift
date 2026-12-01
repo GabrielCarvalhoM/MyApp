@@ -203,4 +203,18 @@ final class LiveCompositionTests: XCTestCase {
         let last = launch()
         assertOnboarding(last, "live — terceira abertura, sem registro")
     }
+
+    /// #158 (rule 12): on a fresh install, "Só força" with "Dor hoje" reaches the REAL engine, which answers "Retido por segurança"; a
+    /// relaunch keeps that state (the held onboarding is stored), never a plan, never the form again.
+    @MainActor
+    func testAClinicalSignOnASingleSportReachesTheRealEngine() {
+        let app = launch()
+        assertOnboarding(app, "live — boas-vindas (#158)")
+        enrollStrengthOnlyWithPain(app)
+        app.terminate()
+        let again = launch()
+        XCTAssertTrue(again.staticTexts["Por enquanto, sem treinos prescritos"].waitForExistence(timeout: 60), "the hold survives a relaunch")
+        XCTAssertFalse(again.buttons["tab-today"].exists)
+        attach(again, "live · só força + dor · relançado: continua retido")
+    }
 }

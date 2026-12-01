@@ -106,7 +106,8 @@ struct OnboardingAccountSheet: View {
     }
 }
 
-/// 34 "Sua primeira semana está montada". "Três decisões do treinador" waits for D26; "Mudar dias ou horários" is held.
+/// 34 "Sua primeira semana está montada". "Três decisões do treinador" waits for D26. "Mudar dias ou horários" is not shown (audit #163
+/// I9): its flow does not exist yet, and an inert dimmed link is not drawn in its place.
 struct OnboardingFirstWeekView: View {
     let preview: OnboardingPlanPreview
     let goToday: () -> Void
@@ -121,7 +122,6 @@ struct OnboardingFirstWeekView: View {
             Spacer()
             VStack(spacing: 6) {
                 OBPrimaryButton(title: L.t("ob.firstWeek.today"), id: "ob-go-today", action: goToday)
-                OBLink(title: L.t("ob.firstWeek.change"), enabled: false, id: "ob-change-days") {}
             }
             .padding(.horizontal, RM.Space.gutter).padding(.bottom, 8)
         }
