@@ -26,7 +26,7 @@ import {createCustody} from './custody.mjs';
 import {checkReportVoice} from './report-voices.mjs';
 import {canonical} from '../value.mjs';
 import * as CORE from '../v1-safety-index.mjs';
-import {LIMITS,OBSERVATION_KEYS,observationError,requestError,safetyFieldsOf,intakeError,statesSafetySignal} from './admission.mjs';
+import {LIMITS,OBSERVATION_KEYS,observationError,requestError,safetyFieldsOf,intakeError,statesSafetySignal,retentionReturnError} from './admission.mjs';
 import {declarationErrors,appendProfile,eraseDeclarations} from '../v1-heart-rate-profile.mjs';
 
 export const INTEGRATION_SCHEMA='V1INT-CARRIED-1';
@@ -60,7 +60,10 @@ class Collision extends Error{}
  * - clock: epoch ms (native: the device clock); each operation reads it once, to the second.
  * - anchor (optional): {get(id) → {version, docMac}|null, set(id, v), clear(id)}, kept apart from the store (native: Keychain item).
  */
-export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine=CORE,newId,syntheticOnly=true}={}){
+export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine:engine0=CORE,newId,syntheticOnly=true,retentionMerges=false,planQuality=false}={}){
+ // CCP-PLAN-2 phase A (#151): `planQuality:true` makes every plan this boundary asks for (first plan, review, restart) under the plan-quality view
+ // (r6-authority.mjs PLAN_QUALITY), so a plan and its reviews never mix views. Off by default: the engine answers as R6, byte for byte.
+ const PQ={planQuality:true},engine=planQuality===true?{...engine0,generateProgram:(i,o={})=>engine0.generateProgram(i,{...o,...PQ}),evaluateProgram:(p,r,o={})=>engine0.evaluateProgram(p,r,{...o,...PQ}),restartProgram:(i,o={})=>engine0.restartProgram(i,{...o,...PQ})}:engine0;
  if(!store||!key)throw new Error('integration needs a store and a key');
  const hmac=text=>createHmac('sha256',key).update(text).digest('hex');
  // A comparison of two MACs whose time does not depend on where they differ (no Buffer: portable to a bare JavaScriptCore context).
@@ -170,7 +173,7 @@ export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,en
    return take(engine.evaluateProgram(program,full,o),full,program?.hash);},
   restartProgram(input,o){const full={...input,...(isObj(input?.intake)?{intake:Object.fromEntries(Object.entries(input.intake).filter(([k])=>!CARRIED_RECORDS.includes(k)))}:{}),...recordsIn()};return take(engine.restartProgram(full,o),full,null);},
  };
- const custody=createCustody({store:carriedStore,key,now:()=>op?op.at:Math.floor(clock()/1000)*1000,newId,syntheticOnly,engine:tapped});
+ const custody=createCustody({store:carriedStore,key,now:()=>op?op.at:Math.floor(clock()/1000)*1000,newId,syntheticOnly,engine:tapped,retentionMerges});
 
  const CODES={RECORD_LOST:['RECORD_LOST','The record this device kept is missing; nothing is planned without it'],
   RECORD_ROLLED_BACK:['RECORD_ROLLED_BACK','The stored record is older than the last one kept; nothing is planned over it'],
@@ -203,9 +206,10 @@ export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,en
  const factsDigest=o=>hmac(`${INTEGRATION_SCHEMA}|facts|`+(canonical({sessionId:o.sessionId??null,observedAt:o.observedAt??null,occurrenceDate:o.occurrenceDate??null,actual:o.actual,response:o.response??null})??'null'));
  /**
   * Admission of a request's reports against the record: authorship, correction chains, duplicates and the per-session/day bounds.
-  * Returns {observations, metas, duplicates} or a refusal. `doc` is the verified custody document, `origins` the sealed origins map.
+  * Returns {observations, metas, duplicates} or a refusal. `doc` is the verified custody document, `origins` the sealed origins map,
+  * `screen` the eligibility screen of the athlete's own request (CCP-79).
   */
- function admit(channel,list,doc,origins){
+ function admit(channel,list,doc,origins,screen=null){
   const tz=doc.program.timezoneOffsetMinutes??0,sessions=new Map(doc.program.weeks.flatMap(w=>w.sessions).map(s=>[s.id,s]));
   const all={...origins},succ=new Map(),out=[],metas=[],duplicates=[],of=[];
   for(const [id,m] of Object.entries(all))if(m.of)succ.set(m.of,id);
@@ -245,7 +249,7 @@ export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,en
     if((m.s??null)!==(o.sessionId??null))return {refusal:{code:'CORRECTION_SESSION_MISMATCH',index:i,field:'sessionId'}};
     if(channel===CHANNELS.DEVICE&&m.act!==o.activityId)return {refusal:{code:'CORRECTION_ACTIVITY_MISMATCH',index:i,field:'activityId'}};
     // SEC-INT-07: past the limit only a correction that states a safety signal is admitted, at most safetyExcess more.
-    {const depth=depthOf(correctionOf)+1;if(depth>LIMITS.correctionsPerReport&&!(statesSafetySignal(o)&&depth<=MAX_CHAIN))return {refusal:{code:'LIMIT_EXCEEDED',index:i,limit:'correctionsPerReport'}};}
+    {const depth=depthOf(correctionOf)+1;if(depth>LIMITS.correctionsPerReport&&!(statesSafetySignal(o,screen)&&depth<=MAX_CHAIN))return {refusal:{code:'LIMIT_EXCEEDED',index:i,limit:'correctionsPerReport'}};}
    }else{
     if(channel===CHANNELS.ATHLETE&&o.sessionId!==undefined){const mine=Object.entries(all).find(([,m])=>m.ch==='A'&&m.s===o.sessionId);
      if(mine){const head=headOf(mine[0]);
@@ -256,7 +260,7 @@ export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,en
     const day=dayOf(o),ch=channel===CHANNELS.ATHLETE?'A':'D';
     // SEC-INT-07: past the limit only a report that states a safety signal is admitted, at most safetyExcess more.
     {const n=day?Object.values(all).filter(m=>m.ch===ch&&!m.of&&m.day===day).length:0;
-     if(day&&n>=LIMITS.reportsPerDayPerChannel&&!(statesSafetySignal(o)&&n<LIMITS.reportsPerDayPerChannel+LIMITS.safetyExcess))return {refusal:{code:'LIMIT_EXCEEDED',index:i,limit:'reportsPerDayPerChannel'}};}
+     if(day&&n>=LIMITS.reportsPerDayPerChannel&&!(statesSafetySignal(o,screen)&&n<LIMITS.reportsPerDayPerChannel+LIMITS.safetyExcess))return {refusal:{code:'LIMIT_EXCEEDED',index:i,limit:'reportsPerDayPerChannel'}};}
    }
    const built=build(channel,o,{at:op.at,correctionOf});
    const voice=checkReportVoice(channel,built);if(!voice.ok)return {refusal:{code:voice.code,index:i,fields:voice.errors}};
@@ -287,7 +291,8 @@ export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,en
    const at=Date.parse(seen.at),kept=list.map((x,i)=>[x,i]).filter(([,i])=>!seen.dup.includes(i));
    a={observations:kept.map(([x],k)=>build(channel,x,{at,correctionOf:seen.of[k]})),metas:[],duplicates:seen.dup};
   }else{
-   a=admit(channel,list,o.doc,op.loaded?.origins??{});
+   // CCP-79 (#79 item 4): the athlete's own screen in this request is read with each report against the limits (statesSafetySignal).
+   a=admit(channel,list,o.doc,op.loaded?.origins??{},channel===CHANNELS.ATHLETE?rv.eligibility??null:null);
    if(a.refusal){const {code,...rest}=a.refusal;return {...fail(code,'A report of this request is not admitted; nothing was recorded',rest),safetyFields:safetyFieldsOf(rv)};}
    // Only duplicates and nothing else said (no screen, no report of how the athlete feels): nothing to decide, nothing written.
    // (A screen equal to the one on record says nothing new either.)
@@ -351,7 +356,8 @@ export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,en
  return {
   CHANNELS,
   /** The first plan (custody.enroll), its carried records kept with it. */
-  enroll:args=>run(args?.actor,true,()=>{const e=intakeError(args?.intake)??hrIntakeError(args?.intake);if(e)return fail(e.code,'The intake is not one the coach admits',e);
+  // CCP-D24 (#125): an enrolment may carry retentionReturn (the return from an onboarding retention), admitted by its size and structure.
+  enroll:args=>run(args?.actor,true,()=>{const e=intakeError(args?.intake)??hrIntakeError(args?.intake)??retentionReturnError(args?.retentionReturn);if(e)return fail(e.code,'The intake is not one the coach admits',e);
    if(isObj(args.intake.athlete?.eligibility))op.screen=clone(args.intake.athlete.eligibility);return withScreen(custody.enroll(args));},'enroll'),
   /** The athlete's own review (the app's forms; channel ATHLETE). Every api.mjs operation reaches this. */
   submit:args=>run(args?.actor,true,()=>review(CHANNELS.ATHLETE,args??{}),'submit'),

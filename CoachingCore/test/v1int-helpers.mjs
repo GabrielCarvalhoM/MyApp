@@ -22,9 +22,10 @@ export function memoryAnchor(){const m=new Map();return {get:id=>m.has(id)?{...m
  * One athlete through the integration boundary: `it` (the custody-compatible service), `api` (the frozen api.mjs over it), the clock, and the
  * client-side views the app would hold (the plan in force and its run sessions as presented).
  */
-export function athlete({id='v1int-a',weeks=8,store=memoryStore(),anchor=null,engine=S,key='v1int-synthetic-key',start='2026-11-14T12:00:00-03:00',newId}={}){
+export function athlete({id='v1int-a',weeks=8,store=memoryStore(),anchor=null,engine=S,key='v1int-synthetic-key',start='2026-11-14T12:00:00-03:00',newId,planQuality=false}={}){
  const t={clock:Date.parse(start),id,actor:{athleteId:id},store,anchor};
- t.it=createIntegration({store,key,clock:()=>t.clock,anchor,engine,newId});
+ // CCP-PLAN-2 phase A (#151): planQuality as the app's facade sets it (the shared fixtures); off by default, as every v1int test was written.
+ t.it=createIntegration({store,key,clock:()=>t.clock,anchor,engine,newId,...(planQuality?{planQuality:true}:{})});
  t.api=createBoundary({custody:t.it,now:()=>t.clock});
  t.enroll=(intake=athleteA({weeks,id}))=>t.it.enroll({actor:t.actor,intake,consents:CONSENTS});
  t.doc=()=>{const o=t.it.read({actor:t.actor});if(!o.ok)throw new Error(o.error.code);return o.doc;};

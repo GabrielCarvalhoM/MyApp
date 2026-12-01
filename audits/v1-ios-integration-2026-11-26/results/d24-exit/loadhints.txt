@@ -1,0 +1,14 @@
+plain first plan       PROPOSED known=goblet-squat returnFloor=false loadHints={"goblet-squat":{"value":20,"unit":"KG","convention":"TOTAL"}}
+  goblet-squat rows: w0:KNOWN=20 w1:KNOWN=20 w2:KNOWN=22.5 w3:KNOWN=22.5 w4:KNOWN=22.5 w5:KNOWN=22.5 w6:KNOWN=22.5
+return from retention  PROPOSED known=- returnFloor=true loadHints={"goblet-squat":{"value":20,"unit":"KG","convention":"TOTAL"}}
+  goblet-squat rows: w0:ESTABLISH w1:FROM_LOG w2:FROM_LOG w3:FROM_LOG w4:FROM_LOG w5:FROM_LOG w6:FROM_LOG
+
+# Reading (r6-program.mjs assessCapability, the FIRST_ESTABLISH row, loggedLoadDecision):
+# - Under the floor (returnFloor) `known` is empty, so a declared load is never a prescribed dose: the first rows are ESTABLISH (by effort), then
+#   FROM_LOG. The plain first plan prescribes KNOWN 20 kg from week 0.
+# - `loadHints` stays filled under the floor. It reaches two places only: the FIRST_ESTABLISH row's note ("an earlier X kg at another rep target is
+#   a starting hint only"), and loggedLoadDecision, where an establishment load the athlete LOGS within one increment of the hint is adopted at
+#   once (ESTABLISHMENT_LOG_MATCHES_HINT) instead of after a second matching log. It never becomes a planned dose; it can only shorten the
+#   confirmation of a load the athlete actually lifted after the return.
+# - This is the behaviour of every restart from the record today (fromRecord); CCP-D24 does not change it. Whether a pre-retention hint should
+#   be dropped under the floor is a sporting question for SSCTR (not decided here, no change made).

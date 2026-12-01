@@ -1,0 +1,13 @@
+CCP-D24 (#125) gates on 182f05c8 (engine 4151a6f5, AMENDMENT-5 36ee961f, integrity pointer d31f7fe9, SANITIZATION-5 f0081608), rerun 01/12 after the pause
+(every run of 30/11 that the pause interrupted is discarded; nothing below is from before the pause)
+
+gate                                   command                                                   result
+CoachingCore active suite              (cd CoachingCore && npm test)                             1975/1975 pass, 0 fail            suite-final.txt
+CoachingCore historical                (cd CoachingCore && npm run test:historical)              53/53 at their own commits         historical-run.txt
+amendment verifier                     node CoachingCore/scripts/v1-ccpd24-amendment.mjs --check 91/91 consumed files identical; bundle d67b4606 as recorded; 8 amended files, diffs as recorded   amendment-5-check.txt
+CoachingHost bundle                    sh ios/Packages/CoachingHost/build/build.sh --twice       deterministic; manifest checked; 98/98 fixtures equal (hr5r-carried not reproduced, as before)   coachinghost-build.txt
+Swift packages                         tools/orchestration/swift-packages.sh --fronts=test       CoachingPresentation 29, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14: PASS
+                                                                                                 CoachingHost 69 tests, 0 failures, 1 skipped = the documented opt-in real-Keychain test
+                                                                                                 (KEYCHAIN_TESTING.md; identical on integration and the #117 base; the wrapper reports any skip as FAIL)   coachinghost-swift-test.txt
+simulator                              tools/orchestration/sim.sh all --sim RepMile-C-SwiftUI    88/88 passed, 0 skipped, tree clean   sim-all.txt, sim-manifest.json
+guard / Swift size                     node tools/orchestration/guard.mjs; swift-size.mjs        guard: APPROVAL only (CoachingCore amendment files: needs governance:approved), 0 forbidden; size clean   guard-swift-size.txt
