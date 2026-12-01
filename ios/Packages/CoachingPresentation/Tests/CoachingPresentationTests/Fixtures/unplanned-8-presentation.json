@@ -4,7 +4,7 @@
  "inForce": {
   "w0-run-d1": {
    "sessionId": "w0-run-d1",
-   "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+   "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
    "expression": "TIME",
    "pattern": "TIME",
    "blocks": [
@@ -36,7 +36,7 @@
        "kind": "STEADY",
        "target": {
         "type": "TIME",
-        "seconds": 1800
+        "seconds": 1470
        },
        "intensity": {
         "effortDomain": "EASY_CONVERSATIONAL",
@@ -54,10 +54,44 @@
        },
        "estimate": {
         "metres": {
-         "low": 4000,
-         "high": 4800
+         "low": 3267,
+         "high": 3920
         }
        },
+       "effortGoverns": true
+      }
+     ]
+    },
+    {
+     "repeat": 3,
+     "steps": [
+      {
+       "kind": "STRIDES",
+       "target": {
+        "type": "TIME",
+        "seconds": 20
+       },
+       "intensity": {
+        "effortDomain": "STRIDES_RELAXED_FAST",
+        "effort": "Relaxed and fast, smooth, never a sprint"
+       },
+       "effortGoverns": true
+      },
+      {
+       "kind": "RECOVERY",
+       "target": {
+        "type": "TIME",
+        "seconds": 90
+       },
+       "intensity": {
+        "effortDomain": "EASY_CONVERSATIONAL",
+        "rpe": [
+         2,
+         4
+        ],
+        "talk": "Full sentences"
+       },
+       "recoveryMode": "WALK_OR_JOG",
        "effortGoverns": true
       }
      ]
@@ -85,14 +119,14 @@
     }
    ],
    "formatId": "TIME:EASY",
-   "formatHash": "6546f07476e03074eac9eed7afb7d4476f8133420b60972da0e8c97ae3e70ade",
-   "timeFormatHash": "6546f07476e03074eac9eed7afb7d4476f8133420b60972da0e8c97ae3e70ade",
+   "formatHash": "f368e3595acf7912b55726af9dc9eb0d1e5fee1431b0172f3e09682328e6189a",
+   "timeFormatHash": "f368e3595acf7912b55726af9dc9eb0d1e5fee1431b0172f3e09682328e6189a",
    "week": 0,
    "date": "2026-11-17",
    "role": "EASY",
    "family": "EASY",
    "planning": {
-    "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+    "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
     "family": "EASY",
     "ladder": null,
     "step": 40,
@@ -112,12 +146,13 @@
     "canonical": true
    },
    "unavailable": {
-    "native": "PHASE_NOT_ELIGIBLE"
+    "native": "CONTINUOUS_PACE_UNOBSERVED"
    },
    "instructions": [
     "Keep a conversational effort; slow down or walk briefly when needed",
     "Shorten the run if easy effort cannot be maintained",
-    "Record actual minutes and effort"
+    "Record actual minutes and effort",
+    "In the last part, 3 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
    ],
    "provisional": false,
    "prescribed": true,
@@ -248,7 +283,7 @@
     "canonical": true
    },
    "unavailable": {
-    "native": "PHASE_NOT_ELIGIBLE"
+    "native": "CONTINUOUS_PACE_UNOBSERVED"
    },
    "instructions": [
     "Keep a conversational effort; slow down or walk briefly when needed",
@@ -368,7 +403,7 @@
     "canonical": true
    },
    "unavailable": {
-    "native": "PHASE_NOT_ELIGIBLE"
+    "native": "CONTINUOUS_PACE_UNOBSERVED"
    },
    "instructions": [
     "Keep a conversational effort; slow down or walk briefly when needed",
@@ -488,7 +523,7 @@
     "canonical": true
    },
    "unavailable": {
-    "native": "PHASE_NOT_ELIGIBLE"
+    "native": "CONTINUOUS_PACE_UNOBSERVED"
    },
    "instructions": [
     "Longer easy run: time on feet, not speed",
@@ -501,7 +536,7 @@
   },
   "w1-run-d1": {
    "sessionId": "w1-run-d1",
-   "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+   "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
    "expression": "TIME",
    "pattern": "TIME",
    "blocks": [
@@ -533,7 +568,7 @@
        "kind": "STEADY",
        "target": {
         "type": "TIME",
-        "seconds": 1800
+        "seconds": 1470
        },
        "intensity": {
         "effortDomain": "EASY_CONVERSATIONAL",
@@ -551,10 +586,44 @@
        },
        "estimate": {
         "metres": {
-         "low": 4000,
-         "high": 4800
+         "low": 3267,
+         "high": 3920
         }
        },
+       "effortGoverns": true
+      }
+     ]
+    },
+    {
+     "repeat": 3,
+     "steps": [
+      {
+       "kind": "STRIDES",
+       "target": {
+        "type": "TIME",
+        "seconds": 20
+       },
+       "intensity": {
+        "effortDomain": "STRIDES_RELAXED_FAST",
+        "effort": "Relaxed and fast, smooth, never a sprint"
+       },
+       "effortGoverns": true
+      },
+      {
+       "kind": "RECOVERY",
+       "target": {
+        "type": "TIME",
+        "seconds": 90
+       },
+       "intensity": {
+        "effortDomain": "EASY_CONVERSATIONAL",
+        "rpe": [
+         2,
+         4
+        ],
+        "talk": "Full sentences"
+       },
+       "recoveryMode": "WALK_OR_JOG",
        "effortGoverns": true
       }
      ]
@@ -582,14 +651,14 @@
     }
    ],
    "formatId": "TIME:EASY",
-   "formatHash": "fe22c769a9ab3c2bca7e4cc7fd9419c350de7a9a31d08a4e490e2ff44476be33",
-   "timeFormatHash": "fe22c769a9ab3c2bca7e4cc7fd9419c350de7a9a31d08a4e490e2ff44476be33",
+   "formatHash": "eef692e651070846d5dbb3f979885a2037d34b600fda04f2c214b784235eab47",
+   "timeFormatHash": "eef692e651070846d5dbb3f979885a2037d34b600fda04f2c214b784235eab47",
    "week": 1,
    "date": "2026-11-24",
    "role": "EASY",
    "family": "EASY",
    "planning": {
-    "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+    "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
     "family": "EASY",
     "ladder": null,
     "step": 40,
@@ -614,7 +683,8 @@
    "instructions": [
     "Keep a conversational effort; slow down or walk briefly when needed",
     "Shorten the run if easy effort cannot be maintained",
-    "Record actual minutes and effort"
+    "Record actual minutes and effort",
+    "In the last part, 3 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
    ],
    "provisional": true,
    "prescribed": true
@@ -982,7 +1052,7 @@
   },
   "w2-run-d1": {
    "sessionId": "w2-run-d1",
-   "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+   "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
    "expression": "TIME",
    "pattern": "TIME",
    "blocks": [
@@ -1014,7 +1084,7 @@
        "kind": "STEADY",
        "target": {
         "type": "TIME",
-        "seconds": 1800
+        "seconds": 1470
        },
        "intensity": {
         "effortDomain": "EASY_CONVERSATIONAL",
@@ -1032,10 +1102,44 @@
        },
        "estimate": {
         "metres": {
-         "low": 4000,
-         "high": 4800
+         "low": 3267,
+         "high": 3920
         }
        },
+       "effortGoverns": true
+      }
+     ]
+    },
+    {
+     "repeat": 3,
+     "steps": [
+      {
+       "kind": "STRIDES",
+       "target": {
+        "type": "TIME",
+        "seconds": 20
+       },
+       "intensity": {
+        "effortDomain": "STRIDES_RELAXED_FAST",
+        "effort": "Relaxed and fast, smooth, never a sprint"
+       },
+       "effortGoverns": true
+      },
+      {
+       "kind": "RECOVERY",
+       "target": {
+        "type": "TIME",
+        "seconds": 90
+       },
+       "intensity": {
+        "effortDomain": "EASY_CONVERSATIONAL",
+        "rpe": [
+         2,
+         4
+        ],
+        "talk": "Full sentences"
+       },
+       "recoveryMode": "WALK_OR_JOG",
        "effortGoverns": true
       }
      ]
@@ -1063,14 +1167,14 @@
     }
    ],
    "formatId": "TIME:EASY",
-   "formatHash": "bc4159dad82fa2aa1de8d00ffab59283599124e1a6736fa72f9477dda1f8616f",
-   "timeFormatHash": "bc4159dad82fa2aa1de8d00ffab59283599124e1a6736fa72f9477dda1f8616f",
+   "formatHash": "e42ef05da094edd147e351eb44e9ab86b1fa997623b9fb6d8943eb72534417cd",
+   "timeFormatHash": "e42ef05da094edd147e351eb44e9ab86b1fa997623b9fb6d8943eb72534417cd",
    "week": 2,
    "date": "2026-12-01",
    "role": "EASY",
    "family": "EASY",
    "planning": {
-    "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+    "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
     "family": "EASY",
     "ladder": null,
     "step": 40,
@@ -1095,7 +1199,8 @@
    "instructions": [
     "Keep a conversational effort; slow down or walk briefly when needed",
     "Shorten the run if easy effort cannot be maintained",
-    "Record actual minutes and effort"
+    "Record actual minutes and effort",
+    "In the last part, 3 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
    ],
    "provisional": true,
    "prescribed": true
@@ -3394,6 +3499,13 @@
       "notes": [],
       "domain": "EASY"
      },
+     "strides": {
+      "pace": {
+       "status": "UNAVAILABLE",
+       "reason": "NO_BAND_FOR_SESSION_TYPE",
+       "note": "BY_FEEL"
+      }
+     },
      "week": 0,
      "provisional": false
     },
@@ -3582,6 +3694,13 @@
       "notes": [],
       "domain": "EASY"
      },
+     "strides": {
+      "pace": {
+       "status": "UNAVAILABLE",
+       "reason": "NO_BAND_FOR_SESSION_TYPE",
+       "note": "BY_FEEL"
+      }
+     },
      "week": 1,
      "provisional": true
     },
@@ -3769,6 +3888,13 @@
       "trainingFactor": 0,
       "notes": [],
       "domain": "EASY"
+     },
+     "strides": {
+      "pace": {
+       "status": "UNAVAILABLE",
+       "reason": "NO_BAND_FOR_SESSION_TYPE",
+       "note": "BY_FEEL"
+      }
      },
      "week": 2,
      "provisional": true
@@ -5665,7 +5791,7 @@
     "heartRateZones": "FROM_MEASURED_HEART_RATE_ONLY",
     "interchangeable": false
    },
-   "hash": "464acce3825cc4d22071aa4e959f1a435a5c282aff31c08a00cd69a714440a24"
+   "hash": "5164a608616f686352baceba4ee84395058d1b997671c40618d530a5011606af"
   },
   "runForecast": {
    "version": "V1X-RUN-FORECAST-STATE-1",
@@ -5738,7 +5864,7 @@
     "q8Down": false,
     "statement": "Based on your race result of 2026-11-01; individual results vary. A plausible span, not a probability."
    },
-   "inputDigest": "a8649c9d0d46c677e673ae3570d7062db1715c01e54ca5f6523926516a906994",
+   "inputDigest": "55801f501aaeb42e39362c3227e849ac434e6241b6a2d8d9430de49a35191170",
    "shown": [
     "PLAN_SCENARIO"
    ],
@@ -5798,7 +5924,7 @@
     "eligibility",
     "race-day mode"
    ],
-   "hash": "cbb9c8e2da57ef3930013e2f5201dcacb5b44ab6a0ce1c0b984f11d693766ff7"
+   "hash": "36122a5c7f413d922652433277d893d36c2abe960d45f96bdbe1d18e7f836f61"
   },
   "paceInsights": {
    "version": "V1X-PACE-INSIGHTS-STATE-1",
@@ -5970,23 +6096,23 @@
    "planned": {
     "basis": "PRESCRIBED_ROWS",
     "byPrimaryMuscle": {
-     "QUADRICEPS": 3,
-     "GLUTEUS_MAXIMUS": 5,
+     "QUADRICEPS": 5,
+     "GLUTEUS_MAXIMUS": 7,
      "HAMSTRINGS": 2,
-     "GASTROCNEMIUS": 1,
-     "PECTORALS": 2,
-     "ANTERIOR_DELTOID": 4,
-     "LATERAL_DELTOID": 2,
-     "TRICEPS": 4,
-     "LATISSIMUS": 4,
-     "UPPER_BACK": 2,
-     "ABDOMINALS": 2
+     "GASTROCNEMIUS": 3,
+     "PECTORALS": 3,
+     "ANTERIOR_DELTOID": 6,
+     "LATERAL_DELTOID": 3,
+     "TRICEPS": 6,
+     "LATISSIMUS": 6,
+     "UPPER_BACK": 3,
+     "ABDOMINALS": 6
     },
     "rows": [
      {
       "sessionId": "w0-str-d2",
       "exerciseId": "goblet-squat",
-      "sets": 2,
+      "sets": 3,
       "primary": [
        "QUADRICEPS",
        "GLUTEUS_MAXIMUS"
@@ -5995,7 +6121,7 @@
      {
       "sessionId": "w0-str-d2",
       "exerciseId": "db-bench-press",
-      "sets": 2,
+      "sets": 3,
       "primary": [
        "PECTORALS",
        "TRICEPS",
@@ -6005,7 +6131,7 @@
      {
       "sessionId": "w0-str-d2",
       "exerciseId": "db-row",
-      "sets": 2,
+      "sets": 3,
       "primary": [
        "LATISSIMUS",
        "UPPER_BACK"
@@ -6014,7 +6140,7 @@
      {
       "sessionId": "w0-str-d2",
       "exerciseId": "db-calf-raise",
-      "sets": 1,
+      "sets": 3,
       "primary": [
        "GASTROCNEMIUS"
       ]
@@ -6022,7 +6148,7 @@
      {
       "sessionId": "w0-str-d2",
       "exerciseId": "dead-bug",
-      "sets": 1,
+      "sets": 3,
       "primary": [
        "ABDOMINALS"
       ]
@@ -6039,7 +6165,7 @@
      {
       "sessionId": "w0-str-d5",
       "exerciseId": "lat-pulldown",
-      "sets": 2,
+      "sets": 3,
       "primary": [
        "LATISSIMUS"
       ]
@@ -6047,7 +6173,7 @@
      {
       "sessionId": "w0-str-d5",
       "exerciseId": "db-overhead-press",
-      "sets": 2,
+      "sets": 3,
       "primary": [
        "ANTERIOR_DELTOID",
        "LATERAL_DELTOID",
@@ -6057,7 +6183,7 @@
      {
       "sessionId": "w0-str-d5",
       "exerciseId": "db-split-squat",
-      "sets": 1,
+      "sets": 2,
       "primary": [
        "QUADRICEPS",
        "GLUTEUS_MAXIMUS"
@@ -6066,7 +6192,7 @@
      {
       "sessionId": "w0-str-d5",
       "exerciseId": "dead-bug",
-      "sets": 1,
+      "sets": 3,
       "primary": [
        "ABDOMINALS"
       ]

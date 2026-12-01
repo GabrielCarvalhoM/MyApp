@@ -4,7 +4,7 @@
  "inForce": {
   "w0-run-d1": {
    "sessionId": "w0-run-d1",
-   "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+   "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
    "expression": "TIME",
    "pattern": "TIME",
    "blocks": [
@@ -36,7 +36,7 @@
        "kind": "STEADY",
        "target": {
         "type": "TIME",
-        "seconds": 1800
+        "seconds": 1470
        },
        "intensity": {
         "effortDomain": "EASY_CONVERSATIONAL",
@@ -47,6 +47,40 @@
         "talk": "Full sentences",
         "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed"
        },
+       "effortGoverns": true
+      }
+     ]
+    },
+    {
+     "repeat": 3,
+     "steps": [
+      {
+       "kind": "STRIDES",
+       "target": {
+        "type": "TIME",
+        "seconds": 20
+       },
+       "intensity": {
+        "effortDomain": "STRIDES_RELAXED_FAST",
+        "effort": "Relaxed and fast, smooth, never a sprint"
+       },
+       "effortGoverns": true
+      },
+      {
+       "kind": "RECOVERY",
+       "target": {
+        "type": "TIME",
+        "seconds": 90
+       },
+       "intensity": {
+        "effortDomain": "EASY_CONVERSATIONAL",
+        "rpe": [
+         2,
+         4
+        ],
+        "talk": "Full sentences"
+       },
+       "recoveryMode": "WALK_OR_JOG",
        "effortGoverns": true
       }
      ]
@@ -74,14 +108,14 @@
     }
    ],
    "formatId": "TIME:EASY",
-   "formatHash": "9296cedb92f843a1389bae34b5ae2fea9582fbfd14c1e16c1bb0ad1ba88f6dd2",
-   "timeFormatHash": "9296cedb92f843a1389bae34b5ae2fea9582fbfd14c1e16c1bb0ad1ba88f6dd2",
+   "formatHash": "c17ce642253c7f074aa7507eb0b0a13b4002e2e523e5ea0955e72a505145d59a",
+   "timeFormatHash": "c17ce642253c7f074aa7507eb0b0a13b4002e2e523e5ea0955e72a505145d59a",
    "week": 0,
    "date": "2026-11-17",
    "role": "EASY",
    "family": "EASY",
    "planning": {
-    "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+    "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
     "family": "EASY",
     "ladder": null,
     "step": 40,
@@ -106,7 +140,8 @@
    "instructions": [
     "Keep a conversational effort; slow down or walk briefly when needed",
     "Shorten the run if easy effort cannot be maintained",
-    "Record actual minutes and effort"
+    "Record actual minutes and effort",
+    "In the last part, 3 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
    ],
    "provisional": false,
    "prescribed": false
@@ -441,7 +476,7 @@
   },
   "w1-run-d1": {
    "sessionId": "w1-run-d1",
-   "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+   "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
    "expression": "TIME",
    "pattern": "TIME",
    "blocks": [
@@ -473,7 +508,7 @@
        "kind": "STEADY",
        "target": {
         "type": "TIME",
-        "seconds": 1800
+        "seconds": 1470
        },
        "intensity": {
         "effortDomain": "EASY_CONVERSATIONAL",
@@ -484,6 +519,40 @@
         "talk": "Full sentences",
         "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed"
        },
+       "effortGoverns": true
+      }
+     ]
+    },
+    {
+     "repeat": 3,
+     "steps": [
+      {
+       "kind": "STRIDES",
+       "target": {
+        "type": "TIME",
+        "seconds": 20
+       },
+       "intensity": {
+        "effortDomain": "STRIDES_RELAXED_FAST",
+        "effort": "Relaxed and fast, smooth, never a sprint"
+       },
+       "effortGoverns": true
+      },
+      {
+       "kind": "RECOVERY",
+       "target": {
+        "type": "TIME",
+        "seconds": 90
+       },
+       "intensity": {
+        "effortDomain": "EASY_CONVERSATIONAL",
+        "rpe": [
+         2,
+         4
+        ],
+        "talk": "Full sentences"
+       },
+       "recoveryMode": "WALK_OR_JOG",
        "effortGoverns": true
       }
      ]
@@ -511,14 +580,14 @@
     }
    ],
    "formatId": "TIME:EASY",
-   "formatHash": "a918fa47ee584ee1c62638501acaac02300065c06d00381e565388e96c323cef",
-   "timeFormatHash": "a918fa47ee584ee1c62638501acaac02300065c06d00381e565388e96c323cef",
+   "formatHash": "40b803a05a35a0259f1bc677fc462f4a83665210976a3f1419a356d2652a6ccc",
+   "timeFormatHash": "40b803a05a35a0259f1bc677fc462f4a83665210976a3f1419a356d2652a6ccc",
    "week": 1,
    "date": "2026-11-24",
    "role": "EASY",
    "family": "EASY",
    "planning": {
-    "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+    "plannedPrescriptionHash": "1c629684cc2bb0d673384f004ea29b52a1e3b90b27e1c23e151f07eba9ab8895",
     "family": "EASY",
     "ladder": null,
     "step": 40,
@@ -543,7 +612,8 @@
    "instructions": [
     "Keep a conversational effort; slow down or walk briefly when needed",
     "Shorten the run if easy effort cannot be maintained",
-    "Record actual minutes and effort"
+    "Record actual minutes and effort",
+    "In the last part, 3 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
    ],
    "provisional": true,
    "prescribed": false
@@ -878,7 +948,7 @@
   },
   "w2-run-d1": {
    "sessionId": "w2-run-d1",
-   "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+   "plannedPrescriptionHash": "2d91bec5096081596cd2c0ca753fcdde91ee1cc0b966789acc2416bf8e0c1000",
    "expression": "TIME",
    "pattern": "TIME",
    "blocks": [
@@ -889,7 +959,7 @@
        "kind": "WARMUP",
        "target": {
         "type": "TIME",
-        "seconds": 300
+        "seconds": 600
        },
        "intensity": {
         "effortDomain": "EASY_CONVERSATIONAL",
@@ -904,13 +974,30 @@
      ]
     },
     {
-     "repeat": 1,
+     "repeat": 3,
      "steps": [
       {
-       "kind": "STEADY",
+       "kind": "WORK",
        "target": {
         "type": "TIME",
-        "seconds": 1800
+        "seconds": 300
+       },
+       "intensity": {
+        "effortDomain": "THRESHOLD_CONTROLLED",
+        "rpe": [
+         6,
+         7
+        ],
+        "talk": "Short phrases",
+        "effort": "Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition"
+       },
+       "effortGoverns": true
+      },
+      {
+       "kind": "RECOVERY",
+       "target": {
+        "type": "TIME",
+        "seconds": 120
        },
        "intensity": {
         "effortDomain": "EASY_CONVERSATIONAL",
@@ -918,12 +1005,13 @@
          2,
          4
         ],
-        "talk": "Full sentences",
-        "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed"
+        "talk": "Full sentences"
        },
+       "recoveryMode": "WALK_OR_JOG",
        "effortGoverns": true
       }
-     ]
+     ],
+     "omitLastRecovery": true
     },
     {
      "repeat": 1,
@@ -947,26 +1035,26 @@
      ]
     }
    ],
-   "formatId": "TIME:EASY",
-   "formatHash": "641cce260562c202c88038865152648c50b19771964f917550fb756aaef2b05c",
-   "timeFormatHash": "641cce260562c202c88038865152648c50b19771964f917550fb756aaef2b05c",
+   "formatId": "TIME:THRESHOLD",
+   "formatHash": "9c2a18cea9cf0e6de00560b8738eefabd66c078a1ad9a1c722709b814f359fc5",
+   "timeFormatHash": "9c2a18cea9cf0e6de00560b8738eefabd66c078a1ad9a1c722709b814f359fc5",
    "week": 2,
    "date": "2026-12-01",
-   "role": "EASY",
-   "family": "EASY",
+   "role": "QUALITY",
+   "family": "THRESHOLD",
    "planning": {
-    "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
-    "family": "EASY",
-    "ladder": null,
-    "step": 40,
-    "workMinutes": null,
-    "durationMinutes": 40,
+    "plannedPrescriptionHash": "2d91bec5096081596cd2c0ca753fcdde91ee1cc0b966789acc2416bf8e0c1000",
+    "family": "THRESHOLD",
+    "ladder": "THRESHOLD",
+    "step": 0,
+    "workMinutes": 15,
+    "durationMinutes": 34,
     "budgetMinutes": 50
    },
    "estimate": {
     "durationMinutes": {
-     "low": 40,
-     "high": 40
+     "low": 34,
+     "high": 34
     },
     "basis": "CANONICAL_PRESCRIPTION"
    },
@@ -978,16 +1066,19 @@
     "native": "CLINICAL_ROUTE"
    },
    "instructions": [
-    "Keep a conversational effort; slow down or walk briefly when needed",
-    "Shorten the run if easy effort cannot be maintained",
-    "Record actual minutes and effort"
+    "Warm up 10 minutes easy",
+    "3 × 5 min — Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition; 2 min easy jog or walk between",
+    "Cool down 5 minutes easy",
+    "First exposure: let effort set the pace and note the pace you observe; there is no pace target",
+    "Hold form and effort; if effort climbs above the cue, end the hard part early — an easy finish is fine",
+    "Record repetitions completed, effort and next-day function"
    ],
    "provisional": true,
    "prescribed": false
   },
   "w2-run-d3": {
    "sessionId": "w2-run-d3",
-   "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+   "plannedPrescriptionHash": "437d4efa13e9247bce92ff6e3f48f64366351f81890e958f45a2596b70a6f08b",
    "expression": "TIME",
    "pattern": "TIME",
    "blocks": [
@@ -1019,7 +1110,7 @@
        "kind": "STEADY",
        "target": {
         "type": "TIME",
-        "seconds": 1800
+        "seconds": 1660
        },
        "intensity": {
         "effortDomain": "EASY_CONVERSATIONAL",
@@ -1030,6 +1121,40 @@
         "talk": "Full sentences",
         "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed"
        },
+       "effortGoverns": true
+      }
+     ]
+    },
+    {
+     "repeat": 4,
+     "steps": [
+      {
+       "kind": "STRIDES",
+       "target": {
+        "type": "TIME",
+        "seconds": 20
+       },
+       "intensity": {
+        "effortDomain": "STRIDES_RELAXED_FAST",
+        "effort": "Relaxed and fast, smooth, never a sprint"
+       },
+       "effortGoverns": true
+      },
+      {
+       "kind": "RECOVERY",
+       "target": {
+        "type": "TIME",
+        "seconds": 90
+       },
+       "intensity": {
+        "effortDomain": "EASY_CONVERSATIONAL",
+        "rpe": [
+         2,
+         4
+        ],
+        "talk": "Full sentences"
+       },
+       "recoveryMode": "WALK_OR_JOG",
        "effortGoverns": true
       }
      ]
@@ -1057,25 +1182,25 @@
     }
    ],
    "formatId": "TIME:EASY",
-   "formatHash": "8377524d78785158e5835dae479e3b79b6eede5d875169bb17651bc0bff35c62",
-   "timeFormatHash": "8377524d78785158e5835dae479e3b79b6eede5d875169bb17651bc0bff35c62",
+   "formatHash": "6f413345729fb53cb9ef7c1252f2e14de0300a6fb5ea4e2e8d8f948c98cec032",
+   "timeFormatHash": "6f413345729fb53cb9ef7c1252f2e14de0300a6fb5ea4e2e8d8f948c98cec032",
    "week": 2,
    "date": "2026-12-03",
    "role": "EASY",
    "family": "EASY",
    "planning": {
-    "plannedPrescriptionHash": "b47fdc2045bc99f44657a124b99d85ac67dca09a159c0b6186ac68c76df75755",
+    "plannedPrescriptionHash": "437d4efa13e9247bce92ff6e3f48f64366351f81890e958f45a2596b70a6f08b",
     "family": "EASY",
     "ladder": null,
-    "step": 40,
+    "step": 45,
     "workMinutes": null,
-    "durationMinutes": 40,
+    "durationMinutes": 45,
     "budgetMinutes": 50
    },
    "estimate": {
     "durationMinutes": {
-     "low": 40,
-     "high": 40
+     "low": 45,
+     "high": 45
     },
     "basis": "CANONICAL_PRESCRIPTION"
    },
@@ -1089,7 +1214,8 @@
    "instructions": [
     "Keep a conversational effort; slow down or walk briefly when needed",
     "Shorten the run if easy effort cannot be maintained",
-    "Record actual minutes and effort"
+    "Record actual minutes and effort",
+    "In the last part, 4 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
    ],
    "provisional": true,
    "prescribed": false
@@ -1551,7 +1677,7 @@
       "effortGoverns": true,
       "role": "NONE",
       "reason": "HOLD_NO_PRESCRIPTION",
-      "family": "EASY",
+      "family": "THRESHOLD",
       "week": 2,
       "provisional": true
      },
@@ -1623,7 +1749,7 @@
       "effortGoverns": true,
       "role": "NONE",
       "reason": "HOLD_NO_PRESCRIPTION",
-      "family": "THRESHOLD",
+      "family": "TEN_K_SPECIFIC",
       "week": 4,
       "provisional": true
      },
@@ -1950,11 +2076,11 @@
     "w2-run-d1": {
      "sessionId": "w2-run-d1",
      "date": "2026-12-01",
-     "family": "EASY",
-     "effortCue": "EASY_CONVERSATIONAL",
+     "family": "THRESHOLD",
+     "effortCue": "THRESHOLD_CONTROLLED",
      "rpe": [
-      2,
-      4
+      6,
+      7
      ],
      "effortGoverns": true,
      "pace": {
@@ -2086,11 +2212,11 @@
     "w4-run-d1": {
      "sessionId": "w4-run-d1",
      "date": "2026-12-15",
-     "family": "THRESHOLD",
-     "effortCue": "THRESHOLD_CONTROLLED",
+     "family": "TEN_K_SPECIFIC",
+     "effortCue": "TEN_K_EFFORT",
      "rpe": [
-      6,
-      7
+      7,
+      8
      ],
      "effortGoverns": true,
      "pace": {
@@ -2362,7 +2488,7 @@
     "heartRateZones": "FROM_MEASURED_HEART_RATE_ONLY",
     "interchangeable": false
    },
-   "hash": "8fd5a4a1062a1c56676bac94a3d5b2252efcff6b12e58d964ef8ac880f9f594a"
+   "hash": "cd8cc28fe90c2d56c04b889cbc15e4a3944b3d77f89a83ab6e5cd469f7bddfcd"
   },
   "runForecast": {
    "version": "V1X-RUN-FORECAST-STATE-1",

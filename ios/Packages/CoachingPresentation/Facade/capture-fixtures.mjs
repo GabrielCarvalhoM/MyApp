@@ -13,7 +13,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {athlete,athleteA,ELIG,addDays,U,notFeeling100WithSign,readiness} from '../../../../CoachingCore/test/v1int-helpers.mjs';
+import {athlete as athleteR6,athleteA,ELIG,addDays,U,notFeeling100WithSign,readiness} from '../../../../CoachingCore/test/v1int-helpers.mjs';
+// CCP-PLAN-2 phase A (#151): the app's facade makes every plan under the plan-quality view, so the shared fixtures are captured under it too.
+const athlete=o=>athleteR6({...o,planQuality:true});
 import {result} from '../../../../CoachingCore/test/v1rc-helpers.mjs';
 import {fiveZoneAuthority} from '../../../../CoachingCore/src/v1-heart-rate-zones.mjs';
 import {loggedEntries,weekPlan,warningSignSets,timeInZones,keepsReport,PROJECTIONS_VERSION} from './app-projections.mjs';
