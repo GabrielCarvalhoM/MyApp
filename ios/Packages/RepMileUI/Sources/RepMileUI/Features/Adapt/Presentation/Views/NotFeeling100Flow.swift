@@ -114,6 +114,9 @@ struct NotFeeling100Flow: View {
         // The engine records nothing with this route (#72 replay: recorded=0): never "o seu registro continua guardado" (#68's banner).
         case .blocked(let guidance): ClinicalRouteBanner(reportKept: false, guidance: guidance).accessibilityIdentifier("nf-blocked")
         case .needsAnswers: needsAnswersBanner
+        // #160: the engine held the declaration (HOLD, nothing recorded) and the record now asks (view NEEDS_INPUT): the plan state the
+        // engine returned, in the copy the app already uses for it (Hoje, "Não posso neste dia"), never the operational error.
+        case .held: StateBanner(tone: .neutral, icon: .lista, title: L.t("state.needsInput.title"), message: L.t("state.needsInput.body")).accessibilityIdentifier("nf-held")
         case .failed(let c): StateBanner(tone: .neutral, icon: .repetir, title: L.t("state.opError.title"), message: c == "CONFLICT_STALE_VERSION" ? L.t("state.stale.body") : L.t("state.opError.body"))
         }
         if o != .kept { SecondaryPillButton(L.t("common.close")) { dismiss() } }

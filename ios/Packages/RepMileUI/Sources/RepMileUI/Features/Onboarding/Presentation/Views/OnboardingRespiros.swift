@@ -29,11 +29,11 @@ extension OnboardingFormView {
     // MARK: 08
 
     @ViewBuilder private var goalDone: some View {
-        if vm.draft.runs, vm.draft.runAim?.race == nil || vm.planWeeks == nil {
+        if vm.draft.runs, vm.draft.runAim?.race == nil || vm.weeksToRace == nil {
             goalDoneWithoutRace
         } else if !vm.draft.runs {
             goalDoneWithoutRace
-        } else if let race = vm.draft.runAim?.race, let day = vm.draft.raceDay, let weeks = vm.planWeeks {
+        } else if let race = vm.draft.runAim?.race, let day = vm.draft.raceDay, let weeks = vm.weeksToRace {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 2) {
                     Text("\(weeks)").rmText(.numeroXL)

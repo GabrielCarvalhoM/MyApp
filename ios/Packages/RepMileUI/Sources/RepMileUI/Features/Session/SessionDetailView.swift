@@ -100,7 +100,6 @@ struct SessionDetailView: View {
 
     private var subtitle: String {
         var parts = [Fmt.longDay(session.date).replacingOccurrences(of: " · ", with: ", ")]
-        if let t = L.code("turn", session.turn) { parts.append(t) }
         if let plan = model.plan {
             let week = (model.weeks.first { w in w.sessions.contains { $0.id == session.id && $0.date == session.date } }?.index ?? plan.weekIndex)
             parts.append(L.f("session.week", "\(week + 1)", "\(plan.weeks)"))
