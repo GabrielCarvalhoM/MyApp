@@ -64,7 +64,7 @@ struct OnboardingTestSubscriptionView: View {
                     Text(L.t("ob.test.badge")).rmText(.micro, RM.Palette.marco)
                         .padding(.horizontal, 10).padding(.vertical, 5).background(RM.Palette.marcoSuave, in: Capsule())
                     Text(L.t("ob.test.ready")).rmText(.micro, RM.Palette.textoTerciario)
-                    if let race, [.fiveK, .tenK].contains(race), let weeks = preview.weeks {
+                    if let race, [.fiveK, .tenK].contains(race), let weeks = preview.raceWeeks {
                         Text(L.f("ob.goalDone.title", "\(weeks)", OBText.race(race))).rmText(.manchete).fixedSize(horizontal: false, vertical: true)
                     }
                 }

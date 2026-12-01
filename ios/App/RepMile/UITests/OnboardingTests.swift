@@ -129,6 +129,29 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ob-build"].isEnabled)
     }
 
+    /// #159: a 10 km 29 days after the start. 04 (`835:2245`) and 08 (`835:2475`) read the week that holds the race (5), never the
+    /// 8-week horizon the request carries; 31 (`837:1144`) reads the engine's RACE_WEEK (`Captures/race29-*`: week 5 of 8).
+    @MainActor
+    func testWeeksToTheRaceAreTheRaceWeekNotThePlanLength() {
+        var app = launch(["-onboardingSeed", "race29", "-onboardingStep", "raceDate", "-onboardingPhase", "form"])
+        let reading = el(app, "ob-race-reading")
+        XCTAssertTrue(reading.waitForExistence(timeout: 10))
+        XCTAssertTrue(reading.label.contains("5 semanas até lá"), reading.label)
+        attach(app, "159 04 835-2245 data da prova · 5 semanas até lá")
+        for _ in 0..<3 { waitEnabled(app.buttons["ob-next"], true, "Continuar"); app.buttons["ob-next"].tap() }
+        XCTAssertTrue(app.staticTexts["5 semanas até os seus 10 km"].waitForExistence(timeout: 10), "08")
+        XCTAssertFalse(app.staticTexts["8 semanas até os seus 10 km"].exists)
+        attach(app, "159 08 835-2475 objetivo definido · 5 semanas")
+        app.terminate()
+        app = launch(["-onboardingSeed", "race29", "-onboardingStep", "dataUse", "-onboardingPhase", "ready", "-afterOnboarding", "race29-onboarded"])
+        let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '5 semanas até os 10 km'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "31")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '8 semanas até os 10 km'")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '10 jan'")).firstMatch.exists, "the period ends with the race week")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '31 jan'")).firstMatch.exists, "not the horizon after the race")
+        attach(app, "159 31 837-1144 plano pronto · 5 semanas até os 10 km")
+    }
+
     /// Visual review P2: at an accessibility text size the value of a 31 card stacks under its label (so "Capacidade" never breaks mid-word).
     @MainActor
     func testThePlanCardsStackAtAccessibilitySizes() {

@@ -56,7 +56,7 @@ public struct RepMileShell: View {
         RMFonts.register()
         let store = FixtureStore.bundled ?? FixtureStore(directory: URL(fileURLWithPath: "/nonexistent"))
         let chosen = Scenario.named(scenario ?? UserDefaults.standard.string(forKey: "scenario"))
-        _model = State(initialValue: AppModel(reader: FixtureCoachingReader(scenario: chosen, store: store), writer: FixtureCoachingWriter(store: store),
+        _model = State(initialValue: AppModel(reader: FixtureCoachingReader(scenario: chosen, store: store), writer: FixtureCoachingWriter(scenario: chosen, store: store),
                                               health: FixtureHealthIngestStatus(queued: chosen.healthQueued), athleteName: "Lucas Andrade"))
         _recorder = State(initialValue: RepMileShell.makeRecorder())
         live = nil
