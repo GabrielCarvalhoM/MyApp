@@ -50,8 +50,8 @@ Mude estado **só** por `node tools/orchestration/board.mjs set <issue> --status
 
 ### 2a. Passagem pós-integração (fundador, #148)
 
-A cada merge na integração, o orquestrador: (1) roda os gates no **app composto** do commit integrado (`sim.sh all`, pacotes Swift,
-CoachingCore) e registra a linha em [`specs/v1/VALIDATION.md`](../../specs/v1/VALIDATION.md); (2) para cada issue afetada, decide se a
+A cada merge na integração, o orquestrador: (1) roda os gates no **app composto** do commit integrado (`sim.sh all`, RepMileUI unit com
+`-scheme RepMileUI`, pacotes Swift, CoachingCore) e registra a linha em [`specs/v1/VALIDATION.md`](../../specs/v1/VALIDATION.md); (2) para cada issue afetada, decide se a
 evidência vale para esse commit ou se falta prova (simulador, contrato, Figma, iPhone) e grava Validação/Figma/Evidências pelo `board.mjs`;
 (3) promove a `Verified` só quando **todos** os critérios da issue estão provados. **FAIL volta para correção:** reprodução, bug ligado à
 issue dona, correção na branch certa com revisão e CI, nova integração e revalidação no commit integrado; a issue fica `Integrated` até

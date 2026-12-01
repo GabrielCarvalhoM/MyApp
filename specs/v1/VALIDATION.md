@@ -8,7 +8,7 @@ do fundador (`tools/orchestration/verified.sh advance`; checkout em `~/Documents
 
 | commit | data | gates no app composto | resultado | observação |
 |---|---|---|---|---|
-| `a507102e` | 01/12 | `sim.sh all` RepMile-INT 96/96 (manifest 20261201T123525Z, árvore limpa) · CoachingCore 1952/1952 · pacotes Swift: CoachingPresentation 40, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14, CoachingHost 72 (0 falhas, 1 opt-in de Keychain real pulado) | PASS | composição antes do sync C 4: onboarding e Plano ainda da frente C anterior (#101/#102 fora) |
+| `a507102e` | 01/12 | `sim.sh all` RepMile-INT 96/96 (manifest 20261201T123525Z, árvore limpa) · CoachingCore 1952/1952 · pacotes Swift: CoachingPresentation 40, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14, CoachingHost 72 (0 falhas, 1 opt-in de Keychain real pulado) · RepMileUI unit 191/191 (`-scheme RepMileUI`, fora do `sim.sh all`) | PASS | composição antes do sync C 4: onboarding e Plano ainda da frente C anterior (#101/#102 fora) |
 
 ## Pendências por issue Integrated (auditoria de 01/12, decidida issue a issue)
 
@@ -27,14 +27,22 @@ Nada aqui foi promovido por número de testes, CI verde, revisão de código ou 
 | #9 Hoje | visual | #146 (hero), #147 (sem turnos), screenshots × Figma |
 | #10 Plano | visual | #102 + sync C 4, #143 (menu), screenshots × Figma |
 | #12 execução · #13 histórico/perfil | visual | screenshots do app composto × Figma |
-| #6 fixtures | composição | decidir se o critério ainda vale com as portas reais (#16) |
-| #16 portas reais | composição | jornada real do #18 no commit integrado mais recente |
-| #37 · #58 · #59 · #61 · #68 · #72 | fluxo/segurança | jornada no app composto do commit integrado (os testes existem; falta o registro por issue) |
+| #6 fixtures | PARTIAL | FixtureReplayTests ×6 decodificam as 109 fixtures; falta renderizar tela/preview por fixture (só Hoje passa por TodayContent) |
+| #16 portas reais | — | **Verified** em `a507102e` |
+| #59 · #68 · #72 | — | **Verified** em `a507102e` (#72: o ASK do motor a sinal urgente sem triagem é do #79) |
+| #37 registro de força | visual | comportamento provado em `a507102e`; falta o controle "Fiz como prescrito" × Figma (depois do sync C 4) |
+| #58 reler depois de escrever | visual | comportamento provado em `a507102e`; falta a exibição do erro de consentimento × Figma (depois do sync C 4) |
+| #61 padrões do onboarding | SSCTR | comportamento provado em `a507102e`; falta o veredito SSCTR dos outros valores iniciais (PR #64) e a tela de INVALID_INPUT × Figma |
 | #73 orientação do motor | fluxo/segurança | condições #79 (PR #117) e #87 |
 | #74 triagem | decisão + visual | #114 (visual), #79, #87 |
 | #76 seguimentos do #63 | fluxo | #92 |
 | #83 testes ao vivo isolados | — | **Verified** em `a507102e` (sim.sh all 96/96) |
-| #85 retryLater | contrato | HealthKitIngest no commit integrado; condição de release R-3 |
-| #49 condições do CoachingHost | contrato | P2-1/P2-2/P3-4 e CCP-A-05 (#28) ainda abertos na issue |
+| #85 retryLater | — | **Verified** em `a507102e` |
+| #49 condições do CoachingHost | bloqueado | P2-1/P2-2/P3-4/P3 provados em `a507102e`; falta CCP-A-05 (#28, aguarda o fundador; `Requests/Intake.swift:48` ainda diz "A sets it from the authenticated account") e o Release no aparelho (#19) |
 | #109 CCP-ONB-1 | — | **Verified** em `a507102e` (CoachingPresentation 40/40, CoachingHost 72/0, app composto 96/96); as telas que usam o contrato seguem no #8 |
 | #112 governança da missão | — | **Verified** em `a507102e`: CURRENT_MISSION/CLAUDE/AGENTS dizem que a implementação está autorizada |
+
+## Lacunas de cobertura encontradas na verificação
+
+- RepMileUI unit (191) não roda no `sim.sh all` (o scheme RepMile não tem a ação de teste): a passagem roda `xcodebuild test -scheme RepMileUI` em `ios/Packages/RepMileUI`.
+- Nenhuma jornada Swift → JSC ao vivo grava relato ou correção do atleta; a prova contra o motor real de #59/#68/#72 é um replay em Node (#59 ligado ao Swift por golden request). Registrado no #18.
