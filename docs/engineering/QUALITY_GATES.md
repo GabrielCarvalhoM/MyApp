@@ -4,7 +4,9 @@ Três camadas, cada uma dizendo o que prova e o que não prova.
 
 ## 1. CI portátil — GitHub Actions (`.github/workflows/v1-ci.yml`)
 
-Roda em todo push para `claude/v1-**` e em todo PR. Check obrigatório único: **`CI`** (agrega os jobs).
+Roda em todo push para `claude/v1-**` e em todo PR. Check obrigatório único: o **status de commit `CI`**, publicado pelo job agregador `CI gates`
+no head do PR (só em execuções `pull_request`; push e execução manual reportam pelo job). Um status guarda só o valor mais recente; um check run não serviria, porque
+o GitHub exige que **todos** os check runs com o nome exigido no commit passem, e as execuções anteriores ao rótulo nunca passariam.
 
 | Job | Runner | O que roda | Por quê |
 |---|---|---|---|
@@ -14,7 +16,8 @@ Roda em todo push para `claude/v1-**` e em todo PR. Check obrigatório único: *
 
 Nada é condicional por caminho: os três jobs são baratos (repositório público: minutos gratuitos) e cada push deve provar o CoachingCore.
 
-**Segurança do CI:** token `contents: read`, `persist-credentials: false`, actions fixadas por SHA, ferramentas com checksum, nenhum
+**Segurança do CI:** token `contents: read` (o job `CI gates` tem só `statuses: write` + `pull-requests: read`, sem checkout),
+`persist-credentials: false`, actions fixadas por SHA, ferramentas com checksum, nenhum
 segredo, nenhum Keychain, nenhuma assinatura, nunca `pull_request_target`. **Nenhum runner self-hosted**: o repositório é público e
 um PR de fork executaria código no Mac mini, que tem o iPhone, o Keychain e dados reais de saúde.
 
@@ -23,7 +26,37 @@ um PR de fork executaria código no Mac mini, que tem o iPhone, o Keychain e dad
 - A base do diff é a tag mais nova de uma **lista fechada** (`BASE_TAGS` em `lib/ownership.mjs`); criar outra tag `v1-abc-*` não muda a base.
 - Diff com `-z` e `core.quotePath=false`: caminhos com acento são classificados como os outros.
 - **Falha fechada:** branch sem papel na matriz, ou PR de fork (nome de branch não confiável), precisa de aprovação para tocar qualquer caminho que o contrato atribui e para mudar qualquer arquivo existente; só pode acrescentar arquivos novos fora da matriz. Instruções e infraestrutura de agentes (`.claude/`, `.agents/`, `tools/agent-runtime/`) contam como governança. Audits existentes (diretórios e arquivos de `audits/`) não aceitam mudança nem arquivo novo.
-- **Aprovação** (`governance:approved`) vale só na execução disparada pela aplicação do rótulo; um push posterior roda sem ela. Aprovar = aplicar o rótulo **por último** (depois do último commit e de qualquer outro evento do PR), após a decisão (contrato §11 ou emenda); qualquer evento seguinte roda sem a aprovação. Fork não pode aplicar rótulo, e PR cuja origem não é este repositório conta como fork.
+- **Aprovação** (`governance:approved`) vale só na execução disparada pela aplicação do rótulo, e só para o **commit head** daquele
+  momento (o status vai para esse SHA); um commit novo exige reaplicar o rótulo depois dele. Aprovar = aplicar o rótulo **por último**,
+  após a decisão (contrato §11 ou emenda).
+- **Revogação:** toda execução que roda os gates começa pondo `CI` em `pending` no head (job `CI pending`, só `statuses: write`, sem
+  checkout, com 5 tentativas); assim uma execução que revoga e é cancelada, não termina ou não consegue publicar o resultado deixa o PR
+  bloqueado. Resíduo: se nem o `pending` conseguir ser publicado (API do GitHub fora nas 5 tentativas), o job falha e nada é publicado,
+  então o valor anterior de `CI` permanece; confira o job `CI pending` antes de um merge depois de remover o rótulo. Rodam os gates (e revogam, por rodar sem o rótulo): push de commit, abrir/reabrir, sair de rascunho, remover o rótulo e
+  trocar a base do PR (`edited` com mudança de base). Não rodam nada nem cancelam a execução em curso: eventos de **outros** rótulos e
+  edição de título/corpo. Exceção exata: re-executar a execução original do rótulo, no mesmo SHA e com o rótulo ainda no PR, volta a
+  publicar sucesso (conteúdo idêntico ao aprovado); sem o rótulo ou com o head mudado, a re-execução publica falha (conferência pela
+  API antes de qualquer sucesso).
+- Sem o rótulo, o guard classifica o resultado (`tools/orchestration/ci-gate.mjs`, sobre o `--json` do guard da base): só-APPROVAL
+  deixa os outros gates rodarem e o status falha com "Needs governance:approved…"; FORBIDDEN, erro do guard ou saída ilegível falham o
+  job (fechado). Fork não pode aplicar rótulo nem publicar status (token só leitura), e PR cuja origem não é este repositório conta
+  como fork. PRs abertos antes desta mudança ainda carregam check runs `CI` antigos no head; um commit novo (merge da integração) os
+  libera.
+- **O que o GitHub impõe de fato (auditoria de 01/12; repositório público de conta pessoal, GitHub Free):** ruleset de branch com PR +
+  check `CI` exigido (hoje `CI@any`, origem não fixada), sem force-push/exclusão. **Não** existe ruleset de push por caminho de arquivo
+  neste plano (é recurso de repositórios privados/internos em planos pagos). Os agentes usam a identidade do fundador (token com `repo` e
+  `workflow`): **tecnicamente** podem aplicar o rótulo, publicar um workflow e postar status; hoje isso é barrado só pelas regras dos
+  agentes, não pelo GitHub.
+- **Passos do fundador** (não feitos por agente), nesta ordem:
+  1. **Antes do merge deste PR:** fixar a origem do check `CI` exigido no app GitHub Actions (`integration_id` 15368). Sem isso, um status
+     `CI` postado com token pessoal satisfaria o ruleset. Teste negativo depois de fixar: um `CI`=success postado com token pessoal não
+     libera o merge.
+  2. **Identidade própria dos agentes (#29, PR #133):** GitHub App **sem** permissão `workflows` nem `administration`. É a mitigação no
+     plano Free para o que o ruleset de push faria: o app não consegue criar nem alterar `.github/workflows/**`, então não consegue fabricar
+     um `CI` pelo Actions; e o rótulo aplicado pelo app deixa de valer como o do fundador.
+  3. Depois do 2: exigir revisão de code owner na integração (com identidade compartilhada é impossível: o autor do PR não aprova o próprio).
+- **Risco residual até o passo 2:** quem tem o token do fundador (inclusive os agentes) consegue contornar o rótulo e o `CI`. Não há
+  equivalência fingida: o controle hoje é comportamental.
 - Limite que o repositório não resolve sozinho: o arquivo do workflow vem do próprio PR (comportamento do GitHub). A defesa é a revisão exigida de code owner (`.github/CODEOWNERS`) no ruleset da branch de integração (§4).
 
 ## 2. Gate nativo — Mac mini (Xcode do Mac mini, simulador)
