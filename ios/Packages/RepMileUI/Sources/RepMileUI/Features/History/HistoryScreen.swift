@@ -2,43 +2,54 @@ import CoachingPresentation
 import IntegrationContracts
 import SwiftUI
 
-/// Histórico (Figma page 50) from `loggedEntries` only (GAP-06): measured, declared and contested distances apart; a conflicted row (or one
+/// Histórico (Figma `687:2298`) from `loggedEntries` only (GAP-06): search, filter chips, a jump to a week, "Desde o início do plano", sections
+/// by plan week with their counts and rows grouped by day. Measured, declared and contested distances stay apart; a conflicted row (or one
 /// with more than one athlete voice) shows every voice; `unplannedMerge` says it was not saved as a separate session. No delete (GAP-13).
 struct HistoryScreen: View {
     @Environment(AppModel.self) private var model
     @State private var selected: LoggedEntry?
+    @State private var filter: HistoryFilter = .all
+    @State private var query = ""
 
-    private var entries: [LoggedEntry] {
-        (model.logged?.entries ?? []).filter { !$0.superseded }.sorted { ($0.date, $0.observedAt ?? "") > ($1.date, $1.observedAt ?? "") }
+    private var kept: [LoggedEntry] { (model.logged?.entries ?? []).filter { !$0.superseded } }
+    private var digest: HistoryDigest {
+        HistoryDigest(entries: model.logged?.entries ?? [], weeks: model.weeks, logged: model.logged, weekPlan: model.weekPlan, today: model.plan?.today,
+                      currentIndex: model.plan?.weekIndex, filter: filter, query: query, title: title)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L.t("history.title")).rmText(.numeroL).padding(.top, 8).accessibilityAddTraits(.isHeader)
-                if let h = model.healthStatus { HealthStatusRow(status: h).padding(.top, 16) }
-                if entries.isEmpty {
-                    VStack(spacing: 16) {
-                        RMIllustration.prancheta.image.resizable().scaledToFit().frame(height: 120).accessibilityHidden(true)
-                        Text(L.t("history.empty")).rmText(.corpo, RM.Palette.textoSecundario).multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity).padding(.top, 60)
-                    .accessibilityIdentifier("history-empty")
-                } else {
-                    ForEach(groupedByWeek, id: \.0) { week, rows in
-                        Text(week).rmText(.micro, RM.Palette.textoTerciario).padding(.top, 24).padding(.bottom, 4)
-                        ForEach(rows) { e in
-                            Button { selected = e } label: { HistoryRow(entry: e, title: title(e)) }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("history-row-\(e.eventId)")
-                            RMDivider()
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    let d = digest
+                    header(d, proxy)
+                    if let h = model.healthStatus { HealthStatusRow(status: h).padding(.top, 16) }
+                    if kept.isEmpty {
+                        VStack(spacing: 16) {
+                            RMIllustration.prancheta.image.resizable().scaledToFit().frame(height: 120).accessibilityHidden(true)
+                            Text(L.t("history.empty")).rmText(.corpo, RM.Palette.textoSecundario).multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity).padding(.top, 60)
+                        .accessibilityIdentifier("history-empty")
+                    } else {
+                        HistorySearchField(query: $query).padding(.top, 16)
+                        HistoryFilterChips(selection: $filter).padding(.top, 12)
+                        if filter == .all, query.isEmpty,
+                           let s = HistorySinceStart(weeks: model.weeks, logged: model.logged, weekPlan: model.weekPlan, today: model.plan?.today, currentIndex: model.plan?.weekIndex) {
+                            HistorySinceStartView(since: s).padding(.top, 24)
+                        }
+                        ForEach(d.sections) { s in
+                            HistoryWeekSection(section: s, totalWeeks: model.plan?.weeks ?? model.weeks.count, firstBeforePlan: d.firstBeforePlanId == s.id,
+                                               title: title, open: { selected = $0 })
+                                .id(s.id)
                         }
                     }
                 }
+                .padding(.horizontal, RM.Space.gutter)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, RM.Space.gutter)
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
         .accessibilityIdentifier("screen-history")
         .background(RM.Palette.fundoApp.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -51,18 +62,25 @@ struct HistoryScreen: View {
         }
     }
 
-    private var groupedByWeek: [(String, [LoggedEntry])] {
-        let weeks = model.weeks
-        var groups: [(String, [LoggedEntry])] = []
-        for e in entries {
-            let w = weeks.first { w in Fmt.day(w.startDate).map { start in
-                let d = Fmt.day(e.date) ?? start
-                return d >= start && d < start.addingTimeInterval(7 * 86_400)
-            } ?? false }
-            let label = w.map { L.f("plan.week.title", "\($0.index + 1)", "\(model.plan?.weeks ?? weeks.count)") } ?? Fmt.shortDate(e.date)
-            if let i = groups.firstIndex(where: { $0.0 == label }) { groups[i].1.append(e) } else { groups.append((label, [e])) }
+    /// `687:2313`: the title and "Botão · plano", which jumps to a week of the list.
+    private func header(_ d: HistoryDigest, _ proxy: ScrollViewProxy) -> some View {
+        HStack(alignment: .center) {
+            Text(L.t("history.title")).rmText(.numeroL).accessibilityAddTraits(.isHeader)
+            Spacer()
+            if !d.sections.isEmpty {
+                Menu {
+                    ForEach(d.sections) { s in
+                        Button(HistoryWeekSection.label(s, firstBeforePlan: d.firstBeforePlanId == s.id)) { withAnimation { proxy.scrollTo(s.id, anchor: .top) } }
+                    }
+                } label: {
+                    RMIconView(.plano, size: 16).foregroundStyle(RM.Palette.textoPrimario)
+                        .frame(width: 36, height: 36).background(RM.Palette.fundoElevado, in: Circle())
+                }
+                .accessibilityLabel(L.t("history.jump"))
+                .accessibilityIdentifier("history-jump")
+            }
         }
-        return groups
+        .padding(.top, 8)
     }
 
     func title(_ e: LoggedEntry) -> String {
@@ -83,18 +101,22 @@ enum DistanceText {
     }
 }
 
+/// One session of a day (`687:2394`): sport icon and title (with "Importada" when only the device reported it), the detail line, the
+/// distances as their voices keep them, and the notes on merged or conflicting reports.
 struct HistoryRow: View {
     let entry: LoggedEntry
     let title: String
     var body: some View {
         let sport = Sport(code: entry.sport?.raw ?? "RUN") ?? .run
-        HStack(alignment: .top, spacing: 12) {
-            RMIconView(sport.icon, size: 18).foregroundStyle(entry.completed ? sport.color : RM.Palette.negativo).frame(width: 28, height: 28)
-                .background(entry.completed ? sport.soft : RM.Palette.negativoSuave, in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).rmText(.subtitulo)
-                Text(([Fmt.weekdayAndDate(entry.date)] + (entry.completed ? [entry.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }].compactMap { $0 } : [L.t("history.notDone")]))
-                    .joined(separator: " · ")).rmText(.detalhe, RM.Palette.textoSecundario)
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 7) {
+                    RMIconView(sport.icon, size: 16).foregroundStyle(entry.completed ? sport.color : RM.Palette.negativo)
+                    Text(title).rmText(.subtitulo, entry.completed ? RM.Palette.textoPrimario : RM.Palette.textoSecundario)
+                    if HistoryDigest.isImported(entry) { TagLabel(text: L.t("history.filter.imported")) }
+                }
+                let line = HistoryRowDetail.line(entry)
+                if !line.isEmpty { Text(line).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
                 ForEach(DistanceText.lines(measured: entry.measuredKm, declared: entry.declaredKm, contested: entry.contested, measurement: entry.measurement), id: \.self) {
                     Text($0).rmText(.detalhe, RM.Palette.textoSecundario)
                 }
@@ -104,11 +126,10 @@ struct HistoryRow: View {
                         .rmText(.detalhe, RM.Palette.marco).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             if entry.channels.count > 1 { RMIconView(.relogio, size: 14).foregroundStyle(RM.Palette.textoTerciario).accessibilityHidden(true) }
             RMIconView(.chevronDireita, size: 16).foregroundStyle(RM.Palette.textoTerciario)
         }
-        .padding(.vertical, 12)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
