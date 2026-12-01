@@ -46,7 +46,7 @@ struct WeekSummary: Equatable {
         self.timing = timing
         let start = Fmt.day(week.startDate)
         let dates = (0..<7).compactMap { i in start.flatMap { Fmt.calendar.date(byAdding: .day, value: i, to: $0) }.map(Fmt.dayString) }
-        let ordered = week.sessions.filter { $0.status.raw != "REST" }.sorted { ($0.date, $0.turn?.raw ?? "") < ($1.date, $1.turn?.raw ?? "") }
+        let ordered = week.sessions.filter { $0.status.raw != "REST" }.sorted(by: TodayContent.dayOrder)
         func open(_ s: PlannedSession) -> Bool { s.status.raw == "PLANNED" && s.executable && !s.projected }
         // "Próxima": the first session of the current week still ahead of the athlete (today or later, no record row, executable PLANNED).
         let next = timing == .current ? ordered.first { $0.date >= today && open($0) && entry($0) == nil } : nil

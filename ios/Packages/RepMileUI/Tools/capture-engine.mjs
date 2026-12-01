@@ -98,5 +98,35 @@ for(const k of URGENT_SIGNS.filter(k=>ready.warningSigns.includes(k))){const {t,
  const r=t.it.read({actor:t.actor});
  save('lucas10-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#101 SSCTR N1: nothing logged yet');}
 
+// 7. #160: "Não estou 100%" on the day of onboarding, before week 1 starts (the enrolment clock, before week 0's startDate), as the live app
+// sends it: the engine answers HOLD (ok, "Review contract or chronology failed validation", nothing recorded, the view NEEDS_INPUT), with
+// every sign "não" and, the same, with chest pain "sim" (no clinical route before week 1: reported for #160, engine frozen).
+for(const [name,yes] of [['nf-hold-before-week1',null],['nf-hold-before-week1-chest','chestPainPressureOrTightness']]){
+ const s=warningSignSet('MINOR_DISCOMFORT');const t=athlete({newId,id:'c160-'+name,weeks:12});if(!t.enroll().ok)throw new Error('enroll '+name);
+ const day=new Date(t.clock-180*60000).toISOString().slice(0,10);
+ if(day>=t.doc().program.weeks[0].startDate)throw new Error(name+': not before week 1');
+ const a=save(name,hostAnswer(t,t.submit(nf('MINOR_DISCOMFORT',{...allNo(s.warningSigns),...(yes?{[yes]:true}:{})},s.intents.at(-1),ELIG(day)))),
+  `#160 not 100% (MINOR_DISCOMFORT) before week 1, ${yes?yes+' yes':'every sign no'}, screen none applies: HOLD, view NEEDS_INPUT`);
+ if(!a.ok||a.status!=='HOLD'||a.view?.state!=='NEEDS_INPUT')throw new Error(name+' '+a.status+' '+a.view?.state);}
+
+// 8. #159: Lucas with a 10 km 29 days after the start (Monday 7 Dec 2026, race Tuesday 5 Jan 2027): the shortest length the engine accepts
+// is 8 weeks; the engine puts the race in week 5 (RACE_WEEK) and plans POST_EVENT/NEXT_BLOCK after it (scenario of sync C 4).
+{const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
+ const asOf='2026-12-01',athleteIntake={...golden.athlete,eligibility:{...golden.athlete.eligibility,assessedAt:asOf},
+  goals:{...golden.athlete.goals,run:{kind:'RACE',event:{kind:'10K',date:'2027-01-05'}}}};
+ const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf,startDate:'2026-12-07',weeks:8,timezoneOffsetMinutes:-180,
+  learningConsent:false,athlete:athleteIntake,schedule:golden.schedule};
+ const t=athlete({newId,id:golden.athlete.id,weeks:8,start:asOf+'T12:00:00-03:00'});
+ const o=t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c159-race29-1'});
+ if(o.status!=='PROPOSED')throw new Error('race29 '+o.status);
+ save('race29-plan',t.api.plan({actor:t.actor}),'#159 Lucas, 10 km 29 days after the start: plan view week 0 (8 weeks, the engine horizon)');
+ const wp=save('race29-week-plan',{ok:true,projections:PROJECTIONS_VERSION,...weekPlan(t.doc(),{today:t.api.plan({actor:t.actor}).view.today})},
+  '#159 Lucas, 10 km 29 days after the start: projection weekPlan (RACE_WEEK is week 5)');
+ if(wp.weeks.findIndex(w=>w.phase==='RACE_WEEK')!==4)throw new Error('race29: RACE_WEEK not week 5');
+ save('race29-sessions',t.api.sessions({actor:t.actor}),'#159 Lucas, 10 km 29 days after the start: every week');
+ save('race29-presentation',t.it.presentation({actor:t.actor}),'#159 Lucas, 10 km 29 days after the start: presentation');
+ const r=t.it.read({actor:t.actor});
+ save('race29-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#159: nothing logged yet');}
+
 fs.writeFileSync(path.join(OUT,'INDEX.json'),JSON.stringify({generator:'ios/Packages/RepMileUI/Tools/capture-engine.mjs',files:index},null,1)+'\n');
 console.log(`${index.length} captures → ${path.relative(process.cwd(),OUT)||'.'}`);

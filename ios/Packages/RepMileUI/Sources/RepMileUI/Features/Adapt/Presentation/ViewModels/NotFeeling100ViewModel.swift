@@ -14,7 +14,9 @@ import Observation
 @Observable @MainActor
 final class NotFeeling100ViewModel {
     /// `blocked` carries the engine's guidance level of the clinical route (#73: URGENT_CARE_ADVISED is shown as such, never lowered).
-    enum Outcome: Equatable { case kept, modified, blocked(ClinicalGuidance), needsAnswers, failed(String) }
+    /// `held` (#160): the engine's HOLD, an answer (ok) that decides nothing and records nothing; the record keeps it as an open question
+    /// (`r6-adaptation.mjs` withReference: HOLD is a pending status, so the plan view is NEEDS_INPUT). Never the operational error.
+    enum Outcome: Equatable { case kept, modified, blocked(ClinicalGuidance), needsAnswers, held, failed(String) }
     enum Phase: Equatable {
         case choosingCondition
         /// The condition chosen and the exact set the engine returned for it.
@@ -131,7 +133,8 @@ final class NotFeeling100ViewModel {
         return ReviewRequest(.notFeeling100(decl, reports: []), eligibility: screen)
     }
 
-    /// The engine's answer, read without guessing: only KEEP is "the plan stays"; an unknown status fails closed.
+    /// The engine's answer, read without guessing: only KEEP is "the plan stays"; HOLD is the engine's own answer (#160: before week 1 the
+    /// engine holds the declaration, replay `results/i158-fixes/scratch/i160-hold-before-week1.mjs`); an unknown status fails closed.
     /// `floor`: the hold's level, for an answer without a view (`BoundaryAnswer.clinicalGuidance(floor:)`).
     static func outcome(_ a: BoundaryAnswer, floor: ClinicalGuidance? = nil) -> Outcome {
         guard a.ok else { return .failed(a.error?.code.raw ?? "UNKNOWN") }
@@ -140,6 +143,9 @@ final class NotFeeling100ViewModel {
         case "ASK": return .needsAnswers
         case "KEEP": return .kept
         case "MODIFY": return .modified
+        // QRE #165 P2: an answer without a view tells no plan state; the hold the app holds stands (never lowered to `held`), and
+        // without one only the engine's NEEDS_INPUT view is `held`; anything else fails closed.
+        case "HOLD": return floor.map { .blocked($0) } ?? (a.view?.state == .needsInput ? .held : .failed("HOLD"))
         default: return .failed(a.status?.raw ?? "UNRECOGNIZED")
         }
     }
