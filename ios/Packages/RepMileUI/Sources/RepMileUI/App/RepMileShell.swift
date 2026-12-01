@@ -318,21 +318,3 @@ struct AppTabs: View {
         }
     }
 }
-
-/// A navigable destination whose screen lands in a later increment of this front (kept visibly provisional, never a fake screen).
-struct PreviewScreen: View {
-    let title: String
-    let icon: RMIcon
-    var body: some View {
-        VStack(spacing: 12) {
-            RMIconView(icon, size: 32).foregroundStyle(RM.Palette.textoSecundario)
-            Text(title).rmText(.titulo)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RM.Palette.fundoApp)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(RM.Palette.fundoApp, for: .navigationBar)
-        .accessibilityIdentifier("screen-" + title)
-    }
-}
