@@ -14,7 +14,7 @@ integra o resultado. Quem implementa nunca aprova a própria entrega; quem revis
 | `ios-architecture-reviewer` | camadas, modularidade, testabilidade, limite de 350 linhas | **não**¹ | refatorações, módulos novos ou mudanças de estrutura; dispensável em correção pequena |
 | `visual-ux-reviewer` | Figma × screenshots reais do simulador, acessibilidade, fidelidade | **não**¹ (Figma só leitura) | telas novas ou alteradas |
 | `ui-design-explorer` | explorações visuais no Figma para Founder Decision (página `EXPLORAÇÃO — #… — …`), só com o design system; nunca toca frames canônicos | só a página de exploração no Figma | lacuna de design ou incompatibilidade real que muda a experiência (WORKFLOW §8) |
-| `sports-science-concurrent-training-reviewer` (SSCTR) | ciência do treino; autoridade provisória e limites em `governance/agents/sports-science-reviewer/` | só os próprios registros de revisão; ferramentas herdadas pela constituição; nunca edita o que revisa | qualquer regra que mude o treino prescrito, prontidão, carga, recuperação ou progressão. Clínico continua CLINICAL_HUMAN_REQUIRED |
+| `sports-science-concurrent-training-reviewer` (SSCTR) | ciência do treino; autoridade provisória e limites em `governance/agents/sports-science-reviewer/` | só os próprios registros de revisão; ferramentas herdadas pela constituição; nunca edita o que revisa | qualquer regra que mude o treino prescrito, prontidão, carga, recuperação ou progressão; equilibra ciência e experiência (regra 14). Clínico continua CLINICAL_HUMAN_REQUIRED |
 
 ¹ Os revisores têm lista fechada de ferramentas (Read, Grep, Glob, Bash; o visual também tem leitura do Figma), sem Edit/Write nem MCP
 de escrita. O Bash é o resíduo: serve só para ler e rodar checagens, por instrução. Depois de cada revisão o orquestrador confere
@@ -74,6 +74,14 @@ pelo orquestrador, não pelo revisor.
    Brasil: respostas e resumos do orquestrador, perguntas, cards de Founder Decision, comentários em issues e PRs para ele, relatórios de
    checkpoint e de pausa. Vale mesmo quando a mensagem dele ou o relato de um agente chegou em outra língua. Código, identificadores e
    mensagens de commit podem continuar em inglês (convenção do repositório).
+
+14. **Ciência × experiência (fundador, 01/12; permanente).** O SSCTR é a consciência científica do projeto: evita que a prescrição fuja
+   do que é adequado, mas **não é veto sobre a experiência**. Nas escolhas de prescrição (famílias e divisões de força, séries×repetições,
+   variedade de sessões de corrida, duração, ritmo de progressão, quão rápido um usuário novo chega ao volume normal) ele flexibiliza dentro
+   de uma faixa razoável de evidência para entregar uma experiência pelo menos tão satisfatória quanto a dos concorrentes (Hevy, BeFit,
+   Runna, TrainingPeaks), declarando cada flexibilização. **Não flexibiliza:** segurança falha fechada, sinais de alerta e urgência,
+   limites clínicos (CLINICAL_HUMAN_REQUIRED) e portões de elegibilidade/lesão. Satisfação e retenção do usuário pesam tanto quanto a
+   fisiologia.
 
 ## Verificar que os agentes estão disponíveis
 
