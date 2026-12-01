@@ -210,7 +210,8 @@ struct AppTabs: View {
                     }
                 case .plan:
                     NavigationStack(path: $planPath) {
-                        PlanScreen(segment: planSegment, openSession: { planPath.append(.session($0.id, $0.date)) }, cantThisDay: { sheet = .moving($0) })
+                        PlanScreen(segment: planSegment, openSession: { planPath.append(.session($0.id, $0.date)) }, cantThisDay: { sheet = .moving($0) },
+                                   openReadiness: { sheet = .readiness })
                             .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .navigationDestination(for: Route.self, destination: destination)
                     }
@@ -233,7 +234,8 @@ struct AppTabs: View {
             switch which {
             case .add: AddWorkoutSheet(startRun: { then { startUnplannedRun() } }, logStrength: { then { sheet = .strength(Launch(session: nil)) } },
                                        runBlockedReason: runGate.map { L.t("reason." + $0.rawValue) }, runPending: model.isLoading)
-            case .changes: ChangesSheet(notFeeling100: { then { sheet = .notFeeling } }, readiness: { then { sheet = .readiness } }, blocked: model.plan?.state == .blocked)
+            case .changes: ChangesSheet(notFeeling100: { then { sheet = .notFeeling } }, readiness: { then { sheet = .readiness } }, blocked: model.plan?.state == .blocked,
+                                         today: model.plan?.today)
             case .notFeeling: NotFeeling100Flow(viewModel: NotFeeling100ViewModel(reader: model.reader, writer: model.writer, planToday: { [model] in model.plan?.today },
                                                                                   holdGuidance: { [model] in model.plan?.clinicalGuidance }))
             case .readiness: ReadinessFlow(viewModel: ReadinessViewModel(reader: model.reader, writer: model.writer, planToday: { [model] in model.plan?.today },
@@ -299,7 +301,8 @@ struct AppTabs: View {
         case .session(let id, let date):
             if let s = (model.plan?.week?.sessions ?? []).first(where: { $0.id == id && $0.date == date })
                 ?? model.weeks.flatMap(\.sessions).first(where: { $0.id == id && $0.date == date }) {
-                SessionDetailView(session: s, onStart: start, onCantThisDay: { sheet = .moving($0) })
+                SessionDetailView(session: s, onStart: start, onCantThisDay: { sheet = .moving($0) }, onReadiness: { sheet = .readiness },
+                                  backTitle: L.t(tab == .plan ? "tab.plan" : "tab.today"))
             }
         }
     }
