@@ -1,8 +1,9 @@
 import CoachingPresentation
 import SwiftUI
 
-/// Hoje (Figma page 20; reference frame `880:4257` "Dia duplo · manhã · sem relógio (sem sono e VFC)"). Sleep, HRV and weather are not in
-/// V1 (`notInV1`, no WeatherKit source): their slots close without a gap.
+/// Hoje (Figma page 20; reference frame `880:4257` "Dia duplo · sem relógio (sem sono e VFC)"). Sleep, HRV and weather are not in V1
+/// (`notInV1`, no WeatherKit source): their places close without a gap. No time of day is shown (Day-Based Training, #147). The focused
+/// day (#146, `575:2151`) is this screen's own state: it starts at today, and looking at another day changes nothing in the plan.
 struct TodayView: View {
     @Environment(AppModel.self) private var model
     var openProfile: () -> Void
@@ -15,19 +16,23 @@ struct TodayView: View {
     var scrollTo: TodayAnchor?
     /// Called once the scroll is done, so the owner clears `scrollTo` (a later return to Hoje opens at the top, QRE P3).
     var scrolled: () -> Void = {}
+    /// The day the athlete tapped in the strip (#146); nil = the default (today).
+    @State private var focus: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let plan = model.plan {
             let content = TodayContent.build(plan: plan, logged: model.logged, presentation: model.presentation, weekPlan: model.weekPlan,
                                              paused: [.outsideV1Scope, .clinicalHumanRequired].contains(model.globalGate),
-                                             startability: model.startability(of:))
+                                             focus: focus, startability: model.startability(of:))
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header(content)
                     hero(content)
                     banner(plan)
-                    WeekPanels(days: content.days, label: content.weekLabel) { openSession($0.session) }
+                    WeekPanels(days: content.days, label: content.weekLabel, onSelect: { openSession($0.session) },
+                               onFocus: content.paused ? nil : { setFocus($0) })
                         .padding(.top, 22)
                         .id(TodayAnchor.week)
                     if let s = content.summary {
@@ -46,7 +51,9 @@ struct TodayView: View {
             }
             .scrollIndicators(.hidden)
             .background(alignment: .top) { RMGlow(color: Self.glowColor(content)) }
+            .overlay(alignment: .top) { StatusBarShade(glow: Self.glowColor(content)) }
             .accessibilityIdentifier("screen-today")
+            .onChange(of: plan.today) { focus = nil }
             .task(id: scrollTo) {
                 guard let scrollTo else { return }
                 proxy.scrollTo(scrollTo, anchor: .top)
@@ -59,13 +66,29 @@ struct TodayView: View {
     /// The light of the next session's sport; neutral when nothing may start (a hold or a host gate, #99) or nothing is planned today.
     static func glowColor(_ c: TodayContent) -> Color {
         guard !c.paused else { return RM.Palette.luzNeutra }
+        if c.awayFromToday { return c.days.first { $0.isFocused }?.marks.first?.sport.glow ?? RM.Palette.luzNeutra }   // `575:2152`
         return (c.next?.sport ?? c.days.first { $0.isToday }?.marks.first?.sport)?.glow ?? RM.Palette.luzNeutra
+    }
+
+    /// Today itself, or no day in this week, is the default focus (nil).
+    private func setFocus(_ date: String?) {
+        let target = date == model.plan?.today ? nil : date
+        if reduceMotion { focus = target } else { withAnimation(.snappy(duration: 0.3)) { focus = target } }
     }
 
     private func header(_ c: TodayContent) -> some View {
         HStack {
             Text(c.header).rmText(.micro, RM.Palette.textoSecundario).lineLimit(2).minimumScaleFactor(0.9)
             Spacer()
+            if c.awayFromToday {   // `575:2169` "Voltar para hoje"
+                Button { setFocus(nil) } label: {
+                    Text(L.t("today.focus.back")).rmText(.rotulo, RM.Palette.agoraSobre)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(RM.Palette.agora, in: Capsule())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("today-back-to-today")
+            }
             Button(action: openProfile) { FocusRingAvatar(initials: model.initials) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L.t("profile.open"))
@@ -115,6 +138,12 @@ struct TodayView: View {
             StateBanner(tone: .safety, icon: .pausa, title: L.t("state.blocked.title"), message: L.t("state.blocked.body.interim"),
                         actionTitle: L.t("state.blocked.action"), action: openReadiness)
                 .accessibilityIdentifier("banner-blocked")
+        case .state(.pendingConfirmation) where plan.pending != nil:
+            // #163 I12 (`575:1713`): the proposal inline, before and after, answered here.
+            let pending = plan.pending!
+            PendingChangeCard(viewModel: PendingChangeViewModel(decisionId: pending.decisionId, writer: model.writer, reload: { [model] in await model.load() }),
+                              changes: PendingChangeViewModel.changes(model.presentation, today: plan.today), today: plan.today)
+                .id(pending.decisionId)
         case .state(.pendingConfirmation):
             StateBanner(tone: .milestone, icon: .marco, title: L.t("state.pending.title"), message: L.t("state.pending.body"),
                         actionTitle: L.t("state.pending.action"), action: openChanges)
@@ -145,6 +174,13 @@ struct TodayView: View {
 
     private func actions(_ c: TodayContent) -> some View {
         VStack(spacing: 10) {
+            if let f = c.focusAction {
+                if f.primary {
+                    PrimaryActionButton(f.title, icon: .lista) { openSession(f.session) }.accessibilityIdentifier("today-focus-view")
+                } else {
+                    SecondaryPillButton(f.title, icon: .lista) { openSession(f.session) }.accessibilityIdentifier("today-focus-view")
+                }
+            }
             if let next = c.next {
                 let startable = c.startability == .startable && !model.isLoading
                 PrimaryActionButton(L.f("today.start", next.title.lowercased(with: Fmt.locale)), fill: next.sport.action, textColor: next.sport.actionText,
