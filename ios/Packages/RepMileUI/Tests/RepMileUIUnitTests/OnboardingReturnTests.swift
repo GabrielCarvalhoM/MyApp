@@ -16,13 +16,8 @@ final class OnboardingReturnTests: XCTestCase {
     }
 
     func testEachHoldOpensItsQuestion() {
-        var flow = OnboardingStep.flow(for: OnboardingTests.lucas())
-        XCTAssertEqual(OnboardingViewModel.holdStep(for: .singleSport, in: flow), .train)
-        XCTAssertEqual(OnboardingViewModel.holdStep(for: .noRaceWeeks, in: flow), .runAim)
+        let flow = OnboardingStep.flow(for: OnboardingTests.lucas())
         XCTAssertEqual(OnboardingViewModel.holdStep(for: .pregnancyCode, in: flow), .care)
-        var beginner = OnboardingTests.lucas(); beginner.choose(aim: .noRace(.startRunning)); beginner.choose(start: .stopped)
-        flow = OnboardingStep.flow(for: beginner)
-        XCTAssertEqual(OnboardingViewModel.holdStep(for: .beginnerRecent, in: flow), .runRecentDays)
     }
 
     /// The held item of Cuidados: "Revisar resposta" opens 27, and once changed, Continuar is back on 29 (the 28 respiro is not replayed).
@@ -41,13 +36,15 @@ final class OnboardingReturnTests: XCTestCase {
         XCTAssertTrue(m.canContinue)
     }
 
-    /// A change that opens a new question asks it on the way back, and only it.
+    /// A change that opens a new question asks it on the way back, and only it (#158: reached from the race day, the review left on 29).
     func testANewlyOpenedQuestionIsAskedOnTheWayBack() {
         var d = OnboardingTests.lucas(); d.choose(train: .runOnly)
         let m = atDataUse(d)
-        XCTAssertNil(m.explainedHold, "no drawn reason for D05: the 29 link is not offered")
-        m.reviewHold(.singleSport)
-        XCTAssertEqual(m.step, .train)
+        m.draft.raceDay = "2026-10-28"   // a draft resumed later: the race is now too close (QRE P3-2)
+        XCTAssertEqual(m.heldReason, .raceDate(tooClose: true))
+        m.reviewHeld()
+        XCTAssertEqual(m.step, .raceDate)
+        m.draft.raceDay = "2026-12-20"
         m.draft.choose(train: .both)
         m.next()
         XCTAssertNotEqual(m.step, .dataUse, "the strength questions are new")

@@ -89,13 +89,14 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(m.phase, .ready)
     }
 
-    /// An open decision holds the send: "Montar meu plano" is disabled and nothing reaches the engine (Rafa: no race, D03).
+    /// The contract's hold keeps the send: "Montar meu plano" is disabled and nothing reaches the engine (the combined gestação/parto item,
+    /// D02, #110).
     func testAHeldDraftSendsNothing() async {
-        var d = OnboardingTests.lucas(); d.choose(aim: .noRace(.performance))
+        var d = OnboardingTests.lucas(); d.toggleCare(.pregnancyOrPostpartum)
         let w = FixtureCoachingWriter(store: Repo.store)
         let m = atDataUse(d, writer: w)
         XCTAssertFalse(m.canContinue)
-        XCTAssertEqual(m.holds, [.noRaceWeeks])
+        XCTAssertEqual(m.holds, [.pregnancyCode])
         await m.submit()
         XCTAssertEqual(onboardCalls(w), 0)
         XCTAssertEqual(m.phase, .form)
@@ -181,20 +182,25 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(onboardCalls(w), 1, "\"Nenhum destes\" afterwards never reaches the engine (the replay shows it would enrol)")
     }
 
-    /// QRE P1 (until #109): a held draft with a marked sign still asks 27b, and nothing is sent.
-    func testAHeldDraftWithAMarkedSignConfirmsAndSendsNothing() async {
-        var d = OnboardingTests.lucas(); d.choose(aim: .noRace(.regularity)); d.toggleCare(.pain)
-        let w = FixtureCoachingWriter(store: Repo.store)
-        let m = vm(w); m.draft = d
-        m.walk(to: .care)
-        m.next()
-        XCTAssertEqual(m.sheet, .confirmCare, "27b shows the sign")
-        m.confirmCare()
-        m.walk(to: .dataUse)
-        XCTAssertFalse(m.canContinue)
-        XCTAssertEqual(m.holds, [.noRaceWeeks])
-        await m.submit()
-        XCTAssertEqual(onboardCalls(w), 0)
+    /// #158 (CCP-ONB-1 §X.1): a marked sign on a draft that used to be held (no race; and with the gestação/parto item) is confirmed on 27b
+    /// and reaches the engine, which routes it to a qualified human ("Retido por segurança").
+    func testAMarkedSignAlwaysReachesTheEngine() async {
+        for pregnancy in [false, true] {
+            var d = OnboardingTests.lucas(); d.choose(aim: .noRace(.regularity)); d.toggleCare(.pain)
+            if pregnancy { d.toggleCare(.pregnancyOrPostpartum) }
+            let w = FixtureCoachingWriter(store: Repo.store)
+            let m = vm(w); m.draft = d
+            m.walk(to: .care)
+            m.next()
+            XCTAssertEqual(m.sheet, .confirmCare, "27b shows the sign")
+            m.confirmCare()
+            m.walk(to: .dataUse)
+            XCTAssertTrue(m.holds.isEmpty)
+            XCTAssertTrue(m.canContinue, "Montar meu plano")
+            await m.submit()
+            XCTAssertEqual(onboardCalls(w), 1)
+            XCTAssertEqual(m.phase, .outcome(.heldForSafety))
+        }
     }
 
     /// QRE P3-5: the accepted draft leaves the store before "Montando seu plano" finishes on screen.

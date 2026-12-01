@@ -2,17 +2,11 @@ import CoachingPresentation
 import Foundation
 
 /// A decision still open between the Figma and the shared contract that keeps "Montar meu plano" from sending (spec §6). Nothing is sent
-/// with a value the athlete did not give (CODE_AND_ARCHITECTURE §1, PRODUCT_SCOPE "Três autoridades").
+/// with a value the athlete did not give (CODE_AND_ARCHITECTURE §1, PRODUCT_SCOPE "Três autoridades"). #158: CCP-ONB-1 carries a single
+/// sport, a plan without a race and the beginner who stopped (D05, D03, D12 lifted); only the contract's own hold remains (`IntakeHold`).
 enum BuildHold: String, CaseIterable, Sendable {
-    /// "Só corrida" / "Só força": the contract requires the other sport's minutes, long-run day and turn.
-    case singleSport = "D05"
-    /// No race: the Figma never asks the plan length; the contract requires `weeks`.
-    case noRaceWeeks = "D03"
-    /// 21 iniciante "Já corri e parei" with 1–3 days in 21b: minutes and the longest run are unknown and the contract requires them (SSCTR
-    /// 27/11: never zero-filled).
-    case beginnerRecent = "D12"
     /// One item, "Gestação atual ou parto nos últimos 12 meses": never encoded as PREGNANCY or POSTPARTUM, either would be a false record
-    /// (Founder #110). Held until CCP-ONB-1 (#109) carries a combined or unspecified condition.
+    /// (Founder #110). The contract holds it (`IntakeHold.specialPopulationNotStated`) unless a clinical sign is marked with it.
     case pregnancyCode = "D02"
 }
 
@@ -56,14 +50,11 @@ extension OnboardingDraft {
         return Fmt.dayString(last)
     }
 
-    /// The decisions that keep this draft from being sent, in the order of the flow.
+    /// The decisions that keep this draft from being sent: the contract's own hold on these answers (#158: never before the eligibility —
+    /// a clinical sign marked always reaches the engine, CCP-ONB-1 §X.1).
     var holds: [BuildHold] {
-        var h: [BuildHold] = []
-        if train != .both { h.append(.singleSport) }
-        if runs, runAim?.race == nil { h.append(.noRaceWeeks) }
-        if runAim == .noRace(.startRunning), runStart == .stopped, let r = recentRunDaysChoice, r != .none { h.append(.beginnerRecent) }
-        if care.contains(.pregnancyOrPostpartum) { h.append(.pregnancyCode) }
-        return h
+        guard care.contains(.pregnancyOrPostpartum), !care.contains(where: \.isClinical) else { return [] }
+        return [.pregnancyCode]
     }
 
     /// The six flags: "Nenhum destes" answers each one "não" and confirms the nonclinical statement. With an item marked, the marked flags are
@@ -72,66 +63,6 @@ extension OnboardingDraft {
         func flag(_ i: CareItem) -> Bool? { careNone ? false : (care.contains(i) ? true : nil) }
         return EligibilityScreen(status: careNone ? .nonclinicalConfirmed : nil, assessedAt: "", pain: flag(.pain), persistentPain: flag(.persistentPain),
                                  injury: flag(.injury), illness: flag(.illness), functionalLimitation: flag(.functionalLimitation), clinicalConcern: flag(.clinicalConcern))
-    }
-
-    /// SSCTR 27/11 (D12, D13): "Nunca corri" and "Já corri e parei" send 0 (never the past months); otherwise the band of 22.
-    var runTrainingMonths: Int? {
-        guard runAim == .noRace(.startRunning) else { return runBand?.months }
-        switch runStart {
-        case .never, .stopped: return 0
-        case .current: return runBand?.months
-        case nil: return nil
-        }
-    }
-
-    /// The last four weeks. Strength days come from 25 ("Nunca treinei" is zero days, the athlete's own answer). Running: "Nunca corri" is
-    /// zero (true facts); "Já corri e parei" sends the days of 21b, and zero minutes only with "Nenhum"; everyone else the counters of 21.
-    var recent: RecentTraining? {
-        let strengthDaysPerWeek = strengthBand == .never ? 0 : recentStrengthDays
-        guard let strengthDaysPerWeek else { return nil }
-        func with(_ d: Int, _ m: Int, _ l: Int) -> RecentTraining {
-            RecentTraining(strengthDaysPerWeek: strengthDaysPerWeek, runDaysPerWeek: d, runMinutesPerWeek: m, longestRunMinutes: l)
-        }
-        if runAim == .noRace(.startRunning) {
-            switch runStart {
-            case .never: return with(0, 0, 0)
-            case .stopped: return recentRunDaysChoice == RecentRunDays.none ? with(0, 0, 0) : nil
-            case .current, nil: break
-            }
-        }
-        guard let d = recentRunDays, let m = recentRunMinutes, let l = longestRunMinutes else { return nil }
-        return with(d, m, l)
-    }
-
-    var anchors: [PerformanceAnchor]? {
-        // "Nunca corri" is not asked for a result (23 is not in its flow): no anchor, truthfully.
-        guard hasResult == true else { return hasResult == false || runStart == .never ? [] : nil }
-        guard let d = resultDistance, let total = resultTotalSeconds, let day = resultDay, let measure = resultMeasure,
-              let effort = resultEffort, let tolerated = resultTolerated else { return nil }
-        // Founder #120 item 10 B: a "Teste" whose method the contract cannot carry calibrates nothing. It is not sent (no MANUAL default,
-        // SSCTR on CCP-ONB-1) and stays in the local profile; the onboarding is not held.
-        guard let kind = measure.kind else { return [] }
-        return [PerformanceAnchor(kind: kind, distance: d.rawValue, seconds: Double(total), date: day, measurement: measure.measurement,
-                                  rpe: Double(effort), tolerated: tolerated)]
-    }
-
-    /// The shared request, or why it cannot be sent. `today` dates the eligibility answer; `startDate` is the plan's first day (next Monday).
-    func build(athleteId: String, today: String, startDate: String) -> IntakeBuild {
-        let h = holds
-        if !h.isEmpty { return .held(h) }
-        // Today only a race reaches here (D03 and D05 hold the rest): the weeks come from the race day.
-        guard train == .both, let aim = runAim, let race = aim.race, let raceDay, let weeks = Self.planWeeks(start: startDate, race: raceDay),
-              let strengthAim, let age, let runMinutes, let longRunMinutes, let strengthMinutes, let longRunDay, let runTurn, let strengthTurn,
-              let equipment = equipmentCodes, let runMonths = runTrainingMonths, let strengthBand, let recent, let anchors,
-              careNone || !care.isEmpty else { return .incomplete }
-        var e = eligibility; e.assessedAt = today
-        let athlete = AthleteIntake(id: athleteId, ageYears: age, eligibility: e, specialPopulation: [], strengthTrainingMonths: strengthBand.months,
-                                    runTrainingMonths: runMonths, exerciseRotationPreference: "COACH_DECIDES",
-                                    goals: IntakeGoals(run: RunGoal(kind: "RACE", event: GoalEvent(kind: race.rawValue, date: raceDay)), strength: strengthAim.rawValue),
-                                    equipment: equipment, recent: recent, performanceAnchors: anchors)
-        let schedule = TrainingSchedule(strengthDays: strengthDays.sorted(), strengthMinutes: strengthMinutes, runDays: runDays.sorted(), runMinutes: runMinutes,
-                                        longRunMinutes: longRunMinutes, longRunDay: longRunDay, runTurn: runTurn.engineTurn, strengthTurn: strengthTurn.engineTurn)
-        return .ready(OnboardingAnswers(athlete: athlete, schedule: schedule, weeks: weeks, startDate: startDate))
     }
 
     /// 29: "Treino" is necessary (the plan is built only with it); the other two are the athlete's toggles, off until turned on.

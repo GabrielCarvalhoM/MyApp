@@ -52,7 +52,7 @@ final class OnboardingTests: XCTestCase {
         return a
     }
 
-    static let lucasGolden = #"{"athlete":{"ageYears":32,"eligibility":{"assessedAt":"2026-10-24","clinicalConcern":false,"functionalLimitation":false,"illness":false,"injury":false,"pain":false,"persistentPain":false,"status":"NONCLINICAL_CONFIRMED"},"equipment":["BARBELL","RACK","BENCH","DUMBBELLS","MACHINES"],"exerciseRotationPreference":"COACH_DECIDES","goals":{"run":{"event":{"date":"2026-12-20","kind":"10K"},"kind":"RACE"},"strength":"STRENGTH"},"id":"i101-athlete","performanceAnchors":[{"date":"2026-10-18","distance":"5K","kind":"RACE_RESULT","measurement":"OFFICIAL","rpe":9,"seconds":1308,"tolerated":true}],"recent":{"longestRunMinutes":80,"runDaysPerWeek":4,"runMinutesPerWeek":200,"strengthDaysPerWeek":3},"runTrainingMonths":24,"specialPopulation":[],"strengthTrainingMonths":24},"schedule":{"longRunDay":5,"longRunMinutes":100,"runDays":[1,3,5,6],"runMinutes":60,"runTurn":"PM","strengthDays":[0,2,3],"strengthMinutes":55,"strengthTurn":"AM"},"startDate":"2026-10-26","weeks":8}"#
+    static let lucasGolden = #"{"athlete":{"ageYears":32,"eligibility":{"assessedAt":"2026-10-24","clinicalConcern":false,"functionalLimitation":false,"illness":false,"injury":false,"pain":false,"persistentPain":false,"status":"NONCLINICAL_CONFIRMED"},"equipment":["BARBELL","RACK","BENCH","DUMBBELLS","MACHINES"],"exerciseRotationPreference":"COACH_DECIDES","goals":{"run":{"event":{"date":"2026-12-20","kind":"10K","timeGoalMinutes":44.5},"kind":"RACE"},"strength":"STRENGTH"},"id":"i101-athlete","performanceAnchors":[{"conditions":[],"date":"2026-10-18","distance":"5K","kind":"RACE_RESULT","measurement":"OFFICIAL","rpe":9,"seconds":1308,"tolerated":true}],"recent":{"longestRunMinutes":80,"runDaysPerWeek":4,"runMinutesPerWeek":200,"strengthDaysPerWeek":3},"runTrainingMonths":24,"specialPopulation":[],"strengthTrainingMonths":24},"schedule":{"longRunDay":5,"longRunMinutes":100,"runDays":[1,3,5,6],"runMinutes":60,"runTurn":"PM","strengthDays":[0,2,3],"strengthMinutes":55,"strengthTurn":"AM"},"startDate":"2026-10-26","weeks":8}"#
 
     func testLucasSendsWhatTheFigmaAsked() throws {
         let a = try Self.answers(Self.lucas(), start: "2026-10-26", today: "2026-10-24")
@@ -92,7 +92,7 @@ final class OnboardingTests: XCTestCase {
         var started = Self.lucas(); started.runBand = nil; started.strengthBand = nil
         XCTAssertNil(started.runTrainingMonths)
         XCTAssertEqual(started.build(athleteId: "a", today: "2026-10-24", startDate: "2026-10-26"), .incomplete, "nothing is sent without them")
-        XCTAssertEqual(d.build(athleteId: "a", today: "2026-10-24", startDate: "2026-10-26"), .held([.singleSport]))
+        XCTAssertEqual(d.build(athleteId: "a", today: "2026-10-24", startDate: "2026-10-26"), .incomplete, "#158: nothing answered, nothing sent")
     }
 
     /// 27: "Nenhum destes" answers each flag "não" and confirms; a marked sign leaves the others unanswered (omitted, never "não").
@@ -112,14 +112,18 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(d.answered(.care), "no choice cannot continue")
     }
 
-    /// The open decisions hold the send; nothing is filled in to make it go (spec §6).
-    func testOpenDecisionsHoldTheSend() {
+    /// #158: CCP-ONB-1 lifts D05, D03 and D12; only the combined gestação/parto item holds (the contract's `IntakeHold`), and never with a
+    /// clinical sign marked beside it.
+    func testOnlyTheContractsHoldRemains() {
         var d = Self.lucas(); d.choose(train: .runOnly)
-        XCTAssertTrue(d.holds.contains(.singleSport), "D05")
+        XCTAssertTrue(d.holds.isEmpty, "D05 lifted")
         d = Self.lucas(); d.choose(aim: .noRace(.performance))
-        XCTAssertEqual(d.holds, [.noRaceWeeks], "D03: no plan length without a race")
+        XCTAssertTrue(d.holds.isEmpty, "D03 lifted")
         d = Self.lucas(); d.toggleCare(.pregnancyOrPostpartum)
         XCTAssertEqual(d.holds, [.pregnancyCode], "D02: the item is shown, its encoding waits")
+        XCTAssertEqual(d.build(athleteId: "a", today: "2026-10-24", startDate: "2026-10-26"), .held([.pregnancyCode]))
+        d.toggleCare(.pain)
+        XCTAssertTrue(d.holds.isEmpty, "a clinical sign beside it reaches the engine")
         for h in BuildHold.allCases { XCTAssertFalse(h.rawValue.isEmpty) }
     }
 
@@ -141,15 +145,16 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(d.runTrainingMonths, 0)
         XCTAssertEqual(d.recent, RecentTraining(strengthDaysPerWeek: 3, runDaysPerWeek: 0, runMinutesPerWeek: 0, longestRunMinutes: 0), "true zeros; strength from 25")
         XCTAssertEqual(d.anchors, [])
-        XCTAssertEqual(d.holds, [.noRaceWeeks])
+        XCTAssertTrue(d.holds.isEmpty)
         d.choose(start: .stopped)
         XCTAssertEqual(d.runTrainingMonths, 0, "never the past months")
         XCTAssertNil(d.recentRunMinutes, "the counters of 21 are dropped")
         d.recentRunDaysChoice = RecentRunDays.none
         XCTAssertEqual(d.recent, RecentTraining(strengthDaysPerWeek: 3, runDaysPerWeek: 0, runMinutesPerWeek: 0, longestRunMinutes: 0))
         d.recentRunDaysChoice = .two
-        XCTAssertNil(d.recent, "minutes and longest run unknown: never zero-filled")
-        XCTAssertEqual(d.holds, [.noRaceWeeks, .beginnerRecent])
+        XCTAssertEqual(d.recent, RecentTraining(strengthDaysPerWeek: 3, runDaysPerWeek: 2, runMinutesPerWeek: nil, longestRunMinutes: nil),
+                       "minutes and longest run unknown: omitted, never zero-filled")
+        XCTAssertTrue(d.holds.isEmpty, "D12 lifted")
         d.choose(start: .current)
         XCTAssertNil(d.runTrainingMonths, "Corro hoje asks 22")
         d.runBand = .underSixMonths
