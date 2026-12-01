@@ -260,10 +260,10 @@ struct AppTabs: View {
         #endif
     }
 
-    /// Hoje, or the load error in its place (`577:2074`): the tabs stay, and "Ver o plano salvo" opens Plano.
+    /// Hoje, or the load error in its place (`577:2074`): the tabs stay.
     @ViewBuilder private var today: some View {
         if case .operationalError(let code) = model.route {
-            LoadErrorView(code: code, retry: { Task { await model.load() } }, openSavedPlan: { tab = .plan })
+            LoadErrorView(code: code, retry: { Task { await model.load() } })
         } else {
             TodayView(openProfile: { todayPath.append(.profile) },
                       openSession: { todayPath.append(.session($0.id, $0.date)) },

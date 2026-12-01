@@ -1,30 +1,30 @@
 import SwiftUI
 
 /// What the load error on Hoje (`577:2074` "Hoje / Sistema · erro ao carregar") shows. Pure, so the mapping is unit-tested: the stale-version
-/// code keeps its own explanation; "Ver o plano salvo neste aparelho" only when the record still reads weeks to show; the last update only
-/// when this run read the record in full before.
+/// code keeps its own explanation; "Seu plano continua salvo" and "Nada do que você registrou foi perdido" only when the record still read
+/// its weeks (QRE #183 P2); the last update only when this run read the record in full before. "Ver o plano salvo neste aparelho" is not
+/// offered: without a plan read a hold cannot be ruled out, so Plano shows no week (QRE #183 P1).
 struct LoadErrorContent: Equatable {
+    let savedClaim: Bool
     let body: String
     let lastUpdate: String?
-    let offersSavedPlan: Bool
 
-    static func of(code: String, hasSavedPlan: Bool, lastReadAt: Date?, timeZone: TimeZone = .current) -> LoadErrorContent {
-        LoadErrorContent(body: code == "CONFLICT_STALE_VERSION" ? L.t("state.stale.body") : L.t("loadError.body"),
-                         lastUpdate: lastReadAt.map { L.f("loadError.lastUpdate", Fmt.weekdayAndTime($0, in: timeZone)) },
-                         offersSavedPlan: hasSavedPlan)
+    static func of(code: String, weeksRead: Bool, lastReadAt: Date?, timeZone: TimeZone = .current) -> LoadErrorContent {
+        let body = code == "CONFLICT_STALE_VERSION" ? L.t("state.stale.body") : L.t(weeksRead ? "loadError.body" : "loadError.cause")
+        return LoadErrorContent(savedClaim: weeksRead, body: body,
+                                lastUpdate: lastReadAt.map { L.f("loadError.lastUpdate", Fmt.weekdayAndTime($0, in: timeZone)) })
     }
 }
 
-/// Hoje when the record could not be read (`577:2074`): the tab bar stays (the shell places it), "Tentar de novo" reads again and "Ver o
-/// plano salvo neste aparelho" opens Plano when there is one. No start here: without a plan read nothing may start (`unplannedRunGate`).
+/// Hoje when the record could not be read (`577:2074`): the tab bar stays (the shell places it) and "Tentar de novo" reads again. No start
+/// here: without a plan read nothing may start (`unplannedRunGate`).
 struct LoadErrorView: View {
     let code: String
     var retry: () -> Void
-    var openSavedPlan: () -> Void
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let c = LoadErrorContent.of(code: code, hasSavedPlan: model.hasSavedPlan, lastReadAt: model.lastReadAt)
+        let c = LoadErrorContent.of(code: code, weeksRead: model.weeksRead, lastReadAt: model.lastReadAt)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {   // `577:2089` "Data e perfil": the device's day (no plan day was read); the avatar is still loading
@@ -34,7 +34,8 @@ struct LoadErrorView: View {
                 }
                 .padding(.top, 6).padding(.horizontal, RM.Space.gutter)
                 VStack(alignment: .leading, spacing: 12) {   // `577:2092`
-                    (Text(L.t("loadError.lead") + " ").foregroundStyle(RM.Palette.textoTerciario) + Text(L.t("loadError.rest")))
+                    (Text(L.t("loadError.lead") + (c.savedClaim ? " " : "")).foregroundStyle(c.savedClaim ? RM.Palette.textoTerciario : RM.Palette.textoPrimario)
+                     + Text(c.savedClaim ? L.t("loadError.rest") : ""))
                         .rmText(.manchete).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                     Text(c.body).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
                 }
@@ -42,21 +43,6 @@ struct LoadErrorView: View {
                 panels(c).padding(.top, 22)
                 VStack(spacing: 10) {   // `577:2115`
                     PrimaryActionButton(L.t("common.tryAgain"), icon: .repetir, action: retry).accessibilityIdentifier("state-retry")
-                    if c.offersSavedPlan {
-                        Button(action: openSavedPlan) {
-                            HStack(spacing: 10) {
-                                RMIconView(.lista, size: 18)
-                                Text(L.t("loadError.savedPlan")).rmText(.botao).multilineTextAlignment(.center)
-                            }
-                            .foregroundStyle(RM.Palette.textoPrimario)
-                            .padding(.horizontal, 16)
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(RM.Palette.fundoElevado2, in: Capsule())
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(PressableStyle())
-                        .accessibilityIdentifier("state-saved-plan")
-                    }
                 }
                 .padding(.top, 26).padding(.horizontal, RM.Space.gutter)
             }

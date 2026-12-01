@@ -1,3 +1,4 @@
+import CoachingPresentation
 import SwiftUI
 
 /// Perfil (`512:985` "Perfil / Visão geral"). Only the rows the app can back today (#163 B5): a row whose screen or data needs a contract
@@ -29,7 +30,7 @@ struct ProfileScreen: View {
                 }
                 .padding(.top, 4)
                 VStack(spacing: 6) {   // `512:1007` "Identidade"
-                    ProfileAvatar(initials: model.initials)
+                    ProfileAvatar(initials: model.initials, runShare: ProfileAvatar.runShare(model.plan?.week?.sessions ?? []))
                     Text(model.athleteName).rmText(.manchete).multilineTextAlignment(.center).padding(.top, 10)
                 }
                 .frame(maxWidth: .infinity)
@@ -67,13 +68,24 @@ struct ProfileScreen: View {
     }
 }
 
-/// `512:1008` "Avatar · anel do foco": 104 pt ring split between run and strength (the same split as Hoje's avatar), initials in the middle.
+/// `512:1008` "Avatar · anel do foco (corrida 60, força 40)": the ring shows the plan's real division between run and strength (QRE #183
+/// P3): the share of the current week's planned minutes; an even split when the plan was not read or plans no minutes of either.
 struct ProfileAvatar: View {
     let initials: String
+    var runShare: Double = 0.5
+
+    static func runShare(_ sessions: [PlannedSession]) -> Double {
+        func minutes(_ sport: String) -> Double {
+            sessions.filter { $0.sport.raw == sport }.compactMap { $0.prescription?.durationMinutes }.reduce(0, +)
+        }
+        let run = minutes("RUN"), strength = minutes("STRENGTH")
+        return run > 0 && strength > 0 ? run / (run + strength) : 0.5
+    }
+
     var body: some View {
         ZStack {
-            Circle().trim(from: 0, to: 0.5).stroke(RM.Palette.corrida, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
-            Circle().trim(from: 0.5, to: 1).stroke(RM.Palette.forca, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Circle().trim(from: 0, to: runShare).stroke(RM.Palette.corrida, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Circle().trim(from: runShare, to: 1).stroke(RM.Palette.forca, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
             Circle().fill(RM.Palette.fundoElevado2).frame(width: 84, height: 84)
             Text(initials).rmText(.numeroM).lineLimit(1).minimumScaleFactor(0.6).frame(width: 70)
         }

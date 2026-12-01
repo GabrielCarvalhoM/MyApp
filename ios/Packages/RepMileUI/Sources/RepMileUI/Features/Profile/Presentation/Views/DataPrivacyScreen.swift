@@ -1,7 +1,7 @@
 import CoachingPresentation
 import SwiftUI
 
-/// Perfil › Dados e privacidade (`842:1948`). What is kept and why, the consents and the rights the app backs today (#163 B5): erase health
+/// Perfil › Dados e privacidade (`842:1948`). What is kept and why, the consents (all three revocable here) and the rights the app backs today (#163 B5): erase health
 /// reports and erase the account. Export, correct data, the anonymous-use consent and the privacy policy note need what V1 does not have yet
 /// and are left out. The writes and the erase confirmation live in `ProfileViewModel`; this view renders them.
 struct DataPrivacyScreen: View {
@@ -88,18 +88,12 @@ struct DataPrivacyScreen: View {
         }
     }
 
-    /// `842:2024`: coaching is required (no switch); health signals and learning show the state the engine recorded here, as a switch that
-    /// does the one opposite write. A state this screen does not know is never drawn as on or off: one menu offers both writes instead.
+    /// `842:2024`: each purpose shows the state the engine recorded here, as a switch that does the one opposite write. A state this screen
+    /// does not know is never drawn as on or off: one menu offers both writes instead. Coaching keeps its revocation in the app (QRE #183:
+    /// K13 stays open; Figma's "Necessário" label is not applied until it is decided).
     @ViewBuilder private var consents: some View {
-        HStack(spacing: 12) {
-            consentText(.coaching)
-            Text(L.t("privacy.consent.required")).rmText(.rotulo, RM.Palette.textoSecundario)
-                .padding(.horizontal, 10).padding(.vertical, 4).background(RM.Palette.fundoElevado2, in: Capsule())
-        }
-        .padding(.vertical, 14)
-        .accessibilityElement(children: .combine)
-        ForEach([ConsentPurpose.healthSignals, .learning], id: \.self) { p in
-            RMDivider()
+        ForEach(Array(ConsentPurpose.allCases.enumerated()), id: \.element) { i, p in
+            if i > 0 { RMDivider() }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 12) {
                     consentText(p)
@@ -144,6 +138,7 @@ struct DataPrivacyScreen: View {
             }
             .disabled(viewModel.isWriting)
             .accessibilityLabel(L.t("profile.consent." + p.rawValue))
+            .accessibilityHint(L.t("profile.consent.grant") + ", " + L.t("profile.consent.revoke"))
             .accessibilityIdentifier("consent-menu-\(p.rawValue)")
         }
     }

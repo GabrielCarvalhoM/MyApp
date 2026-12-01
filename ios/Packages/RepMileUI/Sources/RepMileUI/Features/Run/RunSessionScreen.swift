@@ -58,6 +58,7 @@ struct RunSessionScreen: View {
         switch r {
         case .outsideV1Scope: L.t("state.outsideScope.title")
         case .screenRequired: L.t("state.screenRequired.title")
+        case .recordUnavailable: L.t("state.opError.title")   // QRE #183 P2: no plan read is not a safety pause
         default: L.t("state.blocked.title")
         }
     }

@@ -132,6 +132,7 @@ final class ProfileZonesTests: XCTestCase {
         XCTAssertFalse(el(app, "consent-menu-LEARNING").exists)
         XCTAssertFalse(el(app, "consent-failed-LEARNING").exists)
         XCTAssertTrue(el(app, "consent-menu-HEALTH_SIGNALS").exists, "another purpose stays unknown")
+        XCTAssertTrue(el(app, "consent-menu-COACHING").exists, "coaching stays revocable in the app (K13 open)")
         attach(app, "842:1948 — consentimento registrado (Aprendizado desligado)")
     }
 
@@ -158,7 +159,7 @@ final class ProfileZonesTests: XCTestCase {
             XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 10))
             app.buttons["open-profile"].tap()
             XCTAssertTrue(el(app, "screen-profile").waitForExistence(timeout: 5))
-            for gone in ["profile-synthetic", "consent-revoke-COACHING"] { XCTAssertFalse(el(app, gone).exists, gone) }
+            XCTAssertFalse(el(app, "profile-synthetic").exists)
             XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'quando houver'")).firstMatch.exists)
             for id in ["profile-close", "profile-hr-zones", "profile-language", "profile-data-privacy"] { XCTAssertTrue(el(app, id).exists, id) }
             Thread.sleep(forTimeInterval: 0.8)

@@ -151,8 +151,11 @@ public final class AppModel {
         return r
     }
 
-    /// The load error (`577:2074`) offers "Ver o plano salvo neste aparelho" only when the record still reads weeks to show.
-    public var hasSavedPlan: Bool { route.isOperationalError && !weeks.isEmpty }
+    /// The tabs are open but the plan was not read (a load error, `577:2074`): a hold cannot be ruled out (nil ≠ false), so no screen shows
+    /// a prescription, a target or planned volume, and nothing starts (QRE #183 P1).
+    public var planUnverified: Bool { plan == nil }
+    /// The record still read its weeks: only then may the load error say the plan is still saved (QRE #183 P2).
+    public var weeksRead: Bool { !weeks.isEmpty }
 
     public var initials: String {
         athleteName.split(separator: " ").prefix(2).compactMap { $0.first }.map(String.init).joined().uppercased()

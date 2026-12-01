@@ -81,8 +81,8 @@ final class NavigationTests: XCTestCase {
         }
     }
 
-    /// #163 I17 (`577:2074`): the stale-version error is Hoje under the tab bar; "Ver o plano salvo" opens Plano (the record still reads its
-    /// weeks); the + cannot start a run without a plan read (fail closed).
+    /// #163 I17 (`577:2074`): the stale-version error is Hoje under the tab bar; without a plan read Plano shows no week and the + cannot
+    /// start a run (fail closed, QRE #183).
     @MainActor
     func testStaleVersionErrorKeepsTheTabBar() {
         let app = launch("stale")
@@ -90,13 +90,11 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-today"].exists)
         XCTAssertTrue(app.buttons["state-retry"].exists)
         attach(app, "577:2074 — erro ao carregar com a tab bar")
-        let saved = app.buttons["state-saved-plan"]
-        XCTAssertTrue(saved.waitForExistence(timeout: 5))
-        var tries = 0
-        while !saved.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
-        saved.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["screen-plan"].waitForExistence(timeout: 5))
-        attach(app, "577:2074 → Plano salvo")
+        XCTAssertFalse(app.buttons["state-saved-plan"].exists, "QRE #183 P1: no saved plan is offered without a plan read")
+        app.buttons["tab-plan"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["plan-unverified"].waitForExistence(timeout: 5), "Plano shows no week while a hold cannot be ruled out")
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'plan-session-'")).firstMatch.exists)
+        attach(app, "577:2074 → Plano sem verificação")
         app.buttons["tab-add"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["add-run-blocked"].waitForExistence(timeout: 5), "no unplanned run without a plan read")
         attach(app, "577:2074 — + sem corrida avulsa")
