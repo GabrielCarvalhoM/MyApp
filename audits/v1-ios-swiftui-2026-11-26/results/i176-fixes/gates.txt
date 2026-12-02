@@ -1,0 +1,16 @@
+# #176 #177 #181 (teste do fundador no iPhone, 01/12) · código em 2aa19c35 (commits seguintes: só evidência)
+guard: 1715 caminhos alterados · 1715 OK · 0 exigem aprovação · 0 proibidos · exit 0
+swift-size: 204 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline (maiores deste incremento: WeekPanels 234, PlanWeekView 176, PlanPhasesModel 162)
+copy: 1241 chaves x 3 idiomas; novas chaves en/es = PENDING_TRANSLATION (66 exercícios, plan.phases.*, plan.month.*)
+  merge da base (#170, #183): o #183 tinha editado Localizable.strings sem o copy.psv; copy.psv voltou a gerar exatamente as strings da base
+  (35 chaves restauradas, 14 removidas, profile.consent.COACHING = Treino) + as deste incremento; única diferença intencional: exercise.dead-bug pt-BR "Inseto morto"
+RepMileUI unit tests (xcodebuild test -scheme RepMileUI, RepMile-C-i176, 2aa19c35): Executed 367 tests, with 0 failures (unit-tests.txt)
+  novos: PlanI176Tests 9, ExerciseNameTests 4 (lê CoachingCore/r7/b0/REPERTOIRE_CATALOG_B0.json: 76 ids, todos com nome pt-BR)
+XCUITest: PlanI176UITests 5 + TodayFocusUITests 6 (testSwipeMovesTheFocus substituído por testSwipeScrollsTheStripWithoutMovingTheFocus)
+sim.sh all --sim RepMile-C-i176 em 2aa19c35: exit 0 · 125/125 passed · 0 failed · 0 skipped · sim-manifest-all.json
+  simulador: RepMile-C-SwiftUI ficou ocupado por um runner travado de outro agente (PID 31554, laço de swipe por 3h40) e depois preso em
+  "Shutting Down" no CoreSimulator; as rodadas foram no simulador dedicado RepMile-C-i176 (mesmo iPhone 18 Pro / iOS 27.2).
+  Rodadas anteriores: f5ba1b6d em RepMile-C-SwiftUI 119/120 (ExecutionAndSafetyTests.testPlannedStrengthConfirmedAsPrescribed instável;
+  a suíte passou 11/11 duas vezes em seguida); f5ba1b6d em RepMile-C-i176 116/120 (AppearanceUITests: XCUIDevice.appearance sem efeito no
+  simulador recém-criado; passou 125/125 na rodada final).
+captures/: claro e escuro, nome com o nó do Figma, meia resolução, SHA256SUMS (captures.sh)

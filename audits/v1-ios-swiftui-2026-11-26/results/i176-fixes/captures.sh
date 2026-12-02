@@ -1,4 +1,5 @@
 #!/bin/bash
+# Note (coordinator, 02/12): from now on tests run only through tools/orchestration/sim.sh (machine-wide slots); this script calls xcodebuild directly and was used once on 2aa19c35.
 # #176 #177 captures: runs PlanI176UITests on one simulator in light and dark (PT-BR) and exports the named screenshots ("i176|i177|i181 <Figma node> …")
 # to captures/<claro|escuro>/ at half resolution, with SHA256SUMS. Every screenshot is a real simulator capture of the fixture composition.
 #   audits/v1-ios-swiftui-2026-11-26/results/i176-fixes/captures.sh <simulator name> [claro|escuro ...]
@@ -15,7 +16,7 @@ for m in "${MODES[@]}"; do
   # At most five UI suites on this Mac at once (AGENTS.md rule 5, Founder 01/12).
   while [ "$(pgrep -f '^/Applications/Xcode[^ ]*/xcodebuild .*test' | wc -l | tr -d ' ')" -ge 5 ]; do sleep 20; done
   ( cd "$ROOT/ios/App" && xcodebuild test -project RepMile.xcodeproj -scheme RepMile -destination "platform=iOS Simulator,id=$UDID" \
-      -derivedDataPath "$ROOT/ios/.build/DD-i176-ui" -only-testing:RepMileUITests/PlanI176UITests -only-testing:RepMileUITests/TodayFocusUITests -resultBundlePath "$rb" >"$TMP/$m.log" 2>&1 )
+      -derivedDataPath "$ROOT/ios/.build/DerivedData-C" -only-testing:RepMileUITests/PlanI176UITests -only-testing:RepMileUITests/TodayFocusUITests -resultBundlePath "$rb" >"$TMP/$m.log" 2>&1 )
   rc=$?; echo "$m: xcodebuild exit $rc · $(grep -E 'Executed [0-9]+ tests' "$TMP/$m.log" | tail -1 | sed 's/^[[:space:]]*//')"
   [ $rc -eq 0 ] || status=1
   mkdir -p "$TMP/$m" "$OUTDIR/$m"
