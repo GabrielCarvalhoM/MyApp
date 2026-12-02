@@ -12,3 +12,7 @@ sim.sh test --appearance dark em ba134d0b: 124/129; os 5 que falham são Appeara
 captures/: 15 telas × claro/escuro, extraídas dos Tests.xcresult das rodadas do sim.sh (captures.sh), meia resolução, SHA256SUMS
   regra 12 (QRE): Fases antes do início e janeiro do race29 → "i176 596-2125 fases antes do início race29", "i176 596-1812 janeiro race29*"
 copy: o copy.psv parte da base (#187) com as chaves deste incremento; Dead bug, Dead bug (técnica) e Bird dog (card #194, provisório)
+# Corte do gráfico de Fases na semana da prova (decisão do coordenador 02/12) · código em 4d54ab3d
+RepMileUI unit (sim.sh test --package ios/Packages/RepMileUI): 398/398 (+ testTheVolumeChartEndsAtTheRaceWeek: race29 sem barra depois de 05/01) · unit-manifest.json
+sim.sh test --only RepMileUITests/PlanI176UITests: claro 5/5, escuro 5/5 · sim-manifest-focused-{light,dark}.json
+captures/: só as telas de Fases (596-2125) refeitas desses dois runs; as demais seguem de ba134d0b (sem mudança visual fora de Fases)
