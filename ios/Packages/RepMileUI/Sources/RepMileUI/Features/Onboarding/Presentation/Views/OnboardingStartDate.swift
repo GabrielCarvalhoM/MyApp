@@ -74,7 +74,7 @@ struct OnboardingStartDateStep: View {
         .accessibilityIdentifier("ob-start-\(o.choice.rawValue)")
     }
 
-    /// The row's line: its day ("Ter, 1 dez. A semana 1 vai de hoje a seg, 7 dez." / "Seg, 7 dez. A primeira semana começa inteira." /
+    /// The row's line: its day ("Ter, 1 dez. A semana 1 vai de hoje a seg, 7 dez." / "Seg, 7 dez. A semana 1 vai de seg, 7 dez a dom, 13 dez." /
     /// "Até ter, 29 dez. O calendário abre aqui mesmo." / the picked "Qui, 3 dez."), or why it cannot be chosen.
     private func detail(_ o: OnboardingViewModel.StartOption, selected: Bool) -> String {
         if let issue = o.issue ?? (selected ? vm.startIssue : nil) { return L.t("ob.startDate.issue.\(issue.key)") }
@@ -82,7 +82,9 @@ struct OnboardingStartDateStep: View {
         case .today:
             guard let day = o.day, let end = OnboardingDraft.add(6, to: day) else { return "" }
             return L.f("ob.startDate.today.detail", Fmt.weekdayAndDate(day), OBText.weekdayCommaDayMonth(end))
-        case .nextMonday: return o.day.map { L.f("ob.startDate.nextMonday.detail", Fmt.weekdayAndDate($0)) } ?? ""
+        case .nextMonday:   // SSCTR: week 1 is always 7 days from the start, so no option is "inteira" and the others shorter
+            guard let day = o.day, let end = OnboardingDraft.add(6, to: day) else { return "" }
+            return L.f("ob.startDate.nextMonday.detail", Fmt.weekdayAndDate(day), OBText.weekdayCommaDayMonth(day), OBText.weekdayCommaDayMonth(end))
         case .custom:
             if let day = o.day { return L.f("ob.startDate.custom.picked", Fmt.weekdayAndDate(day)) }
             return vm.startWindow.last.map { L.f("ob.startDate.custom.detail", OBText.weekdayCommaDayMonth($0)) } ?? L.t("ob.startDate.custom.detail.short")

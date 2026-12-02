@@ -99,7 +99,7 @@ final class StartDateUITests: XCTestCase {
         el(app, "ob-start-nextMonday").tap()
         waitEnabled(app.buttons["ob-next"], true, "Próxima segunda-feira chosen")
         XCTAssertTrue(el(app, "ob-start-nextMonday").label.contains("Seg,"), el(app, "ob-start-nextMonday").label)
-        XCTAssertTrue(el(app, "ob-start-nextMonday").label.contains("A primeira semana começa inteira"))
+        XCTAssertTrue(el(app, "ob-start-nextMonday").label.contains("A semana 1 vai de seg,"))
         attach(app, "178 11b 1761-187 quando começar · próxima segunda")
         buildAndGoToday(app, label: "começa segunda")
         attach(app, "175 20 1693-504 hoje · antes do início · segunda")
