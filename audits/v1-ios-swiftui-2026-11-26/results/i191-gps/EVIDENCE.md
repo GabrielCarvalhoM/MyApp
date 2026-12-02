@@ -22,15 +22,36 @@ After the fix, both builds carry `UIBackgroundModes => [location]`. The diff aga
 
 The screenshot shows the system permission prompt (`screenshots/`, half resolution).
 
-## Simulator route run (`RunGPSRouteUITests`, `sim.sh test --only`, 1/1, 587 s; `route-ui-manifest.json`, `screenshots/i191-0*`)
+## Simulator route run (`RunGPSRouteUITests`, opt-in, `sim.sh test --only … --gps-route` on `a9caf3ed`, clean tree; `route-ui-manifest.json`, `screenshots/i191-0*`)
 Fixture `today`: Longão started from Hoje, with the real CoreLocation source (no `-simulatedLocation`).
 1. The when-in-use prompt is accepted through the springboard. While it is open, the screen shows "Localização não pedida" and never
    "desligada nos Ajustes" (`i191-01`).
-2. `XCUIDevice.shared.location` then walks the same synthetic 2.5 km curvy loop at 4.5 m/s, one point per second, timestamped now.
-3. From second 150 to second 270 the app is in the background (home button, `i191-03`).
+2. `XCUIDevice.shared.location` then walks the same synthetic 2.5 km curvy loop at 4.5 m/s, one point per second.
+3. From second 190 to second 370 the app is in the background (home button, `i191-03`), on the curvy part of the loop: 810 m of path whose
+   straight line is 518 m.
 
 Result: **2,5 km shown for a 2500.0 m route** (`i191-04`). The display has one decimal, so the measured distance is 2.45 to 2.55 km, within 2%.
-The GPS is still active at the end.
+
+**Negative control** (`negative-control.txt`, local only, never committed): the same test on a build without `INFOPLIST_FILE` (the guard
+phase removed and the Debug assert disabled for that build). The built app has no `UIBackgroundModes`. The test **fails**, showing **2,2 km**
+(`screenshots/i191-controle-negativo-sem-modo-de-fundo-2-2-km.png`), as the chord predicts: −292 m.
+
+The test is opt-in (~10 min). It runs only with `RM_GPS_ROUTE=1` (`sim.sh --gps-route`). Otherwise its class contributes no test, so a
+normal `sim.sh all` neither runs nor skips it.
+
+## Build guard (`build-guard.txt`)
+A Run Script phase on RepMile reads `$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)`, declared as its input, and fails the build without
+`UIBackgroundModes=location`.
+- With the project settings: Debug simulator and Release `generic/platform=iOS` pass.
+- With `INFOPLIST_FILE` emptied: both fail with `error: #191 …`.
+
+## Pause and persistence (QRE P2-4, P3-1)
+- **Paused:** the source goes to `kCLLocationAccuracyHundredMeters` with a 50 m distance filter. The stream stays on and nothing is
+  suspended. `resume()` restores Best with no filter.
+- **Running:** the active file is rewritten at most every 25 s, and at once on start, pause, resume, finish and step changes. After a
+  killed process, at most the last 25 s of fixes are lost.
+- **Distance:** computed once per fix, cached per recording.
+- Tests: `PauseAndPersistTests` (5).
 
 ## Location state while the prompt is open (fixed)
 CoreLocation reports `kCLErrorDenied` (log: "Location access was denied; but not bailing early") as soon as updates start before the
@@ -40,7 +61,7 @@ answer. `didFailWithError` mapped that error straight to `.denied` ("desligada n
 
 Updates asked before the answer are started again once authorised. Unit test: `testADeniedErrorBeforeTheAnswerIsNotADenial`.
 
-## Replays (RunRecorder package, `swift test`: 26/26; `runrecorder-swift-test.txt`)
+## Replays (RunRecorder package, `swift test`: 31/31; `runrecorder-swift-test.txt`)
 All tracks are synthetic: a parametric loop (ellipse plus wiggles) scaled to 2.5 km, sampled at 1 Hz at 3.3 m/s. The noise is seeded: an AR(1)
 bias (3 m, τ 120 s), plus jitter (0.3 to 0.6 m), plus 2% imprecise fixes (45 m), which are dropped.
 
@@ -54,8 +75,11 @@ bias (3 m, τ 120 s), plus jitter (0.3 to 0.6 m), plus 2% imprecise fixes (45 m)
 Standing still for 90 s with the same noise model, over 20 draws, is never a gap. The counted drift averages 0.8 m (max 5 m).
 Not asserted: with an independent jitter of 1.0 m per second, the error reaches +2.9 to +3.5% (an over-count, from the noise).
 
-## Gates
-- `sim.sh all --sim RepMile-C-SwiftUI` on `b7b6e037`: **124/124** passed, 0 skipped (`sim-manifest.json`, `test-summary.json`; the route run inside it again shows 2,5 km). That is 121 UI tests (incl. `RunGPSRouteUITests`) plus 3 of
-  `RepMileAppTests` (app-hosted: `Bundle.main` of RepMile.app declares `UIBackgroundModes ∋ location`, and the generated keys are still merged).
-- RepMileUI unit tests: **354/354** (`sim.sh test --package ios/Packages/RepMileUI`, on `6a003660`; later commits do not touch packages) (`unit-manifest.json`).
+## Gates (HEAD `a9caf3ed`, clean tree; later commits are evidence only)
+- RunRecorder `swift test`: **31/31** (`runrecorder-swift-test.txt`).
+- RepMileUI unit tests: **354/354** (`sim.sh test --package ios/Packages/RepMileUI`; `unit-manifest.json`).
+- `sim.sh all --sim RepMile-C-SwiftUI`: **123/123**, 0 skipped (`sim-manifest.json`, `test-summary.json`). That is 120 UI tests plus 3 of
+  `RepMileAppTests` (app-hosted: `Bundle.main` of RepMile.app declares `UIBackgroundModes ∋ location`, and the generated keys are still
+  merged). The opt-in route test is not part of it.
+- `sim.sh test --only RepMileUITests/RunGPSRouteUITests --gps-route`: **1/1**, 2,5 km.
 - `guard.mjs`: 0 forbidden. `swift-size.mjs`: 0 over the limit.
