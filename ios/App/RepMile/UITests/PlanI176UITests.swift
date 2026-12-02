@@ -91,6 +91,20 @@ final class PlanI176UITests: XCTestCase {
         attach(app, "i176 596-2125 fases antes do início race29")
     }
 
+    /// `509:351` "Fases até a prova" on the Semana ends at the race week (race29: the 10K on 5 Jan; the engine plans three weeks after it).
+    @MainActor
+    func testWeekChartEndsAtTheRaceWeek() {
+        let app = launch("race29-onboarded")
+        app.buttons["tab-plan"].tap()
+        let chart = el(app, "plan-phases")
+        XCTAssertTrue(chart.waitForExistence(timeout: 10))
+        XCTAssertTrue(scrollClearOfTabBar(app, chart))
+        attach(app, "i176 509-351 semana fases até a prova race29")
+        func bars(_ day: String) -> Int { chart.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", day)).count }
+        XCTAssertGreaterThan(bars("4 "), 0, "the race week (4 Jan) is the last bar")
+        for day in ["11 ", "18 ", "25 "] { XCTAssertEqual(bars(day), 0, "no bar for the week of \(day)Jan, after the race") }
+    }
+
     /// #181 (Figma 31 `644:545`, Superior): the engine's upper-body session (race29 capture) names every exercise by its popular pt-BR
     /// name; no catalogue id (`db-floor-press`, `one-arm-db-row`, `dead-bug`) reaches the screen.
     @MainActor

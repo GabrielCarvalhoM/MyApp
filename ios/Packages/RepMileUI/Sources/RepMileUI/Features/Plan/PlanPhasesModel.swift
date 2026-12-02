@@ -53,11 +53,11 @@ struct PlanPhasesModel: Equatable {
         // "8 semanas, 4 fases." + "Você está na terceira semana." (`596:2151`). With a race, the weeks and phases up to the race week (QRE #190
         // P2-2: the weeks the engine plans after it, POST_EVENT / NEXT_BLOCK, are not "to the race").
         let raceWeek = Self.raceWeekIndex(event: event, entries: entries)
-        let toRace = raceWeek.map { rw in entries.filter { $0.index <= rw } } ?? entries
+        let weeksToRace = raceWeek.map { rw in entries.filter { $0.index <= rw } } ?? entries
         let total = raceWeek.map { $0 + 1 } ?? totalWeeks ?? entries.count
-        chartEntries = weekPlan.filter { e in raceWeek.map { e.index <= $0 } ?? true }.sorted { $0.index < $1.index }
+        chartEntries = Self.toRace(weekPlan, weeks: weeks)
         // The phases the athlete sees named (a code without copy, e.g. POST_EVENT, gets no title, so it is not counted either).
-        let phaseCodes = toRace.compactMap { L.code("phase", $0.phase) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let phaseCodes = weeksToRace.compactMap { L.code("phase", $0.phase) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         let weeksText = total == 1 ? L.t("plan.phases.count.week") : L.f("plan.phases.count.weeks", "\(total)")
         let phasesText = phaseCodes.count == 1 ? L.t("plan.phases.count.phase") : L.f("plan.phases.count.phases", "\(phaseCodes.count)")
         headlineLead = phaseCodes.isEmpty ? weeksText + "." : L.f("plan.phases.headline", weeksText, phasesText)
@@ -152,6 +152,14 @@ struct PlanPhasesModel: Equatable {
     static func end(of weekStart: String) -> String? {
         Fmt.day(weekStart).flatMap { Fmt.calendar.date(byAdding: .day, value: 6, to: $0) }.map(Fmt.dayString)
     }
+    /// The `weekPlan` weeks up to the race week (the plan ends at the race in the Figma, `596:2125`, `509:351`), in order; every week when
+    /// the plan has no race. The charts "Volume até a prova" (Fases) and "Fases até a prova" (Semana) both read this.
+    static func toRace(_ weekPlan: [WeekPlanEntry], weeks: [Week]) -> [WeekPlanEntry] {
+        let event = weeks.flatMap(\.sessions).compactMap { $0.prescription?.event }.first
+        let raceWeek = raceWeekIndex(event: event, entries: weekPlan)
+        return weekPlan.filter { e in raceWeek.map { e.index <= $0 } ?? true }.sorted { $0.index < $1.index }
+    }
+
     /// The plan week that holds the race day (`weekPlan`'s own start dates); nil without a race.
     static func raceWeekIndex(event: RaceEvent?, entries: [WeekPlanEntry]) -> Int? {
         guard let event else { return nil }

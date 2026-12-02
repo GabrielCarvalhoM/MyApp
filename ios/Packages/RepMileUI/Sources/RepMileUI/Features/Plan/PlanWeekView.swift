@@ -44,7 +44,8 @@ struct PlanWeekView: View {
                 }
                 .padding(.top, 14)
                 .accessibilityIdentifier(s.timing == .past ? "plan-week-past" : "plan-move-hint")
-                PhasesChart(entries: model.weekPlan?.weeks ?? [], current: planIndex ?? 0, logged: model.logged, weeks: model.allWeeksWithCurrent).padding(.top, 16)
+                // `509:351` "Fases até a prova": the weeks up to the race week, as on Fases.
+                PhasesChart(entries: PlanPhasesModel.toRace(model.weekPlan?.weeks ?? [], weeks: model.allWeeksWithCurrent), current: planIndex ?? 0, logged: model.logged, weeks: model.allWeeksWithCurrent).padding(.top, 16)
             } else {
                 Text(L.t("plan.unavailable")).rmText(.corpo, RM.Palette.textoSecundario).padding(.top, 24)
             }
