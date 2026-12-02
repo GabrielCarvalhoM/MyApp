@@ -16,8 +16,8 @@ final class FixtureReplayTests: XCTestCase {
     /// Handoff C §8.1: every fixture of INDEX.json is read by the port that serves it, without failure.
     func testEveryIndexedFixtureDecodesThroughItsPort() throws {
         let files = try Repo.store.indexedFiles()
-        XCTAssertEqual(Set(files).count, 99)
-        XCTAssertEqual(files.count, 100, "INDEX.json lists hr5r-declared-presentation twice (generator output, not edited here)")
+        XCTAssertEqual(Set(files).count, 109, "99 + the 10 onb-* fixtures of CCP-ONB-1 (#109)")
+        XCTAssertEqual(files.count, 110, "INDEX.json lists hr5r-declared-presentation twice (generator output, not edited here)")
         for name in files {
             let obj = try Repo.store.object(name)
             if obj["ok"] as? Bool == false {
@@ -74,7 +74,9 @@ final class FixtureReplayTests: XCTestCase {
         for d in c.days { for m in d.marks { XCTAssertNil(m.minutes, m.id); XCTAssertTrue(m.details.isEmpty, m.id) } }
         XCTAssertNil(c.body)
         XCTAssertNil(c.next, "a hold offers no next session and no start")
-        XCTAssertEqual(c.heroLead, L.t("today.hero.paused"))
+        // #99 (Figma 72 `805:410`): under a clinical hold the headline is "Sem treino prescrito por enquanto", one tone.
+        XCTAssertEqual(c.heroLead, "")
+        XCTAssertEqual(c.heroRest, L.t("today.hero.held"))
         for s in plan.week?.sessions ?? [] { XCTAssertNil(pres.runSession(for: s), s.id) }
         // FND-ABC-04: the earlier plan stays in force, but a restart outside the V1 scope pauses Hoje the same way.
         let valid = try Repo.store.decode(PlanView.self, "13-plan-w1", at: "view")

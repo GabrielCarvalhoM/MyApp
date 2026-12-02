@@ -40,6 +40,7 @@ struct YesNo: View {
         Button(action: action) {
             Text(t).rmText(.rotulo, on ? RM.Palette.agoraSobre : RM.Palette.textoPrimario)
                 .frame(width: 56, height: 36).background(on ? RM.Palette.agora : RM.Palette.fundoElevado2, in: Capsule())
+                .frame(minHeight: 44).contentShape(Rectangle())   // 44 pt touch target around the 36 pt pill
         }
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }

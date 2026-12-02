@@ -1,0 +1,64 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "AB140F1F-5396-4334-8C12-C0DEE05D98D8",
+        "deviceName" : "RepMile-C-4",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 2,
+      "passedTests" : 165,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "RepMile · Built with macOS 27.0",
+  "expectedFailures" : 0,
+  "failedTests" : 2,
+  "finishTime" : 1796170767.088,
+  "passedTests" : 165,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1796166612.621,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "XCTAssertNotNil failed - the engine's answer is shown as the engine's answer (kept, changed, paused, held or a question)",
+      "targetName" : "RepMileUITests",
+      "testIdentifier" : 51,
+      "testIdentifierString" : "LiveSafetyJourneyTests/testNotFeeling100WithEverySignNoShowsTheEnginesAnswer()",
+      "testIdentifierURL" : "test://com.apple.xcode/RepMile/RepMileUITests/LiveSafetyJourneyTests/testNotFeeling100WithEverySignNoShowsTheEnginesAnswer",
+      "testName" : "testNotFeeling100WithEverySignNoShowsTheEnginesAnswer()"
+    },
+    {
+      "failureText" : "XCTAssertEqual failed: (\"nil\") is not equal to (\"Optional(\"nf-blocked\")\") - #161/#160: the engine's clinical route is shown",
+      "targetName" : "RepMileUITests",
+      "testIdentifier" : 53,
+      "testIdentifierString" : "LiveSafetyJourneyTests/testRedFlagShowsTheSafetyStateAndReadinessReachesTheEngine()",
+      "testIdentifierURL" : "test://com.apple.xcode/RepMile/RepMileUITests/LiveSafetyJourneyTests/testRedFlagShowsTheSafetyStateAndReadinessReachesTheEngine",
+      "testName" : "testRedFlagShowsTheSafetyStateAndReadinessReachesTheEngine()"
+    }
+  ],
+  "title" : "Test - RepMile",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "14% of duration",
+      "text" : "2 longest test runs with outlier durations exceeding 208.97s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 167
+}
