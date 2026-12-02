@@ -1,0 +1,12 @@
+PR #117 brought up to claude/v1-ios-integration 5235013b (merge 9cdc7687; INTEGRATION-RECONCILIATION-1 d4c619c0; integrity pointer 7b0fdc48; SANITIZATION-4R e94824d6). Gates on e94824d6.
+
+gate                       command                                                        result
+CoachingCore active        (cd CoachingCore && npm test)                                  1966/1966 pass (npm-test.txt)
+CoachingCore historical    npm run test:historical                                        53/53 (historical.txt)
+reconciliation verifier    node CoachingCore/scripts/v1-integration-reconciliation-1.mjs --check   91/91 identical (runtime of CCP79-AMENDMENT-4); bundle f17748f175b12358; only app-projections.mjs relinked, at 5235013b's bytes (reconciliation-1-check.txt)
+in-force amendment         v1-ccp79-item6-amendment.mjs --check                           fails only on "the production bundle is not the one the record binds" (by design; asserted by v1san-runtime-integrity test 5)
+CoachingHost bundle        build.sh --twice                                               deterministic; manifest checked; 108/108 shared fixtures equal (hr5r-carried not reproduced, as before)
+presentation fixtures      capture-fixtures.mjs                                           110 files, byte-identical to the merged tree
+Swift packages             swift-packages.sh --fronts=test                                CoachingPresentation 41, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14: PASS; RepMileUI iOS build OK;
+                                                                                          CoachingHost 72, 0 failures, 1 skipped = the documented opt-in real-Keychain test (swift-packages.txt)
+simulator                  sim.sh all                                                     run once at the top of the stack (#166), see ../pr166/

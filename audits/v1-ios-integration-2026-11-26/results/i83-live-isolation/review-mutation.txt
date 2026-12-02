@@ -1,0 +1,17 @@
+#83 review P2-1 · mutation check: the reinstall test fails when A's Keychain cleanup is broken (simulator only, RepMile-C-2)
+
+Local mutation, NEVER committed (ios/Packages/CoachingHost/Sources/CoachingHost/FirstLaunch.swift was restored with git checkout right
+after the build; `git diff --quiet -- ios/Packages` was checked before the review commit f7247a5f):
+  - guard let removed = keychain.deleteAllChecked() else { throw Incomplete.keychainUnavailable }
+  + guard let removed = keychain.listAccounts()?.count else { throw Incomplete.keychainUnavailable }
+  (the reconciliation still reports FRESH_INSTALL_PURGED, but removes nothing)
+
+Built into its own DerivedData (ios/.build/DerivedData-INT-mutant) from the review working tree (= f7247a5f + the mutation), 2026-11-27.
+xcodebuild test-without-building -only-testing:RepMileUITests/LiveCompositionTests/testAReinstallRemovesThePreviousInstallsKeychainItemsAndStartsANewAccount
+Result (as printed by that run; the raw log was in a session scratchpad that has since been cleared):
+  exit 65
+  LiveCompositionTests.swift:240: error: -[RepMileUITests.LiveCompositionTests testAReinstallRemovesThePreviousInstallsKeychainItemsAndStartsANewAccount]
+    : XCTAssertEqual failed: ("3") is not equal to ("0") - none of them is left once A has opened
+  Test Case '-[...testAReinstallRemovesThePreviousInstallsKeychainItemsAndStartsANewAccount]' failed (67.032 seconds).
+
+The same test on the real code passes, reading "FRESH_INSTALL_PURGED leftovers=2 remaining=0" on the reinstall (review-sim-all-c2.txt).

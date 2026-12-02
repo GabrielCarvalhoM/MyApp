@@ -10,12 +10,18 @@ struct TodayView: View {
     var startSession: (PlannedSession) -> Void
     var openChanges: () -> Void
     var openReadiness: () -> Void
+    /// Opens scrolled to the week strip or the race card (the Debug `-route today/week` of #98 and `today/race` of #122, for captures below
+    /// the fold). Nil in every other launch.
+    var scrollTo: TodayAnchor?
+    /// Called once the scroll is done, so the owner clears `scrollTo` (a later return to Hoje opens at the top, QRE P3).
+    var scrolled: () -> Void = {}
 
     var body: some View {
         if let plan = model.plan {
             let content = TodayContent.build(plan: plan, logged: model.logged, presentation: model.presentation, weekPlan: model.weekPlan,
                                              paused: [.outsideV1Scope, .clinicalHumanRequired].contains(model.globalGate),
                                              startability: model.startability(of:))
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header(content)
@@ -23,12 +29,13 @@ struct TodayView: View {
                     banner(plan)
                     WeekPanels(days: content.days, label: content.weekLabel) { openSession($0.session) }
                         .padding(.top, 22)
+                        .id(TodayAnchor.week)
                     if let s = content.summary {
                         Text(s).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.top, 6).padding(.horizontal, RM.Space.gutter)
                     }
                     actions(content)
-                    if let race = content.race { raceCard(race, content: content).padding(.top, 28).padding(.horizontal, RM.Space.gutter) }
+                    if let race = content.race { raceCard(race, content: content).padding(.top, 28).padding(.horizontal, RM.Space.gutter).id(TodayAnchor.race) }
                     VStack(spacing: 16) {
                         RMDivider()
                         Button(action: openChanges) { ChevronRow(title: L.t("today.changed.title"), detail: L.t("today.changed.detail")) }
@@ -36,18 +43,23 @@ struct TodayView: View {
                     }
                     .padding(.top, 22).padding(.horizontal, 24)
                 }
-                .padding(.bottom, 120)
             }
             .scrollIndicators(.hidden)
-            .background(alignment: .top) { glow(content) }
+            .background(alignment: .top) { RMGlow(color: Self.glowColor(content)) }
             .accessibilityIdentifier("screen-today")
+            .task(id: scrollTo) {
+                guard let scrollTo else { return }
+                proxy.scrollTo(scrollTo, anchor: .top)
+                scrolled()
+            }
+            }
         }
     }
 
-    private func glow(_ c: TodayContent) -> some View {
-        let color = (c.next?.sport ?? c.days.first { $0.isToday }?.marks.first?.sport)?.glow ?? RM.Palette.luzNeutra
-        return RadialGradient(colors: [color, color.opacity(0)], center: .center, startRadius: 0, endRadius: 310)
-            .frame(width: 620, height: 460).offset(y: -270 + 0).allowsHitTesting(false).accessibilityHidden(true)
+    /// The light of the next session's sport; neutral when nothing may start (a hold or a host gate, #99) or nothing is planned today.
+    static func glowColor(_ c: TodayContent) -> Color {
+        guard !c.paused else { return RM.Palette.luzNeutra }
+        return (c.next?.sport ?? c.days.first { $0.isToday }?.marks.first?.sport)?.glow ?? RM.Palette.luzNeutra
     }
 
     private func header(_ c: TodayContent) -> some View {
@@ -64,10 +76,14 @@ struct TodayView: View {
 
     private func hero(_ c: TodayContent) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            (Text(c.heroLead).foregroundColor(RM.Palette.textoTerciario) + Text(c.heroRest.isEmpty ? "" : " " + c.heroRest))
+            if let at = c.signalAt {   // Figma `805:448` "Sinal informado · …"
+                Text(L.f("today.signal", at)).rmText(.micro, RM.Palette.textoTerciario).accessibilityIdentifier("today-signal")
+            }
+            (Text(c.heroLead).foregroundColor(RM.Palette.textoTerciario) + Text(c.heroLead.isEmpty || c.heroRest.isEmpty ? c.heroRest : " " + c.heroRest))
                 .rmText(.manchete)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("today-headline")
             if let body = c.body { Text(body).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(.top, 16).padding(.horizontal, RM.Space.gutter)
@@ -85,14 +101,20 @@ struct TodayView: View {
 
     @ViewBuilder private func bannerView(_ banner: TodayBanner, _ plan: PlanView) -> some View {
         switch banner {
+        case .urgentHold where HoldPanel.layoutAvailable():
+            HoldPanel(plan: plan, guidance: .urgentCare, declareReady: openReadiness)
         case .urgentHold:
+            // #73 rendering, translated (QRE P1, #99): while the #99 copy is pending translation in this locale.
             UrgentCareBanner(reportKept: true, actionTitle: L.t("state.blocked.action"), action: openReadiness, announceKey: UrgentCareBanner.key(for: plan))
                 .accessibilityIdentifier("banner-blocked")
         case .gate(let gate):
             gateBanner(gate)
+        case .state(.blocked) where HoldPanel.layoutAvailable():
+            HoldPanel(plan: plan, guidance: plan.clinicalGuidance ?? .professionalAssessment, declareReady: openReadiness)
         case .state(.blocked):
             StateBanner(tone: .safety, icon: .pausa, title: L.t("state.blocked.title"), message: L.t("state.blocked.body.interim"),
                         actionTitle: L.t("state.blocked.action"), action: openReadiness)
+                .accessibilityIdentifier("banner-blocked")
         case .state(.pendingConfirmation):
             StateBanner(tone: .milestone, icon: .marco, title: L.t("state.pending.title"), message: L.t("state.pending.body"),
                         actionTitle: L.t("state.pending.action"), action: openChanges)
@@ -198,37 +220,7 @@ struct RangeBar: View {
     }
 }
 
-/// "Fases até a prova · o branco é a semana de agora": one dot per week of `weekPlan`, phase names under their first week.
-struct PhaseTrack: View {
-    let phases: [TodayContent.Phase]
-    var body: some View {
-        let groups = phases.reduce(into: [(name: String?, first: Int, count: Int)]()) { acc, p in
-            if let last = acc.last, last.name == p.name { acc[acc.count - 1].count += 1 } else { acc.append((p.name, p.id, 1)) }
-        }
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 0) {
-                ForEach(phases) { p in
-                    ZStack {
-                        if p.id != phases.first?.id { Rectangle().fill(p.timing <= 0 ? RM.Palette.textoSecundario : RM.Palette.fundoTrilho).frame(height: 1.5).offset(x: -8) }
-                        Circle().fill(p.timing < 0 ? RM.Palette.textoSecundario : p.timing == 0 ? RM.Palette.agora : RM.Palette.fundoApp)
-                            .overlay(Circle().strokeBorder(p.timing > 0 ? RM.Palette.fundoTrilho : .clear, lineWidth: 1.5))
-                            .frame(width: p.timing == 0 ? 12 : 7, height: p.timing == 0 ? 12 : 7)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                RMIconView(.prova, size: 16).foregroundStyle(RM.Palette.marco)
-            }
-            GeometryReader { g in
-                let unit = (g.size.width - 16) / CGFloat(max(phases.count, 1))
-                ForEach(groups, id: \.first) { grp in
-                    if let n = grp.name {
-                        Text(n).rmText(.tab, phases.first { $0.id == grp.first }?.timing == 0 || (phases.first { $0.id == grp.first }?.timing ?? 1) < 0 ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
-                            .fixedSize().offset(x: CGFloat(grp.first - (phases.first?.id ?? 0)) * unit + 2)
-                    }
-                }
-            }
-            .frame(height: 12)
-        }
-        .accessibilityHidden(true)
-    }
+/// Where Hoje can open scrolled to (the Debug routes `today/week` and `today/race`).
+enum TodayAnchor: Hashable {
+    case week, race
 }
