@@ -16,6 +16,7 @@
 #   --project <path>      .xcworkspace or .xcodeproj (default: ios/*.xcworkspace, else ios/App/RepMile.xcodeproj)
 #   --scheme <name>       default: the only scheme; several schemes → you must choose
 #   --sim "<name>"        simulator model (default $SIM_DEVICE, else first available of: iPhone 17 Pro, iPhone 18 Pro, iPhone 17)
+#   --only <Target/Class[/test]>  test only these (repeatable; xcodebuild -only-testing) — never call xcodebuild test directly
 #   --appearance light|dark   (default light)     --locale pt_BR|en_US|es_ES   (default pt_BR)
 #   --wait <seconds>      time between launch and screenshot (default 8)
 #   --content-size <cat>  Dynamic Type category for the run (e.g. large, extra-extra-extra-large, accessibility-large)
@@ -35,9 +36,11 @@ case "$CMD" in detect|doctor|build|run|test|all) ;; *) sed -n '2,26p' "$0" >&2; 
 
 PROJECT="" SCHEME="" SIM_NAME="${SIM_DEVICE:-}" APPEARANCE=light LOCALE=pt_BR WAIT=8 SESSION="" OUT="" LABEL="" CONTENT_SIZE=""
 LAUNCH_ARGS=()
+ONLY=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --project) PROJECT="$2"; shift 2;; --scheme) SCHEME="$2"; shift 2;; --sim) SIM_NAME="$2"; shift 2;;
+    --only) ONLY+=("-only-testing:$2"); shift 2;;
     --appearance) APPEARANCE="$2"; shift 2;; --locale) LOCALE="$2"; shift 2;; --wait) WAIT="$2"; shift 2;;
     --session) SESSION="$2"; shift 2;; --out) OUT="$2"; shift 2;; --label) LABEL="$2"; shift 2;; --content-size) CONTENT_SIZE="$2"; shift 2;;
     --arg) [ $# -ge 2 ] || die "--arg needs a value" 2; LAUNCH_ARGS+=("$2"); shift 2;;
@@ -107,13 +110,13 @@ write_manifest() {
   [ -n "${UDID:-}" ] && with_deadline 120 xcrun simctl status_bar "$UDID" clear >/dev/null 2>&1
   M_CMD="$CMD" M_RESULT="$RESULT" M_LABEL="$LABEL" M_BRANCH="$(git rev-parse --abbrev-ref HEAD)" M_COMMIT="$(git rev-parse HEAD)" \
   M_DIRTY="$(git status --porcelain | wc -l | tr -d ' ')" M_PROJECT="$PROJECT" M_SCHEME="$SCHEME" M_SIM="$SIM_PICKED" M_RT="$RUNTIME" \
-  M_UDID="$UDID" M_XCODE="$XCODE" M_APP="$APPEARANCE" M_LOCALE="$LOCALE" M_BUNDLE="$BUNDLE_ID" M_OUT="$OUT" M_TESTS="$TEST_SUMMARY" M_SIZE="$CONTENT_SIZE" M_ARGS="$(printf '%s\n' "${LAUNCH_ARGS[@]+"${LAUNCH_ARGS[@]}"}")" \
+  M_UDID="$UDID" M_XCODE="$XCODE" M_APP="$APPEARANCE" M_LOCALE="$LOCALE" M_BUNDLE="$BUNDLE_ID" M_OUT="$OUT" M_TESTS="$TEST_SUMMARY" M_SIZE="$CONTENT_SIZE" M_ARGS="$(printf '%s\n' "${LAUNCH_ARGS[@]+"${LAUNCH_ARGS[@]}"}")" M_ONLY="$(printf '%s\n' "${ONLY[@]+"${ONLY[@]}"}")" \
   node -e '
     const e=process.env, fs=require("fs"), crypto=require("crypto");
     const sha=(f)=>crypto.createHash("sha256").update(fs.readFileSync(e.M_OUT+"/"+f)).digest("hex");
     const m={target:"simulator",command:e.M_CMD,result:e.M_RESULT,label:e.M_LABEL||null,generatedAt:new Date().toISOString(),
       git:{branch:e.M_BRANCH,commit:e.M_COMMIT,uncommittedFiles:Number(e.M_DIRTY)},project:e.M_PROJECT,scheme:e.M_SCHEME,
-      simulator:{name:e.M_SIM,runtime:e.M_RT,udid:e.M_UDID},xcode:e.M_XCODE,appearance:e.M_APP,locale:e.M_LOCALE,contentSize:e.M_SIZE||"default",launchArgs:(e.M_ARGS||"").split("\n").filter(Boolean),
+      simulator:{name:e.M_SIM,runtime:e.M_RT,udid:e.M_UDID},xcode:e.M_XCODE,appearance:e.M_APP,locale:e.M_LOCALE,contentSize:e.M_SIZE||"default",launchArgs:(e.M_ARGS||"").split("\n").filter(Boolean),onlyTesting:(e.M_ONLY||"").split("\n").filter(Boolean),
       bundleId:e.M_BUNDLE||null,artifacts:fs.readdirSync(e.M_OUT).filter(f=>f!=="manifest.json").sort(),
       screenshots:Object.fromEntries(fs.readdirSync(e.M_OUT).filter(f=>f.endsWith(".png")).map(f=>[f,sha(f)])),
       tests:e.M_TESTS?JSON.parse(e.M_TESTS):null};
@@ -222,7 +225,7 @@ test_app() {
     rm -rf "$xcr"
     # Per-test allowance so one stuck UI test fails instead of hanging the suite; a whole-run deadline as the last guard.
     with_deadline "${SIM_TEST_DEADLINE:-5400}" xcodebuild test "$PFLAG" "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" \
-      -resultBundlePath "$xcr" -parallel-testing-enabled NO -test-timeouts-enabled YES \
+      ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath "$xcr" -parallel-testing-enabled NO -test-timeouts-enabled YES \
       -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 900 >"$OUT/test.log" 2>&1
     rc=$?
     # Retry only an infrastructure failure (the runner never started, the simulator went away, or the deadline fired), never a red test.
