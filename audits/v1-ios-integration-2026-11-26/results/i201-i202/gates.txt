@@ -1,0 +1,22 @@
+REPMILE-COACHINGCORE-V1-I161-HOLD-EXIT-AMENDMENT-10 (#201, #202, QRE P2-2/P3-4, SSCTR-I161-R2 C3a, QRE P3-1/P3-2) on PR #166: engine f02f24fc,
+record 08ac4819, integrity pointer 118ac900, SANITIZATION-10 3ef96856 (BASE 4f680e07, the AMENDMENT-9 head). Gates on 3ef96856, clean tree.
+
+gate                       command                                                        result
+failing first              node --test v1i161c (as amended) + v1i161d on the AMENDMENT-9 runtime   18 fail, 25 pass of 43 (failing-first-amendment-10.txt)
+CoachingCore active        (cd CoachingCore && npm test)                                  2039/2039 pass (2028 + 9 new in v1i161d + 2 new in v1i161c) (npm-test.txt)
+CoachingCore historical    npm run test:historical                                        53/53 (historical.txt)
+amendment verifier         node CoachingCore/scripts/v1-i161-hold-exit-amendment.mjs --check   91/91 identical; 1 amended file (r6-adaptation.mjs) over AMENDMENT-9, diff as recorded;
+                                                                                          AMENDMENT-9 is the runtime in force before it; AMENDMENT-9's change wording corrected beside it (amendment-10-check.txt)
+superseded verifiers       v1-i161-clinical-routes-amendment.mjs and the earlier ones     fail only on declared files (CoachingCore/, audits/ and ios/ paths) with the pinned preserved
+                                                                                          counts (v1san-runtime-integrity test 5, 5/5; QRE P3-2: a wrong count or an undeclared ios/ file
+                                                                                          fails it, checked by mutation)
+CoachingHost bundle        build.sh --twice                                               deterministic; bundle 1e762ac80c4da4fb; manifest checked against AMENDMENT-10; facade 108/108 equal
+                                                                                          (coachinghost-build.txt); shared fixtures unchanged
+Swift packages             swift-packages.sh --fronts=test                                CoachingPresentation 41, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14: PASS; RepMileUI iOS build OK
+                                                                                          CoachingHost 72, 0 failures, 1 skipped = the documented opt-in real-Keychain test
+                                                                                          (MacKeychainIntegrationTests); equivalence and bundle-boot on 1e762ac8; facade-replay 247 calls,
+                                                                                          0 diverged (swift-packages.txt)
+simulator                  sim.sh all --sim RepMile-INT --label "i201 i202 AMENDMENT-10"   166/167, clean tree at 3ef96856 (uncommittedAtStart []; sim-all.txt, sim-manifest.json,
+                                                                                          sim-test-summary.json). The 1 failure: LiveSafetyJourneyTests.testNotFeeling100WithEverySignNoShowsTheEnginesAnswer,
+                                                                                          the documented known red of the integration (#160), the same as on the AMENDMENT-9 head
+                                                                                          (../i161-c1-i193/gates.txt): not caused by this amendment.
