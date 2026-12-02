@@ -40,7 +40,7 @@ that do not exist: not shown, nothing inferred in the UI.
 
 - P2-1 Plano: on a day with two or more sessions still to do, none is "Próxima" (`PlanWeekSummary`); once one is done, the one left is
   (`509:115`).
-- P2-1 Hoje, provisional decision of the coordinator (a Founder Decision will be opened with a Figma exploration): the structure of
+- P2-1 Hoje, #192 A (approved by the Founder, comment 7333135338): the structure of
   `572:203` (one card highlighted with ▶ and halo, one start), but the highlight, the start and "Ver o treino" follow the athlete's pick:
   tapping the other card of today moves them to it; without a tap they sit on the card drawn on top (a display position, never an engine
   criterion). Both cards keep "Hoje"; no text speaks of an order; after one is done the highlight goes to the one left.
@@ -70,28 +70,43 @@ that do not exist: not shown, nothing inferred in the UI.
 `noShift` wait for the integration sync, PR checklist P2-2). copy.psv united (only the intentional removals of this PR are missing from
 the base keys) and regenerated with `gen_strings.py`; every capture regenerated from the combined golden (`i178-*` change with "" turns).
 
+## QRE #188 round 2 and visual review — fixes
+
+- QRE P1-1 (safety): before the plan's first day with the safety gate closed (`PlanStart.changesOpen`), the unplanned run's report ("Sim"
+  to "Parou ou sentiu algo fora do normal?", a screen required) and the history correction (a sign undelivered, a screen required) show
+  the existing interim instruction (`PreStartUrgentNotice`: "Pare agora e procure atendimento médico urgente", "Se for forte ou não
+  passar, ligue para o número de emergência local. O app não faz diagnóstico.", announced; SSCTR #161 C6) instead of opening "Não estou
+  100%": never `nf-held`, the report stays to save, the unplanned run before the start stays allowed. Both "Não estou 100%" view models
+  get `planStart`. UI test `PreStartSafetyUITests` (`i178-thu-onboarded` → corrida avulsa → "Sim").
+- QRE P2-1: scenarios `double-day-held` (host gate clinical human required: no pick, no hint, no selected state, no start) and
+  `double-day-unavailable` (strength not executable: no hint; picking it shows "Começar corpo inteiro" disabled with "Este treino não está
+  liberado no plano.").
+- Visual P2-A (`508:69`): "Força feita. Falta a corrida leve.", the body about what is left. P2-B (`508:149`): the done card is muted
+  (60 %, the large check, the state pill), apart from the highlighted one.
+- P3: hint hidden under a host gate and back on a new day; VoiceOver announces the start's new destination; "tarde" in the sweep;
+  PrimaryActionButton padding 20 and centered text; sheet 32 sized by its content; the free day's dot on 16; sync checklist
+  (`sameTurnConfirmed`, `temporaryPreference`) in the PR.
+
 ## Gates (HEAD below)
 
-Code HEAD `1d862813` (merge of #187 into this branch; branch `claude/v1-ios-swiftui-i147-i174`), simulator RepMile-C-2 (iPhone 18 Pro,
-iOS 27.2), 02/12:
-- RepMileUI unit tests (`xcodebuild test -scheme RepMileUI`): **394/394** passed (`unit-tests.txt`; this PR: DayBasedTrainingTests 12,
+Final code HEAD `d4afab7a` (merges of #187, #190/#203 and #196 into this branch), simulator RepMile-C-2 (iPhone 18 Pro, iOS 27.2), 02/12,
+all through `sim.sh` (absolute path, machine slots):
+- RepMileUI unit tests, `sim.sh test --package ios/Packages/RepMileUI`: **416/416** (`unit-tests.txt`; this PR: DayBasedTrainingTests 16,
   LocalPlanSheetTests 3).
-- `sim.sh all --sim RepMile-C-2` (light, the gate): build + launch + tests, **131/131** passed, 0 skipped (`sim-manifest.json` commit
-  1d862813, `test-summary.json`, `ui-tests.txt`); `sim.sh test --appearance dark`: **131/131** (`sim-manifest-escuro.json`).
-  DayBasedUITests 7: 09 without chips, 16, 32 with only the CTA, Hoje/Plano/session on the double day, after the strength, the #192 pick
-  (alternation, selected state, hint, detail, no accidental start), large text, one session / one left / a hold.
-- Earlier heads: bb59326d 124/124; 3a678031 127/127 light and dark.
-- `guard.mjs`: 1787 caminhos alterados · 1787 OK · 0 exigem aprovação · 0 proibidos.
-- `swift-size.mjs`: 209 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline.
-- Screenshots (`screenshots/`, exported by `captures.sh` from the two sim.sh xcresults, half resolution, `SHA256SUMS`), Figma node in the
-  name, `-claro` / `-escuro`: 862-2271 (09), 836-882 (16), 837-1323 (32), 572-203 (Hoje dia duplo; força escolhida), 508-69 (força
-  feita), 509-115 (Plano), 643-45 (treino planejado; detalhe pelo cartão escolhido), i192 572-203 (texto grande).
+- `sim.sh all --sim RepMile-C-2` (light, the gate): **143/143**, 0 skipped, clean tree (`sim-manifest.json` commit d4afab7a,
+  `uncommittedFiles` 0; `test-summary.json`, `ui-tests.txt`). DayBasedUITests 9 and PreStartSafetyUITests 1 included.
+- Dark: `sim.sh test --appearance dark` on `b476a8e3` (before the #196 merge, which touches no screen of this PR): **140/140**
+  (`sim-manifest-escuro.json`); light on b476a8e3 140/140 too.
+- Earlier heads: bb59326d 124/124; 3a678031 127/127 light and dark; 1d862813 131/131 light and dark; 8813cf7a 134/134 light and dark.
+- `guard.mjs`: 0 proibidos. `swift-size.mjs`: 0 acima do limite fora do baseline.
+- Screenshots (`screenshots/`, `captures.sh` from the sim.sh xcresults: light from d4afab7a, dark from b476a8e3; half resolution,
+  `SHA256SUMS`), Figma node in the name: 862-2271 (09), 836-882 (16, free-day dot), 837-1323 (32), 572-203 (dia duplo; força escolhida;
+  retido; força indisponível; texto grande), 508-69 (força feita), 509-115 (Plano), 643-45 (treino planejado; detalhe pelo cartão),
+  i188 (aviso de segurança antes do início).
 
-Fidelity against the canonical nodes (Figma MCP, file `90oyvXHxxBQAvr1netov7S`): 09 texts, chips hidden in `1793:4566`/`1793:4602`,
-"Leitura" card (radius 22, icon 18) and the representation line match `862:2271`; 32 title/body/CTA/legal line match `1791:10754` word
-for word; Hoje: both cards "HOJE", one highlighted with ▶ and halo and one start, as `572:203` (the highlight follows the pick, #192 A).
-Noted, out of scope: the done card reads "Feito" without the time ("FEITA · 7H00" in `508:69`; QRE P3-5: kept); 34 "Mudar dias" stays
-held (disabled), as before.
+Fidelity (Figma MCP, file `90oyvXHxxBQAvr1netov7S`): 09 `862:2271`, 32 `1791:10754` word for word, Hoje `572:203` (one highlighted card
+with ▶ and halo, one start; the highlight follows the pick, #192 A), `508:69` headline and muted done card `508:149`. Noted: the done pill
+reads "Feito" without the time ("FEITA · 7H00"; QRE P3-5: kept); 34 "Mudar dias" stays held (disabled), as before.
 
 ## Storage (#174: "se você apagar o app, o plano e os registros vão junto")
 
