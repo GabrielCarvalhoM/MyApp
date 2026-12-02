@@ -164,8 +164,11 @@ struct WeekPanels: View {
             }
             ForEach(day.marks) { m in
                 let top: CGFloat = (m.sport == .run ? 42 : 174) * k
-                Button { onSelect(m) } label: { card(m) }
-                    .buttonStyle(PressableStyle())
+                // QRE #188 r3 P3: a held card ("Pausado") starts and opens nothing (the tap never opened anything under a hold): it is no
+                // button, so VoiceOver does not announce one.
+                Group {
+                    if m.status == .held { card(m) } else { Button { onSelect(m) } label: { card(m) }.buttonStyle(PressableStyle()) }
+                }
                     .offset(x: 8 * k, y: top)
                     .accessibilityAddTraits(choosing && day.isToday && m.status == .next ? .isSelected : [])
                     .accessibilityHint(choosing && day.isToday && m.status == .planned ? L.t("today.card.hint.pick")

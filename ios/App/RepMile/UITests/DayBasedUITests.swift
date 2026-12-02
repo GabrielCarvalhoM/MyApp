@@ -209,20 +209,19 @@ final class DayBasedUITests: XCTestCase {
     @MainActor
     func testTheDoubleDayHeldOffersNoPickAndNoStart() {
         let app = launch(["-scenario", "double-day-held"])
-        let strength = app.buttons["today-card-w0-str-d3"], run = app.buttons["today-card-w0-run-d3"]
+        let strength = el(app, "today-card-w0-str-d3"), run = el(app, "today-card-w0-run-d3")
         XCTAssertTrue(strength.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["today-card-w0-str-d3"].exists, "a held card is no button (VoiceOver announces none)")
         XCTAssertFalse(el(app, "today-pick-hint").exists)
         XCTAssertFalse(strength.isSelected || run.isSelected, "nothing selected under a hold")
         XCTAssertFalse(app.buttons["today-start"].exists, "nothing starts under a hold")
         assertDayBased(app, "Hoje, dia duplo retido")
         attach(app, "i192 572-203 dia duplo retido")
-        // QRE #188 r2 P3: a held card opens its session's read-only detail (the hold's card there, nothing to start), as on Plano; it picks
-        // nothing and starts nothing.
+        // QRE #188 r3 P3: a held card picks, opens and starts nothing.
         strength.tap()
-        let opened = el(app, "screen-session").waitForExistence(timeout: 10)
-        attach(app, "toque no cartao retido")
-        XCTAssertTrue(opened, "the held card opens its detail")
+        XCTAssertFalse(el(app, "screen-session").waitForExistence(timeout: 3), "a held card opens nothing")
         XCTAssertFalse(el(app, "screen-run").exists)
+        XCTAssertFalse(app.buttons["today-start"].exists)
     }
 
     /// QRE #188 P2-1, #192 condition 3: the strength cannot start (host: not executable). No hint invites to start it; the pick never gets
