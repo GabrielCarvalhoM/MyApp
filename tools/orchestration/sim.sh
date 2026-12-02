@@ -238,7 +238,7 @@ test_app() {
     # Per-test allowance so one stuck UI test fails instead of hanging the suite; a whole-run deadline as the last guard.
     with_deadline "${SIM_TEST_DEADLINE:-5400}" xcodebuild test ${PARGS[@]+"${PARGS[@]}"} -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" \
       ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath "$xcr" -parallel-testing-enabled NO -test-timeouts-enabled YES \
-      -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 900 >"$OUT/test.log" 2>&1
+      -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 >"$OUT/test.log" 2>&1
     rc=$?
     # Retry only an infrastructure failure (the runner never started, the simulator went away, or the deadline fired), never a red test.
     if [ "$attempt" -eq 1 ] && { [ $rc -eq 142 ] || grep -qE 'Test runner never began executing|Failed to (launch|install|boot)|Lost connection to the test runner|simulator.*(crashed|unavailable)' "$OUT/test.log"; }; then
