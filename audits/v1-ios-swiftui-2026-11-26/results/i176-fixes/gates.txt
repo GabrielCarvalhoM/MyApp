@@ -1,0 +1,18 @@
+# #176 #177 #181 + correções da QRE do #190 · código em ba134d0b (base #187 mesclada; commits seguintes: só evidência)
+Todos os testes rodaram só pelo tools/orchestration/sim.sh (vagas da máquina), na árvore limpa (uncommittedFiles 0), simulador RepMile-C-i176.
+guard: 1789 caminhos alterados · 1789 OK · 0 exigem aprovação · 0 proibidos · exit 0
+swift-size: 213 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline (maiores deste incremento: WeekPanels 234, PlanWeekView 177, PlanPhasesModel 170)
+RepMileUI unit (sim.sh test --scheme RepMileUIUnitTests, workspace de scratch com o pacote; unit-manifest.json): 397/397 · unit-tests.txt
+  novos na QRE: PlanI176ReviewTests 5 (race29: antes do início sem "Em curso"/"Agora"; 5 semanas, 4 fases; janeiro com sessões depois da prova;
+  revisão semanal; copy.psv = Localizable.strings dos três idiomas, com o fallback de PENDING_TRANSLATION)
+sim.sh all --scheme RepMile --sim RepMile-C-i176 em ba134d0b: exit 0 · 129/129 passed · 0 failed · 0 skipped · sim-manifest-all.json
+sim.sh test --appearance dark em ba134d0b: 124/129; os 5 que falham são AppearanceUITests: problema do simulador recém-criado
+  (XCUIDevice.appearance não troca a aparência), não do app; a rodada clara anterior teve as mesmas 5 falhas e, depois de reiniciar o simulador, a rodada clara final passou 129/129.
+  Essa rodada escura serve só para as capturas escuras (sim-manifest-test-dark.json).
+captures/: 15 telas × claro/escuro, extraídas dos Tests.xcresult das rodadas do sim.sh (captures.sh), meia resolução, SHA256SUMS
+  regra 12 (QRE): Fases antes do início e janeiro do race29 → "i176 596-2125 fases antes do início race29", "i176 596-1812 janeiro race29*"
+copy: o copy.psv parte da base (#187) com as chaves deste incremento; Dead bug, Dead bug (técnica) e Bird dog (card #194, provisório)
+# Corte do gráfico de Fases na semana da prova (decisão do coordenador 02/12) · código em 4d54ab3d
+RepMileUI unit (sim.sh test --package ios/Packages/RepMileUI): 398/398 (+ testTheVolumeChartEndsAtTheRaceWeek: race29 sem barra depois de 05/01) · unit-manifest.json
+sim.sh test --only RepMileUITests/PlanI176UITests: claro 5/5, escuro 5/5 · sim-manifest-focused-{light,dark}.json
+captures/: só as telas de Fases (596-2125) refeitas desses dois runs; as demais seguem de ba134d0b (sem mudança visual fora de Fases)
