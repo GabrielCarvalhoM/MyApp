@@ -16,6 +16,7 @@
 #   --project <path>      .xcworkspace or .xcodeproj (default: ios/*.xcworkspace, else ios/App/RepMile.xcodeproj)
 #   --scheme <name>       default: the only scheme; several schemes → you must choose
 #   --sim "<name>"        simulator model (default $SIM_DEVICE, else first available of: iPhone 17 Pro, iPhone 18 Pro, iPhone 17)
+#   --package <dir>   test a Swift package (e.g. ios/Packages/RepMileUI) instead of the app project; `test` only
 #   --only <Target/Class[/test]>  test only these (repeatable; xcodebuild -only-testing) — never call xcodebuild test directly
 #   --appearance light|dark   (default light)     --locale pt_BR|en_US|es_ES   (default pt_BR)
 #   --wait <seconds>      time between launch and screenshot (default 8)
@@ -34,12 +35,13 @@ need() { command -v "$1" >/dev/null 2>&1 || die "MISSING_DEPENDENCY $1${2:+ ($2)
 CMD="${1:-}"; [ -n "$CMD" ] && shift
 case "$CMD" in detect|doctor|build|run|test|all) ;; *) sed -n '2,26p' "$0" >&2; exit 2;; esac
 
-PROJECT="" SCHEME="" SIM_NAME="${SIM_DEVICE:-}" APPEARANCE=light LOCALE=pt_BR WAIT=8 SESSION="" OUT="" LABEL="" CONTENT_SIZE=""
+PKG="" PROJECT="" SCHEME="" SIM_NAME="${SIM_DEVICE:-}" APPEARANCE=light LOCALE=pt_BR WAIT=8 SESSION="" OUT="" LABEL="" CONTENT_SIZE=""
 LAUNCH_ARGS=()
 ONLY=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --project) PROJECT="$2"; shift 2;; --scheme) SCHEME="$2"; shift 2;; --sim) SIM_NAME="$2"; shift 2;;
+    --package) PKG="$2"; shift 2;;
     --only) ONLY+=("-only-testing:$2"); shift 2;;
     --appearance) APPEARANCE="$2"; shift 2;; --locale) LOCALE="$2"; shift 2;; --wait) WAIT="$2"; shift 2;;
     --session) SESSION="$2"; shift 2;; --out) OUT="$2"; shift 2;; --label) LABEL="$2"; shift 2;; --content-size) CONTENT_SIZE="$2"; shift 2;;
@@ -55,6 +57,13 @@ cd "$ROOT"
 need node "used to read xcodebuild/simctl JSON"
 
 # ---- detect -------------------------------------------------------------------------------------------------------
+if [ -n "$PKG" ]; then
+  # Package mode: xcodebuild runs inside the package directory (it reads Package.swift); only `test` makes sense there.
+  [ -f "$PKG/Package.swift" ] || die "--package: no Package.swift in $PKG" 2
+  [ "$CMD" = test ] || [ "$CMD" = detect ] || die "--package works with test (and detect) only" 2
+  case "${OUT:-}" in ""|/*) ;; *) OUT="$ROOT/$OUT";; esac
+  PROJECT="$PKG"; PARGS=(); cd "$ROOT/$PKG"
+fi
 if [ -z "$PROJECT" ]; then
   for ws in ios/*.xcworkspace; do [ -d "$ws" ] && PROJECT="$ws" && break; done
   [ -z "$PROJECT" ] && [ -d ios/App/RepMile.xcodeproj ] && PROJECT=ios/App/RepMile.xcodeproj
@@ -64,11 +73,14 @@ if [ -z "$PROJECT" ]; then
   echo "  The app shell is front C's first increment (C_SWIFTUI_HANDOFF.md §6). Nothing was built; no app was invented."
   exit 3
 fi
-[ -d "$PROJECT" ] || die "project not found: $PROJECT" 2
-case "$PROJECT" in *.xcworkspace) PFLAG=-workspace;; *.xcodeproj) PFLAG=-project;; *) die "--project must be .xcworkspace or .xcodeproj" 2;; esac
+[ -n "$PKG" ] || [ -d "$PROJECT" ] || die "project not found: $PROJECT" 2
+if [ -z "$PKG" ]; then
+  case "$PROJECT" in *.xcworkspace) PFLAG=-workspace;; *.xcodeproj) PFLAG=-project;; *) die "--project must be .xcworkspace or .xcodeproj" 2;; esac
+  PARGS=("$PFLAG" "$PROJECT")
+fi
 need xcodebuild "install Xcode"; need xcrun
 
-LIST_JSON="$(xcodebuild -list -json "$PFLAG" "$PROJECT" 2>/dev/null)" || die "xcodebuild -list failed for $PROJECT"
+LIST_JSON="$(xcodebuild -list -json ${PARGS[@]+"${PARGS[@]}"} 2>/dev/null)" || die "xcodebuild -list failed for $PROJECT"
 SCHEMES="$(node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));const p=j.workspace||j.project;console.log((p.schemes||[]).join("\n"))' <<<"$LIST_JSON")"
 echo "project: $PROJECT"; echo "schemes: $(tr '\n' ' ' <<<"$SCHEMES")"
 if [ -z "$SCHEME" ]; then
@@ -171,13 +183,13 @@ boot_sim() {
 
 build_app() {
   echo "sim: building $SCHEME for $SIM_PICKED → $OUT/build.log"
-  if ! xcodebuild build "$PFLAG" "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" >"$OUT/build.log" 2>&1; then
+  if ! xcodebuild build ${PARGS[@]+"${PARGS[@]}"} -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" >"$OUT/build.log" 2>&1; then
     grep -E 'error:|BUILD FAILED' "$OUT/build.log" | head -20 >&2
     grep -E 'error:' "$OUT/build.log" | head -50 >"$OUT/build-errors.txt" || true
     RESULT=build_failed; exit 1
   fi
   # The app and its bundle id are read from what was built, never assumed.
-  local settings; settings="$(xcodebuild -showBuildSettings -json "$PFLAG" "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" 2>/dev/null)"
+  local settings; settings="$(xcodebuild -showBuildSettings -json ${PARGS[@]+"${PARGS[@]}"} -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" 2>/dev/null)"
   APP_PATH="$(node -e '
     const s=JSON.parse(require("fs").readFileSync(0,"utf8"));
     const t=s.find(x=>x.buildSettings.WRAPPER_EXTENSION==="app"&&x.buildSettings.EFFECTIVE_PLATFORM_NAME==="-iphonesimulator");
@@ -224,7 +236,7 @@ test_app() {
   for attempt in 1 2; do
     rm -rf "$xcr"
     # Per-test allowance so one stuck UI test fails instead of hanging the suite; a whole-run deadline as the last guard.
-    with_deadline "${SIM_TEST_DEADLINE:-5400}" xcodebuild test "$PFLAG" "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" \
+    with_deadline "${SIM_TEST_DEADLINE:-5400}" xcodebuild test ${PARGS[@]+"${PARGS[@]}"} -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" \
       ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath "$xcr" -parallel-testing-enabled NO -test-timeouts-enabled YES \
       -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 900 >"$OUT/test.log" 2>&1
     rc=$?
