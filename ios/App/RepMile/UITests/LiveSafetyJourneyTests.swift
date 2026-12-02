@@ -30,11 +30,13 @@ final class LiveSafetyJourneyTests: LiveTestCase {
         if intent.exists { tapScrolling(app, intent) }
         attach(app, "72a — Não estou 100%: \(asked) sinais \"não\" e triagem")
         tapScrolling(app, send)
-        let kept = first(app, of: ["nf-kept", "nf-modified", "nf-blocked", "nf-needs-answers", "nf-held"])
+        // Every sign "não": the engine's clinical route (`nf-blocked`) is never an accepted answer here (QRE #185 P3-2).
+        let kept = first(app, of: ["nf-kept", "nf-modified", "nf-needs-answers", "nf-held", "nf-blocked"])
         attach(app, "72a — Não estou 100%, todos \"não\": \(kept ?? "sem resposta")")
         // PRODUCT FINDING #160: recorded, and the journey goes on so the rest is still observed.
         continueAfterFailure = true
-        XCTAssertNotNil(kept, "the engine's answer is shown as the engine's answer (kept, changed, paused, held or a question)")
+        XCTAssertNotNil(kept, "the engine's answer is shown as the engine's answer (kept, changed, held or a question)")
+        XCTAssertNotEqual(kept, "nf-blocked", "no sign stated: no clinical route")
         XCTAssertFalse(app.staticTexts["Não deu certo agora"].exists, "#160: an answer of the engine is never shown as an operational error")
         continueAfterFailure = false
         closeSheet(app)

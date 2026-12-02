@@ -72,7 +72,7 @@ final class LiveDueJourneyTests: LiveTestCase {
         let voice = el(again, "history-voice-ATHLETE")
         XCTAssertTrue(voice.waitForExistence(timeout: 10), "the athlete's voice is in the record")
         XCTAssertTrue(voice.label.contains("5 min"), voice.label)
-        XCTAssertTrue(voice.label.contains("4"), "RPE 4: \(voice.label)")
+        XCTAssertTrue(voice.label.contains("Esforço percebido (0 a 10): 4"), "the athlete's RPE 4: \(voice.label)")
         XCTAssertFalse(el(again, "history-voice-DEVICE").exists, "no device numbers: the simulator recorded no distance")
         attach(again, "68d — detalhe no histórico: voz do atleta, 5 min, esforço 4")
         closeSheet(again)
@@ -106,7 +106,8 @@ final class LiveDueJourneyTests: LiveTestCase {
         let again = relaunch(app, [Self.startToday])
         let row = openTheOnlyHistoryRow(again, "37d")
         // The row of a partial log reads "Não feito" (completed = every prescribed set stated, CoachingCore `bindObservations`); the
-        // athlete's minutes are in their voice, in the detail.
+        // athlete's minutes are in their voice, in the detail. Whether the row should say so is #186 (Histórico mostra "Não feito" para
+        // força parcial); this journey asserts only what #37 requires.
         let voice = el(again, "history-voice-ATHLETE")
         XCTAssertTrue(voice.waitForExistence(timeout: 10), "the athlete's voice is in the record")
         XCTAssertTrue(voice.label.contains("30 min"), "the athlete's 30 min: \(voice.label)")
@@ -193,6 +194,7 @@ final class LiveDueJourneyTests: LiveTestCase {
         let race = el(app, "today-race")
         XCTAssertTrue(race.waitForExistence(timeout: 30), "Hoje has the race card")
         XCTAssertTrue(scrollClearOfTabBar(app, race), "the race card clears the tab bar")
+        XCTAssertTrue(race.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "semana 1 de 12")).firstMatch.exists, "#122: the race card reads week 1 of the 12-week plan")
         attach(app, "122 — Hoje: cartão da Prova, plano de 12 semanas")
 
         backToTabs(app)
@@ -203,6 +205,8 @@ final class LiveDueJourneyTests: LiveTestCase {
         XCTAssertGreaterThanOrEqual(sessions.count, 5, "week 1: three runs and two strength sessions")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plan-session-' AND identifier CONTAINS '-run-d0'")).firstMatch.exists,
                       "today's run is the plan's day 0")
+        let title = el(app, "plan-week-title")
+        XCTAssertTrue(title.exists && title.label.contains("Semana 1 de 12"), "Plano opens on week 1 of 12: \(title.label)")
         attach(app, "102 — Plano: semana 1")
         for _ in 0..<3 { app.swipeUp() }
         attach(app, "102 — Plano: semana 1, resto da semana")

@@ -41,13 +41,14 @@ final class OnboardingViewModel {
     private let store: OnboardingStoring
     private let athleteId: String
     private let now: () -> Date
+    #if DEBUG
     /// Debug, isolated live launches only (`-planStartToday`, #18; `RepMileShell.Live.planStartsToday`): the plan's first day is today, not
-    /// the next Monday, so a live UI journey meets a session that is due on the real device clock. False everywhere else.
-    private let startsToday: Bool
+    /// the next Monday, so a live UI journey meets a session that is due on the real device clock. Not compiled in Release (QRE #185 P3-1).
+    var startsToday = false
+    #endif
 
-    init(writer: CoachingWriting, store: OnboardingStoring, athleteId: String = "synthetic-athlete", now: @escaping () -> Date = Date.init,
-         startsToday: Bool = false) {
-        self.writer = writer; self.store = store; self.athleteId = athleteId; self.now = now; self.startsToday = startsToday
+    init(writer: CoachingWriting, store: OnboardingStoring, athleteId: String = "synthetic-athlete", now: @escaping () -> Date = Date.init) {
+        self.writer = writer; self.store = store; self.athleteId = athleteId; self.now = now
         let saved = store.load()
         if saved?.heldForSafety == true {
             // SSCTR C4: after CLINICAL_HUMAN_REQUIRED the athlete resumes on "Retido por segurança", never on an editable form that could
@@ -67,7 +68,9 @@ final class OnboardingViewModel {
     /// The plan's first day: the next Monday after today, in the device's calendar ("O primeiro treino pode ser já na segunda").
     var startDay: String {
         let date = now()
+        #if DEBUG
         if startsToday { return Fmt.deviceDay(date) }
+        #endif
         let monday = Calendar.current.nextDate(after: date, matching: DateComponents(weekday: 2), matchingPolicy: .nextTime) ?? date
         return Fmt.deviceDay(monday)
     }

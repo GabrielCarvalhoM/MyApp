@@ -1,3 +1,4 @@
+#if DEBUG
 import CoachingPresentation
 import XCTest
 @testable import RepMileUI
@@ -10,8 +11,9 @@ final class OnboardingPlanStartTests: XCTestCase {
     private let tuesday: () -> Date = { Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 12)) ?? Date() }
 
     private func vm(startsToday: Bool) -> OnboardingViewModel {
-        OnboardingViewModel(writer: FixtureCoachingWriter(store: Repo.store), store: MemoryOnboardingStore(), athleteId: "i18-athlete", now: tuesday,
-                            startsToday: startsToday)
+        let m = OnboardingViewModel(writer: FixtureCoachingWriter(store: Repo.store), store: MemoryOnboardingStore(), athleteId: "i18-athlete", now: tuesday)
+        m.startsToday = startsToday
+        return m
     }
 
     func testWithoutTheSeamThePlanStartsOnTheNextMonday() {
@@ -29,3 +31,4 @@ final class OnboardingPlanStartTests: XCTestCase {
         XCTAssertTrue(m.raceTooClose, "D04: a race under 7 days from today's start is still refused")
     }
 }
+#endif

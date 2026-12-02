@@ -15,7 +15,7 @@
  },
  "journeys": {
   "LiveDueJourneyTests/testDueRunIsRecordedByTheEngineAndShownInHistoryAfterARelaunch": "#68 due: report-saved; after relaunch one History row '5 min', athlete voice 5 min RPE 4",
-  "LiveDueJourneyTests/testDuePartialStrengthLogIsRecordedAndHistoryShowsOnlyTheDeclaredSets": "#37 due: strength-saved; after relaunch one row, detail 'Agachamento goblet 10 · 3' (2 declared sets), voice 30 min",
+  "LiveDueJourneyTests/testDuePartialStrengthLogIsRecordedAndHistoryShowsOnlyTheDeclaredSets": "#37 due: strength-saved; after relaunch one row, detail 'Agachamento goblet 10 · 3' (2 declared sets), voice 30 min (row 'Nao feito': #186)",
   "LiveDueJourneyTests/testRedFlagOnADueDayShowsTheUrgentHoldAndReadinessReachesTheEngine": "#99/#72: nf-blocked; Hoje urgent 805:492 kept after relaunch; readiness answered readiness-still-blocked",
   "LiveDueJourneyTests/testPlanSessionDetailsAndTheRaceCardOnATwelveWeekPlan": "#102/#122: race card on a 12-week plan, Plano week 1, run and strength detail",
   "LiveJourneyTests/*": "#68/#37 before the plan starts (HOLD, History empty after relaunch), #58 zones and consent",
@@ -23,5 +23,6 @@
  },
  "notReached": {
   "#59": "needs a History row with DEVICE voice and no ATHLETE voice (HealthKit workout linked to a planned run). The live composition never requests HealthKit read authorization (no caller of HealthKitIngestor.requestAuthorization; 20 'Apple Saude' connect is disabled, D15), so a workout written to the simulator's Health store is never read. Not reachable through the real composition."
- }
+ },
+ "qreRerun": "QRE #185 fixes (P2, P3-1/2/4/5/6/7): LiveDueJourneyTests 4/4 passed, LiveSafetyJourneyTests 2/4 (same expected #160, #161/#160 failures), RepMileCompositionTests 44/44, RepMileUI unit 310/310 on RepMile-C-4; their screenshot folders re-exported from that run (test-tree-qre-rerun.json). The other folders, manifest.json and test-tree.json are the full sim.sh all at b59ad0ea. Release check now also asserts 'planStartsToday' (0 in Release)."
 }

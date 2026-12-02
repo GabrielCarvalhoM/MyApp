@@ -1,7 +1,9 @@
 import XCTest
 
 /// The athlete's week and race the driver answers (09, 10, 04). Day 0 is the plan's first day: the Monday after today, or TODAY when the
-/// journey launches with `-planStartToday` (#18), so a sport on day 0 has a session due on the real clock.
+/// journey launches with `-planStartToday` (#18), so a sport on day 0 has a session due on the real clock. Under that seam the day the
+/// athlete marks as Monday (0) falls on today, whatever weekday today is: the "due" journeys do NOT cover the mapping from the weekday chosen
+/// on 09 to the plan's day (QRE #185 P3-5); the journeys without the seam (plan from the next Monday) do.
 struct LiveWeek {
     var runDays = [1, 3, 5]
     var strengthDays = [2, 4]
