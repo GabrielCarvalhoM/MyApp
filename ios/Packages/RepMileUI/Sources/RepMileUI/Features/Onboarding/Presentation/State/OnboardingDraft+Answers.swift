@@ -124,7 +124,8 @@ extension OnboardingDraft {
                                   rpe: Double(effort), tolerated: tolerated)]
     }
 
-    /// The shared request, or why it cannot be sent. `today` dates the eligibility answer; `startDate` is the plan's first day (next Monday).
+    /// The shared request, or why it cannot be sent. `today` dates the eligibility answer; `startDate` is the plan's first day, the one the
+    /// athlete chose on 11b (#178). The weekdays are sent as the engine counts them, from that day (`engineDay`).
     func build(athleteId: String, today: String, startDate: String) -> IntakeBuild {
         let h = holds
         if !h.isEmpty { return .held(h) }
@@ -138,8 +139,14 @@ extension OnboardingDraft {
                                     runTrainingMonths: runMonths, exerciseRotationPreference: "COACH_DECIDES",
                                     goals: IntakeGoals(run: RunGoal(kind: "RACE", event: GoalEvent(kind: race.rawValue, date: raceDay)), strength: strengthAim.rawValue),
                                     equipment: equipment, recent: recent, performanceAnchors: anchors)
-        let schedule = TrainingSchedule(strengthDays: strengthDays.sorted(), strengthMinutes: strengthMinutes, runDays: runDays.sorted(), runMinutes: runMinutes,
-                                        longRunMinutes: longRunMinutes, longRunDay: longRunDay, runTurn: runTurn.engineTurn, strengthTurn: strengthTurn.engineTurn)
+        func engine(_ days: Set<Int>) -> [Int]? {
+            let mapped = days.compactMap { Self.engineDay($0, start: startDate) }
+            return mapped.count == days.count ? mapped.sorted() : nil
+        }
+        guard let engineStrength = engine(strengthDays), let engineRun = engine(runDays), let engineLong = Self.engineDay(longRunDay, start: startDate)
+        else { return .incomplete }
+        let schedule = TrainingSchedule(strengthDays: engineStrength, strengthMinutes: strengthMinutes, runDays: engineRun, runMinutes: runMinutes,
+                                        longRunMinutes: longRunMinutes, longRunDay: engineLong, runTurn: runTurn.engineTurn, strengthTurn: strengthTurn.engineTurn)
         return .ready(OnboardingAnswers(athlete: athlete, schedule: schedule, weeks: weeks, startDate: startDate))
     }
 

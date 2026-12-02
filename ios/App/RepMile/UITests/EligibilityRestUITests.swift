@@ -95,8 +95,8 @@ final class EligibilityRestUITests: XCTestCase {
     }
 
     /// #160: before week 1 the engine holds the declaration (HOLD, ok, nothing recorded; `Captures/nf-hold-before-week1*`). The athlete
-    /// reads the plan state the engine returned (view NEEDS_INPUT, "Falta uma resposta sua"), never the operational error; the same for a
-    /// red flag, which the engine routes nowhere before week 1 (reported on #160).
+    /// reads that the report was not saved (#175 A `1791:7728`), never "Falta uma resposta sua" and never the operational error; the same
+    /// for a red flag, which the engine routes nowhere before week 1 (#161, engine), without the no-sign sentence.
     @MainActor
     func testBeforeWeek1TheEnginesHoldIsShownNotAnError() {
         // The condition of the captures (`nf-hold-before-week1*`, MINOR_DISCOMFORT), with and without the red flag.
@@ -111,7 +111,13 @@ final class EligibilityRestUITests: XCTestCase {
             scrollToReach(app, send)
             send.tap()
             XCTAssertTrue(el(app, "nf-held").waitForExistence(timeout: 5), "the engine's HOLD")
-            XCTAssertTrue(app.staticTexts["Falta uma resposta sua"].exists)
+            // #175 A (`1791:7728`): said as not saved, with the plan's real first day; never "Falta uma resposta sua" (`598:2601`).
+            XCTAssertFalse(app.staticTexts["Falta uma resposta sua"].exists)
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Não deu para guardar este relato neste iPhone'")).firstMatch.exists)
+            XCTAssertTrue(app.staticTexts["Seu plano começa segunda, 16 nov."].exists)
+            XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Nenhuma das suas respostas é sinal de alerta'")).firstMatch.exists, yes == nil,
+                           "the no-sign sentence only when every sign was answered não")
+            XCTAssertTrue(app.buttons["nf-not-saved-retry"].exists)
             XCTAssertFalse(app.staticTexts["Não deu certo agora"].exists, "an answer of the engine is never the operational error")
             XCTAssertFalse(el(app, "nf-kept").exists, "a HOLD is not \"plano mantido\"")
             attach(app, "160 nf-held 843-1631 antes da semana 1 · \(yes ?? "todos não")")

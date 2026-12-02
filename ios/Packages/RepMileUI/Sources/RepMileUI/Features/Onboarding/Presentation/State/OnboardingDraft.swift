@@ -17,7 +17,7 @@ struct OnboardingDraft: Codable, Equatable, Sendable {
     var goalSkipped = false
     var strengthAim: StrengthAim?
 
-    // Etapa 2 · Rotina (days: 0 = Monday … 6 = Sunday, the engine's convention)
+    // Etapa 2 · Rotina (days: 0 = Monday … 6 = Sunday; the engine counts its days from the plan's start, `OnboardingDraft.engineDay`)
     var runDays: Set<Int> = []
     var strengthDays: Set<Int> = []
     var runTurn: DayTurn?
@@ -26,6 +26,9 @@ struct OnboardingDraft: Codable, Equatable, Sendable {
     var runMinutes: Int?
     var longRunMinutes: Int?
     var strengthMinutes: Int?
+    /// 11b (#178): nil until the athlete chooses; nothing is preselected. `startCustomDay` is the day picked on "Escolher data".
+    var startChoice: StartChoice?
+    var startCustomDay: String?
     var strengthPlace: StrengthPlace?
     var gymItems: Set<GymItem> = []
     var runPlaces: Set<RunPlace> = []
@@ -91,6 +94,7 @@ struct OnboardingDraft: Codable, Equatable, Sendable {
         case .week: train != nil && (!runs || (!runDays.isEmpty && runTurn != nil)) && (!lifts || (!strengthDays.isEmpty && strengthTurn != nil))
         case .longRun: longRunDay.map(runDays.contains) ?? false
         case .duration: train != nil && (!runs || (runMinutes != nil && longRunMinutes != nil)) && (!lifts || strengthMinutes != nil)
+        case .startDate: startChoice != nil && (startChoice != .custom || startCustomDay != nil)
         case .strengthPlace: strengthPlace != nil && (strengthPlace?.asksEquipment != true || !gymItems.isEmpty)
         case .runPlace: !runPlaces.isEmpty
         case .runDevice: runDevice != nil

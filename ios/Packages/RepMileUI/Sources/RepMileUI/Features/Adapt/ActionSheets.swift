@@ -40,6 +40,8 @@ struct ChangesSheet: View {
     let blocked: Bool
     /// The plan-local today, for the header ("Qui, 12 nov"); nil while no plan gives the day.
     var today: String?
+    /// #175 A (`1791:7601`): the plan's first day while it has not started; the opening line then says when it starts.
+    var startsOn: String?
 
     var body: some View {
         ScrollView {
@@ -57,7 +59,7 @@ struct ChangesSheet: View {
                 }
                 .padding(.top, 16)
                 Text(L.t("changes.title")).rmText(.manchete).padding(.top, 24).accessibilityAddTraits(.isHeader)
-                Text(L.t("changes.body")).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                Text(startsOn.map { L.f("changes.body.beforeStart", PlanStart.day($0)) } ?? L.t("changes.body")).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
                 VStack(spacing: 0) {
                     if blocked {
                         entry(.check, L.t("readiness.title"), L.t("readiness.note.interim"), id: "changes-readiness") { dismiss(); readiness() }

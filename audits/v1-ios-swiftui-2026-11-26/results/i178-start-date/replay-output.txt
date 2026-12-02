@@ -1,0 +1,102 @@
+# start today / next Monday / mid-week (asOf Tue 2026-12-01)
+ok   start today (Tue 12-01): weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-01(Tue) w1 sessions=7 w2 sessions=7
+       w1: Tue 12-01:S Wed 12-02:R Thu 12-03:S Fri 12-04:RS Sun 12-06:R Mon 12-07:R
+       w2: Tue:S Wed:R Thu:S Fri:RS Sun:R Mon:R
+ok   next Monday (12-07): weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-07(Mon) w1 sessions=7 w2 sessions=7
+       w1: Mon 12-07:S Tue 12-08:R Wed 12-09:S Thu 12-10:RS Sat 12-12:R Sun 12-13:R
+       w2: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   mid-week Thursday (12-03): weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-03(Thu) w1 sessions=7 w2 sessions=7
+       w1: Thu 12-03:S Fri 12-04:R Sat 12-05:S Sun 12-06:RS Tue 12-08:R Wed 12-09:R
+       w2: Thu:S Fri:R Sat:S Sun:RS Tue:R Wed:R
+ok   Saturday (12-05, long run day): weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-05(Sat) w1 sessions=7 w2 sessions=7
+       w1: Sat 12-05:S Sun 12-06:R Mon 12-07:S Tue 12-08:RS Thu 12-10:R Fri 12-11:R
+       w2: Sat:S Sun:R Mon:S Tue:RS Thu:R Fri:R
+ok   Sunday (12-06): weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-06(Sun) w1 sessions=7 w2 sessions=7
+       w1: Sun 12-06:S Mon 12-07:R Tue 12-08:S Wed 12-09:RS Fri 12-11:R Sat 12-12:R
+       w2: Sun:S Mon:R Tue:S Wed:RS Fri:R Sat:R
+ok   +28 days (12-29, Tue): weeks=8 view.weeks=8 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-29(Tue) w1 sessions=7 w2 sessions=7
+       w1: Tue 12-29:S Wed 12-30:R Thu 12-31:S Fri 01-01:RS Sun 01-03:R Mon 01-04:R
+       w2: Tue:S Wed:R Thu:S Fri:RS Sun:R Mon:R
+# month and year turn
+ok   month turn: start Mon 11-30 asOf Fri 11-27 ... start 12-01: weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-11-27 w1=2026-12-01(Tue) w1 sessions=7 w2 sessions=7
+       w1: Tue 12-01:S Wed 12-02:R Thu 12-03:S Fri 12-04:RS Sun 12-06:R Mon 12-07:R
+       w2: Tue:S Wed:R Thu:S Fri:RS Sun:R Mon:R
+ok   year turn: asOf 12-28, start Thu 12-31: weeks=8 view.weeks=8 weekIndex=0 state=VALID_PLAN today=2026-12-28 w1=2026-12-31(Thu) w1 sessions=7 w2 sessions=7
+       w1: Thu 12-31:S Fri 01-01:R Sat 01-02:S Sun 01-03:RS Tue 01-05:R Wed 01-06:R
+       w2: Thu:S Fri:R Sat:S Sun:RS Tue:R Wed:R
+ok   year turn: asOf 12-30, start Fri 2027-01-01: weeks=8 view.weeks=8 weekIndex=0 state=VALID_PLAN today=2026-12-30 w1=2027-01-01(Fri) w1 sessions=7 w2 sessions=7
+       w1: Fri 01-01:S Sat 01-02:R Sun 01-03:S Mon 01-04:RS Wed 01-06:R Thu 01-07:R
+       w2: Fri:S Sat:R Sun:S Mon:RS Wed:R Thu:R
+ok   year turn: asOf 12-31 start today: weeks=8 view.weeks=8 weekIndex=0 state=VALID_PLAN today=2026-12-31 w1=2026-12-31(Thu) w1 sessions=7 w2 sessions=7
+       w1: Thu 12-31:S Fri 01-01:R Sat 01-02:S Sun 01-03:RS Tue 01-05:R Wed 01-06:R
+       w2: Thu:S Fri:R Sat:S Sun:RS Tue:R Wed:R
+# timezone / date (the device day travels as asOf; the clock instant is local late night or early morning)
+ok   UTC-3 23:30 local, start today: weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-01(Tue) w1 sessions=7 w2 sessions=7
+       w1: Tue 12-01:S Wed 12-02:R Thu 12-03:S Fri 12-04:RS Sun 12-06:R Mon 12-07:R
+       w2: Tue:S Wed:R Thu:S Fri:RS Sun:R Mon:R
+ok   UTC-3 00:15 local, start today: weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-01(Tue) w1 sessions=7 w2 sessions=7
+       w1: Tue 12-01:S Wed 12-02:R Thu 12-03:S Fri 12-04:RS Sun 12-06:R Mon 12-07:R
+       w2: Tue:S Wed:R Thu:S Fri:RS Sun:R Mon:R
+ok   UTC+9 00:15 local, start today: weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-01(Tue) w1 sessions=7 w2 sessions=7
+       w1: Tue 12-01:S Wed 12-02:R Thu 12-03:S Fri 12-04:RS Sun 12-06:R Mon 12-07:R
+       w2: Tue:S Wed:R Thu:S Fri:RS Sun:R Mon:R
+ok   UTC-10 23:30 local, start today: weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-01(Tue) w1 sessions=7 w2 sessions=7
+       w1: Tue 12-01:S Wed 12-02:R Thu 12-03:S Fri 12-04:RS Sun 12-06:R Mon 12-07:R
+       w2: Tue:S Wed:R Thu:S Fri:RS Sun:R Mon:R
+# day with two modalities (golden Wed: run day 3 and strength day 3) as the first day
+ok   start on the double day: weeks=12 view.weeks=12 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-02(Wed) w1 sessions=7 w2 sessions=7
+       w1: Wed 12-02:S Thu 12-03:R Fri 12-04:S Sat 12-05:RS Mon 12-07:R Tue 12-08:R
+       w2: Wed:S Thu:R Fri:S Sat:RS Mon:R Tue:R
+# limits the engine already applies (the app must keep them; never sent)
+ok   start before asOf: INVALID_INPUT ["asOf/startDate"]
+ok   10 km 6 days after the start: INVALID_INPUT ["event.withinHorizonAndNotImmediate"]
+ok   10 km 7 days after a today start: weeks=4 view.weeks=4 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-01(Tue) w1 sessions=7 w2 sessions=8
+       w1: Tue 12-01:S Wed 12-02:R Thu 12-03:S Fri 12-04:RS Sun 12-06:R Mon 12-07:R
+       w2: Tue:SR Wed:R Thu:S Fri:RS Sun:R Mon:R
+ok   10 km at day 111 from a Thursday start (16 weeks): weeks=16 view.weeks=16 weekIndex=0 state=VALID_PLAN today=2026-12-01 w1=2026-12-03(Thu) w1 sessions=7 w2 sessions=7
+       w1: Thu 12-03:S Fri 12-04:R Sat 12-05:S Sun 12-06:RS Tue 12-08:R Wed 12-09:R
+       w2: Thu:S Fri:R Sat:S Sun:RS Tue:R Wed:R
+
+# Part 2: rotated schedule (the athlete's weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R; long run Sat)
+ok   today Tue 12-01: weeks=12 state=VALID_PLAN w1=2026-12-01(Tue) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, strength templates on other weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   next Monday 12-07 (identity): weeks=12 state=VALID_PLAN w1=2026-12-07(Mon) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, on the same weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   Thu 12-03: weeks=12 state=VALID_PLAN w1=2026-12-03(Thu) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, strength templates on other weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   Wed 12-02 (double day first): weeks=12 state=VALID_PLAN w1=2026-12-02(Wed) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, strength templates on other weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   Sat 12-05 (long-run day first): weeks=12 state=VALID_PLAN w1=2026-12-05(Sat) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, on the same weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   Sun 12-06: weeks=12 state=VALID_PLAN w1=2026-12-06(Sun) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, on the same weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   +28 Tue 12-29: weeks=8 state=VALID_PLAN w1=2026-12-29(Tue) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, strength templates on other weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   year turn Thu 12-31 (asOf 12-28): weeks=8 state=VALID_PLAN w1=2026-12-31(Thu) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, strength templates on other weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   year turn Fri 2027-01-01 (asOf 12-30): weeks=8 state=VALID_PLAN w1=2027-01-01(Fri) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, on the same weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   month turn Tue 12-01 (asOf 11-27): weeks=12 state=VALID_PLAN w1=2026-12-01(Tue) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, strength templates on other weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   UTC+9 00:15 today: weeks=12 state=VALID_PLAN w1=2026-12-01(Tue) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, strength templates on other weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   UTC-10 23:30 today: weeks=12 state=VALID_PLAN w1=2026-12-01(Tue) sessions w1=7 race 2027-02-14; week-1 prescriptions identical to the Monday start, strength templates on other weekdays
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+ok   10 km 7 days after a today start: weeks=4 state=VALID_PLAN w1=2026-12-01(Tue) sessions w1=7 race 2026-12-08; week-1 prescriptions differ from the Monday start
+       w1 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w2 weekdays: Mon:S Tue:R Wed:S Thu:RS Sat:R Sun:R
+       w1: Tue EASY:40:, Wed REST_BY_DESIGN::, Thu EASY:15:, Thu REST_BY_DESIGN::, Sat EASY:15:, Sun EASY:15:, Mon REST_BY_DESIGN::
+       Monday ref w1: Mon STRENGTH_LOWER:28:22222, Tue EASY:40:, Wed STRENGTH_UPPER:28:22222, Thu EASY:40:, Thu STRENGTH_FULL_B:30:22222, Sat LONG:80:, Sun EASY:40:
+ALL PASS 32

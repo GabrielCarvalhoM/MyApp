@@ -16,7 +16,7 @@ final class OnboardingTests: XCTestCase {
         var d = OnboardingDraft()
         d.choose(train: .both); d.choose(aim: .race(.tenK)); d.raceDay = "2026-12-20"; d.goalMinutes = 44; d.goalSeconds = 30; d.strengthAim = .strength
         d.runDays = [1, 3, 5, 6]; d.strengthDays = [0, 2, 3]; d.runTurn = .night; d.strengthTurn = .morning; d.longRunDay = 5
-        d.runMinutes = 60; d.longRunMinutes = 100; d.strengthMinutes = 55; d.strengthPlace = .fullGym; d.runPlaces = [.street]; d.runDevice = .watch
+        d.runMinutes = 60; d.longRunMinutes = 100; d.strengthMinutes = 55; d.pickStart(.nextMonday); d.strengthPlace = .fullGym; d.runPlaces = [.street]; d.runDevice = .watch
         d.name = "Lucas"; d.age = 32; d.heightCm = 178; d.weightKg = 76; d.appleHealthAnswered = true
         d.recentRunDays = 4; d.recentRunMinutes = 200; d.longestRunMinutes = 80; d.runBand = .overTwoYears
         d.hasResult = true; d.resultDistance = .fiveK; d.resultMinutes = 21; d.resultSeconds = 48; d.resultDay = "2026-10-18"
@@ -213,7 +213,7 @@ final class OnboardingTests: XCTestCase {
     func testFlowBranches() {
         var d = Self.lucas()
         XCTAssertEqual(OnboardingStep.flow(for: d), [.opening, .train, .runAim, .raceDate, .goalTime, .strengthAim, .goalDone, .week, .longRun, .duration,
-                                                     .strengthPlace, .runPlace, .runDevice, .routineDone, .name, .age, .bodySize, .appleHealth, .runNow,
+                                                     .startDate, .strengthPlace, .runPlace, .runDevice, .routineDone, .name, .age, .bodySize, .appleHealth, .runNow,
                                                      .runYears, .result, .resultDetail, .strengthYears, .care, .youDone, .dataUse])
         d.choose(train: .strengthOnly)
         XCTAssertFalse(OnboardingStep.flow(for: d).contains { [.runAim, .longRun, .runPlace, .runNow, .result].contains($0) })

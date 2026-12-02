@@ -114,12 +114,14 @@ struct NotFeeling100Flow: View {
         // The engine records nothing with this route (#72 replay: recorded=0): never "o seu registro continua guardado" (#68's banner).
         case .blocked(let guidance): ClinicalRouteBanner(reportKept: false, guidance: guidance).accessibilityIdentifier("nf-blocked")
         case .needsAnswers: needsAnswersBanner
-        // #160: the engine held the declaration (HOLD, nothing recorded) and the record now asks (view NEEDS_INPUT): the plan state the
-        // engine returned, in the copy the app already uses for it (Hoje, "Não posso neste dia"), never the operational error.
-        case .held: StateBanner(tone: .neutral, icon: .lista, title: L.t("state.needsInput.title"), message: L.t("state.needsInput.body")).accessibilityIdentifier("nf-held")
+        // #160 / #175 A: the engine held the declaration (HOLD, nothing recorded): said as such (`1791:7728`), never "Falta uma resposta sua"
+        // (`598:2601`) and never the operational error.
+        case .held:
+            NotFeelingNotSaved(startsOn: viewModel.heldBeforeStart, today: viewModel.planDay, noSign: viewModel.allAnsweredNo, sending: viewModel.sending,
+                               retry: { Task { await viewModel.retryHeld() } }, close: { dismiss() })
         case .failed(let c): StateBanner(tone: .neutral, icon: .repetir, title: L.t("state.opError.title"), message: c == "CONFLICT_STALE_VERSION" ? L.t("state.stale.body") : L.t("state.opError.body"))
         }
-        if o != .kept { SecondaryPillButton(L.t("common.close")) { dismiss() } }
+        if o != .kept && o != .held { SecondaryPillButton(L.t("common.close")) { dismiss() } }
     }
 
     /// "Não estou 100% · nenhum sinal, plano mantido" (Figma `805:354`). The "o que você pode fazer hoje" rows wait for their flows (#102 SPEC).

@@ -43,7 +43,9 @@ struct TodayView: View {
                     if let race = content.race { raceCard(race, content: content).padding(.top, 28).padding(.horizontal, RM.Space.gutter).id(TodayAnchor.race) }
                     VStack(spacing: 16) {
                         RMDivider()
-                        Button(action: openChanges) { ChevronRow(title: L.t("today.changed.title"), detail: L.t("today.changed.detail")) }
+                        // #175 A (`1791:4888`): before the plan's first day the entry says so; it stays open ("Algo mudou?" before the start).
+                        Button(action: openChanges) { ChevronRow(title: L.t(PlanStart.notStarted(plan) == nil ? "today.changed.title" : "today.changed.title.beforeStart"),
+                                                                 detail: L.t("today.changed.detail")) }
                             .buttonStyle(.plain).accessibilityIdentifier("today-changed")
                     }
                     .padding(.top, 22).padding(.horizontal, 24)
