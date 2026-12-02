@@ -114,14 +114,17 @@ struct NotFeeling100Flow: View {
         // The engine records nothing with this route (#72 replay: recorded=0): never "o seu registro continua guardado" (#68's banner).
         case .blocked(let guidance): ClinicalRouteBanner(reportKept: false, guidance: guidance).accessibilityIdentifier("nf-blocked")
         case .needsAnswers: needsAnswersBanner
-        // #160 / #175 A: the engine held the declaration (HOLD, nothing recorded): said as such (`1791:7728`), never "Falta uma resposta sua"
-        // (`598:2601`) and never the operational error.
+        // #175 A: before the plan's first day the engine holds the declaration (HOLD, nothing recorded): said as such (`1791:7728`), never
+        // "Falta uma resposta sua" (`598:2601`). After the start, #160's reading stands (QRE #187 P3-1).
         case .held:
-            NotFeelingNotSaved(startsOn: viewModel.heldBeforeStart, today: viewModel.planDay, noSign: viewModel.allAnsweredNo, sending: viewModel.sending,
-                               retry: { Task { await viewModel.retryHeld() } }, close: { dismiss() })
+            if let start = viewModel.heldBeforeStart {
+                NotFeelingNotSaved(startsOn: start, today: viewModel.planDay, noSign: viewModel.noWarningAnswered, close: { dismiss() })
+            } else {
+                StateBanner(tone: .neutral, icon: .lista, title: L.t("state.needsInput.title"), message: L.t("state.needsInput.body")).accessibilityIdentifier("nf-held")
+            }
         case .failed(let c): StateBanner(tone: .neutral, icon: .repetir, title: L.t("state.opError.title"), message: c == "CONFLICT_STALE_VERSION" ? L.t("state.stale.body") : L.t("state.opError.body"))
         }
-        if o != .kept && o != .held { SecondaryPillButton(L.t("common.close")) { dismiss() } }
+        if o != .kept && !(o == .held && viewModel.heldBeforeStart != nil) { SecondaryPillButton(L.t("common.close")) { dismiss() } }
     }
 
     /// "Não estou 100% · nenhum sinal, plano mantido" (Figma `805:354`). The "o que você pode fazer hoje" rows wait for their flows (#102 SPEC).

@@ -32,7 +32,7 @@ final class OnboardingStartTests: XCTestCase {
         OnboardingViewModel(writer: writer, store: store, athleteId: "i178-athlete", now: now)
     }
     /// Lucas with a 10 km on Sunday 14 Feb 2027 and no start chosen yet.
-    private func lucas() -> OnboardingDraft { var d = OnboardingTests.lucas(); d.raceDay = "2027-02-14"; d.startChoice = nil; return d }
+    private func lucas() -> OnboardingDraft { var d = OnboardingTests.lucas(); d.raceDay = "2027-02-14"; d.startChoice = nil; d.startDayChosen = nil; return d }
 
     func testElevenBComesAfterDurationAndNothingIsPreselected() {
         let m = vm(now: tuesday); m.draft = lucas()
@@ -66,7 +66,7 @@ final class OnboardingStartTests: XCTestCase {
         XCTAssertEqual(m.startDay, "2026-12-03")
         XCTAssertTrue(m.canContinue)
         m.chooseStart(.today)
-        XCTAssertNil(m.draft.startCustomDay, "another choice drops the picked day")
+        XCTAssertEqual(m.draft.startDayChosen, "2026-12-01", "QRE #187 P2-3: the concrete day is kept for every choice")
     }
 
     func testOnAMondayTheNextMondayIsAWeekLater() {
@@ -82,8 +82,8 @@ final class OnboardingStartTests: XCTestCase {
         XCTAssertEqual(m.startWindow.last, "2026-12-29")
         XCTAssertEqual(m.startWindow.count, 29)
         m.chooseStart(.custom)
-        m.pickStartDay("2026-11-30"); XCTAssertNil(m.draft.startCustomDay, "the past cannot be picked")
-        m.pickStartDay("2026-12-30"); XCTAssertNil(m.draft.startCustomDay, "beyond +28 cannot be picked")
+        m.pickStartDay("2026-11-30"); XCTAssertNil(m.draft.startDayChosen, "the past cannot be picked")
+        m.pickStartDay("2026-12-30"); XCTAssertNil(m.draft.startDayChosen, "beyond +28 cannot be picked")
         XCTAssertEqual(m.draft.startIssue("2026-11-30", today: "2026-12-01"), .past)
         XCTAssertEqual(m.draft.startIssue("2026-12-30", today: "2026-12-01"), .beyondWindow)
     }
@@ -118,7 +118,7 @@ final class OnboardingStartTests: XCTestCase {
     func testWeeksToTheRaceFollowTheChosenStart() {
         let m = vm(now: tuesday); m.draft = lucas()
         XCTAssertEqual(m.weeksToRace, 11, "from today: 75 days, the race in week 11")
-        m.draft.pickStart(.nextMonday)
+        m.draft.pickStart(.nextMonday, day: "2026-12-07")
         XCTAssertEqual(m.weeksToRace, 10, "from Monday 7: 69 days, week 10")
         XCTAssertEqual(m.planWeeks, 12)
     }
@@ -144,7 +144,8 @@ final class OnboardingStartTests: XCTestCase {
     func testTheChosenDayIsThePlansFirstDaySentOnce() async {
         for (choice, day, expected) in [(StartChoice.today, nil, "2026-12-01"), (.nextMonday, nil, "2026-12-07"), (.custom, "2026-12-17", "2026-12-17")] {
             let w = CapturingOnboardWriter()
-            let m = vm(w, now: tuesday); m.draft = lucas(); m.draft.pickStart(choice, day: day)
+            let m = vm(w, now: tuesday); m.draft = lucas()
+            m.walk(to: .startDate); m.chooseStart(choice); if let day { m.pickStartDay(day) }
             m.walk(to: .dataUse)
             XCTAssertTrue(m.buildable)
             await m.submit()
@@ -176,7 +177,7 @@ final class OnboardingStartTests: XCTestCase {
 
     /// A race changed on 04 after the start was chosen: if the start no longer fits, 11b is asked again on the way back to 29.
     func testANewRaceAsksTheStartAgainOnTheWayBack() {
-        let m = vm(now: tuesday); m.draft = lucas(); m.draft.pickStart(.nextMonday)
+        let m = vm(now: tuesday); m.draft = lucas(); m.draft.pickStart(.nextMonday, day: "2026-12-07")
         m.walk(to: .dataUse)
         m.draft.raceDay = "2026-12-10"   // Monday 7 is now 3 days before the race
         XCTAssertEqual(m.heldReason, .startDate)
@@ -188,14 +189,56 @@ final class OnboardingStartTests: XCTestCase {
         XCTAssertEqual(m.step, .dataUse)
     }
 
-    /// "Hoje" is the day the plan is built: resumed the next day, it names that day (the athlete chose to start now).
-    func testTodayIsTheDayOfTheBuild() {
+    /// QRE #187 P2-3: the day is kept as chosen. "Hoje" chosen on Tuesday and sent on Wednesday has passed: never moved to Wednesday,
+    /// the send goes back to 11b; 29 names the chosen day while it holds.
+    func testAChosenDayIsKeptAndAskedAgainOnceItPassed() async {
         var clock = tuesday()
-        let m = vm(now: { clock }); m.draft = lucas(); m.draft.pickStart(.today)
+        let w = CapturingOnboardWriter()
+        let m = vm(w, now: { clock }); m.draft = lucas()
+        m.walk(to: .startDate); m.chooseStart(.today)
+        m.walk(to: .dataUse)
         XCTAssertEqual(m.startDay, "2026-12-01")
+        XCTAssertNil(m.heldReason)
         clock = clock.addingTimeInterval(86_400)
+        XCTAssertEqual(m.startDay, "2026-12-01", "never re-read from the new today")
+        XCTAssertEqual(m.startIssue, .past)
+        XCTAssertEqual(m.heldReason, .startDate)
+        await m.submit()
+        XCTAssertTrue(w.sent.isEmpty, "nothing sent")
+        XCTAssertEqual(m.step, .startDate, "back to 11b")
+        XCTAssertEqual(m.returnTo, .dataUse)
+        m.chooseStart(.today)
         XCTAssertEqual(m.startDay, "2026-12-02")
-        XCTAssertNil(m.startIssue)
+        m.next()
+        XCTAssertEqual(m.step, .dataUse)
+    }
+
+    /// QRE #187 P3-4: a race beyond 16 weeks even from the last start empties the calendar for that reason, never "perto demais".
+    func testAnEmptyWindowSaysWhy() {
+        let m = vm(now: tuesday); m.draft = lucas()
+        m.draft.raceDay = "2027-04-20"   // 112 days after Tuesday 29 Dec
+        XCTAssertTrue(m.startWindow.isEmpty)
+        XCTAssertEqual(m.startOptions.last?.issue, .raceBeyondPlan)
+        m.draft.raceDay = "2026-12-05"
+        XCTAssertEqual(m.startOptions.last?.issue, .raceTooClose)
+    }
+
+    /// QRE #187 P3-3: a draft saved before 11b existed (no start keys) decodes, and 29 asks for the start instead of calling it stale.
+    func testADraftFromBefore11bAsksForTheStart() throws {
+        let saved = OnboardingSaved(draft: lucas(), step: .dataUse, profile: nil)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
+        var draft = try XCTUnwrap(json["draft"] as? [String: Any])
+        draft["startChoice"] = nil; draft["startDayChosen"] = nil
+        XCTAssertNil(draft["startChoice"]); json["draft"] = draft
+        let old = try JSONDecoder().decode(OnboardingSaved.self, from: JSONSerialization.data(withJSONObject: json))
+        let store = MemoryOnboardingStore(); store.save(old)
+        let m = vm(store: store, now: tuesday)
+        m.resumeWhereStopped()
+        XCTAssertEqual(m.heldReason, .startMissing)
+        XCTAssertEqual(OnboardingFormView.heldText(.startMissing), L.t("ob.startDate.held.missing"))
+        XCTAssertNotEqual(OnboardingFormView.heldText(.startMissing), L.t("ob.startDate.held"), "never \"não vale mais\" for a start never chosen")
+        m.reviewHeld()
+        XCTAssertEqual(m.step, .startDate)
     }
 
     /// 31/34: the strip is Monday first, so a session sits on its own weekday whatever the start (real engine, `Captures/i178-thu-*`).

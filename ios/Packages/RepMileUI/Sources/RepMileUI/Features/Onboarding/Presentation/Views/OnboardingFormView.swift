@@ -145,6 +145,7 @@ extension OnboardingFormView {
         switch r {
         case .raceDate(let tooClose): L.t(tooClose ? "ob.raceDate.tooClose.title" : "ob.raceDate.beyond.title")
         case .startDate: L.t("ob.startDate.held")
+        case .startMissing: L.t("ob.startDate.held.missing")
         case .hold(let h): L.t("ob.data.held.\(h.rawValue)")
         }
     }

@@ -64,24 +64,17 @@ extension OnboardingDraft {
         return nil
     }
 
-    /// The day the athlete's choice names, `today` being the device's day (nil until a choice, or a picked day, exists).
-    func startDay(today: String) -> String? {
-        switch startChoice {
-        case .today: today
-        case .nextMonday: Self.nextMonday(after: today)
-        case .custom: startCustomDay
-        case nil: nil
-        }
-    }
+    /// The day the athlete chose, as it was when chosen (nil until a choice names one). Never re-read from a later "today".
+    var startDay: String? { startChoice == nil ? nil : startDayChosen }
 
     /// The days "Escolher data" offers: today to today + 28, each one the race accepts.
     func startWindow(today: String) -> [String] {
         (0...Self.startWindowDays).compactMap { Self.add($0, to: today) }.filter { startIssue($0, today: today) == nil }
     }
 
-    /// 11b: a choice, or a picked day. "Escolher data" keeps its day; another choice drops it.
-    mutating func pickStart(_ start: StartChoice, day: String? = nil) {
+    /// 11b: a choice and the concrete day it names now (nil for "Escolher data" until a day is tapped).
+    mutating func pickStart(_ start: StartChoice, day: String?) {
         startChoice = start
-        startCustomDay = start == .custom ? day : nil
+        startDayChosen = day
     }
 }

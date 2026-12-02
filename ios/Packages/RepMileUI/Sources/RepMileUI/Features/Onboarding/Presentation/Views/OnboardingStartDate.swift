@@ -23,7 +23,7 @@ struct OnboardingStartDateStep: View {
             .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .padding(.horizontal, RM.Space.gutter).padding(.top, 16)
             if vm.draft.startChoice == .custom {
-                OBStartCalendar(window: vm.startWindow, picked: vm.draft.startCustomDay, month: $month) { vm.pickStartDay($0) }
+                OBStartCalendar(window: vm.startWindow, picked: vm.draft.startDayChosen, month: $month) { vm.pickStartDay($0) }
                     .padding(.top, 12)
             }
             OBFootnote(text: footnote).accessibilityIdentifier("ob-start-note")
@@ -53,7 +53,7 @@ struct OnboardingStartDateStep: View {
         return L.f(fourWeeks ? "ob.startDate.limit" : "ob.startDate.limit.race", OBText.weekdayCommaDayMonth(last))
     }
 
-    private var shownMonth: String? { month ?? vm.draft.startCustomDay.map { String($0.prefix(7)) } ?? vm.startWindow.first.map { String($0.prefix(7)) } }
+    private var shownMonth: String? { month ?? vm.draft.startDayChosen.map { String($0.prefix(7)) } ?? vm.startWindow.first.map { String($0.prefix(7)) } }
 
     private func row(_ o: OnboardingViewModel.StartOption) -> some View {
         let selected = vm.draft.startChoice == o.choice

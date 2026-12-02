@@ -9,6 +9,9 @@ struct DayRow: View {
     let presentation: PresentationSnapshot?
     var open: (PlannedSession) -> Void
     var cantThisDay: (PlannedSession) -> Void
+    @Environment(AppModel.self) private var model
+    /// QRE #187 P2-2: before the plan's first day "Não posso neste dia" is not offered (nothing of the plan moves or starts yet).
+    private var notStarted: Bool { PlanStart.notStarted(model.plan) != nil }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -39,7 +42,7 @@ struct DayRow: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("plan-session-\(r.session.id)")
                             .contextMenu {
-                                if r.session.executable, r.entry == nil {
+                                if r.session.executable, r.entry == nil, !notStarted {
                                     Button { cantThisDay(r.session) } label: { Text(L.t("session.cantThisDay")) }
                                 }
                             }

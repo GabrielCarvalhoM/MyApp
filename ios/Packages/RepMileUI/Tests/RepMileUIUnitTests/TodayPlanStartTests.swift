@@ -65,8 +65,8 @@ final class TodayPlanStartTests: XCTestCase {
 
     // MARK: #175 A — a "Não estou 100%" the engine held before week 1 (`Captures/nf-hold-before-week1*`, real engine)
 
-    /// Not saved (`1791:7728`) with the plan's first day read at the answer; "Tentar guardar de novo" sends the same request once more.
-    func testAHoldBeforeTheStartIsNotSavedAndCanBeSentAgain() async throws {
+    /// Not saved (`1791:7728`) with the plan's first day read at the answer; "nenhum sinal" only with no warning at all (QRE #187 P1-1).
+    func testAHoldBeforeTheStartIsNotSavedAndNoSignNeedsAFullCleanScreen() async throws {
         let w = ScriptedSubmitWriter(try Repo.store.decode(BoundaryAnswer.self, "nf-hold-before-week1"))
         var start: String? = "2026-11-16"
         let vm = NotFeeling100ViewModel(reader: Safety.reader(), writer: w, planToday: { "2026-11-14" }, holdGuidance: { nil }, planStart: { start })
@@ -76,13 +76,37 @@ final class TodayPlanStartTests: XCTestCase {
         await vm.send()
         XCTAssertEqual(vm.phase, .outcome(.held))
         XCTAssertEqual(vm.heldBeforeStart, "2026-11-16")
-        XCTAssertTrue(vm.allAnsweredNo, "the no-sign sentence may be shown")
+        XCTAssertTrue(vm.noWarningAnswered)
         start = nil
         XCTAssertEqual(vm.heldBeforeStart, "2026-11-16", "read at the answer, not later")
-        await vm.retryHeld()
-        XCTAssertEqual(w.journal.entries.filter { $0.call == "submit" }.count, 2, "sent again once")
+        for flag in [\EligibilityScreen.injury, \.pain, \.clinicalConcern, \.persistentPain, \.illness, \.functionalLimitation] {
+            var e = EligibilityScreen.testNoneApplies; e[keyPath: flag] = true
+            vm.eligibility = e
+            XCTAssertFalse(vm.noWarningAnswered, "a screen flag \"sim\" is never \"nenhum sinal\"")
+        }
+        var unanswered = EligibilityScreen.testNoneApplies; unanswered.injury = nil
+        vm.eligibility = unanswered
+        XCTAssertFalse(vm.noWarningAnswered, "an unanswered flag is not \"não\" (nil ≠ false)")
+        var unconfirmed = EligibilityScreen.testNoneApplies; unconfirmed.status = nil
+        vm.eligibility = unconfirmed
+        XCTAssertFalse(vm.noWarningAnswered, "the nonclinical statement must be confirmed")
+    }
+
+    /// After the start the engine's HOLD keeps #160's reading (the not-saved screen is for before the start only, QRE #187 P3-1).
+    func testAHoldAfterTheStartIsNotTheNotSavedScreen() async throws {
+        let w = ScriptedSubmitWriter(try Repo.store.decode(BoundaryAnswer.self, "nf-hold-before-week1"))
+        let vm = NotFeeling100ViewModel(reader: Safety.reader(), writer: w, planToday: { "2026-11-22" }, holdGuidance: { nil }, planStart: { nil })
+        vm.eligibility = .testNoneApplies
+        await vm.choose(.minorDiscomfort)
+        for s in try Safety.set("MINOR_DISCOMFORT").warningSigns { vm.answers[s] = false }
+        await vm.send()
         XCTAssertEqual(vm.phase, .outcome(.held))
-        XCTAssertNil(vm.heldBeforeStart, "the plan has started by then: only the honest line")
+        XCTAssertNil(vm.heldBeforeStart)
+    }
+
+    /// QRE #187 P1-2: the safety path before the start stays closed until #161 is integrated.
+    func testThePreStartSafetyGateIsClosed() {
+        XCTAssertFalse(PreStartSafetyGate.enabled)
     }
 
     /// "Falta uma resposta sua" (`598:2601`) never stands for the engine's HOLD: the view it leaves asks nothing.

@@ -49,7 +49,8 @@ struct SessionDetailView: View {
                                 message: L.t(model.planUnverified ? "reason.RECORD_UNAVAILABLE" : "today.hero.paused.rest"))
                         .padding(.top, 20)
                 }
-                if !paused, session.executable, entry == nil {
+                // QRE #187 P2-2: before the plan's first day nothing of it moves either (the reason sits by the start button).
+                if !paused, notStartedFrom == nil, session.executable, entry == nil {
                     SecondaryPillButton(L.t("session.cantThisDay"), icon: .relogio) { onCantThisDay(session) }
                         .padding(.top, 24).accessibilityIdentifier("session-cant-this-day")
                 }

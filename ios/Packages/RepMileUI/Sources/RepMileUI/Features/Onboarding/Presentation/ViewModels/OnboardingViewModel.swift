@@ -142,10 +142,12 @@ final class OnboardingViewModel {
     var explainedHold: BuildHold? { holds.contains(.pregnancyCode) ? .pregnancyCode : nil }
 
     /// Why 29 cannot build, when a reason is drawn: the race day first (QRE P3-2, with 04's own sentences), then the explained hold.
-    enum HeldReason: Equatable { case raceDate(tooClose: Bool), startDate, hold(BuildHold) }
+    /// `startMissing`: no start chosen yet (a draft saved before 11b existed, QRE #187 P3-3); `startDate`: the chosen day no longer fits.
+    enum HeldReason: Equatable { case raceDate(tooClose: Bool), startMissing, startDate, hold(BuildHold) }
     var heldReason: HeldReason? {
         if raceDateProblem { return .raceDate(tooClose: raceTooClose) }
-        if startDay == nil || startIssue != nil { return .startDate }
+        if startDay == nil { return .startMissing }
+        if startIssue != nil { return .startDate }
         return explainedHold.map(HeldReason.hold)
     }
 
@@ -154,7 +156,7 @@ final class OnboardingViewModel {
         guard phase == .form, step == .dataUse, let r = heldReason else { return }
         switch r {
         case .raceDate: returnTo = .dataUse; step = .raceDate; persist()
-        case .startDate: returnTo = .dataUse; step = .startDate; persist()
+        case .startDate, .startMissing: returnTo = .dataUse; step = .startDate; persist()
         case .hold(let h): reviewHold(h)
         }
     }
@@ -227,6 +229,8 @@ final class OnboardingViewModel {
     /// Sends the intake once. A second call while building or after an outcome does nothing (no double enrolment). `minimumDisplay` keeps
     /// "Montando seu plano" readable (0 in tests).
     func submit(minimumDisplay: Duration = .zero) async {
+        // QRE #187 P2-3: a chosen day that has passed by the send (or no longer fits) is asked again on 11b, never moved silently.
+        if phase == .form, step == .dataUse, !raceDateProblem, startIssue != nil { returnTo = .dataUse; step = .startDate; persist(); return }
         guard phase == .form, step == .dataUse, !isHeldForSafety, !raceDateProblem, let start = startDay, startIssue == nil,
               case .ready(let answers) = draft.build(athleteId: athleteId, today: today, startDate: start) else { return }
         persist()

@@ -20,3 +20,17 @@ enum PlanStart {
         Fmt.weekdayName(start).replacingOccurrences(of: "-feira", with: "") + ", " + OBText.dayMonth(short: start)
     }
 }
+
+/// #175 A, Founder (01/12): the safety path before the plan's first day ("Algo mudou antes de começar?" → "Não estou 100%") stays closed while
+/// the engine answers a warning sign before week 1 with HOLD and no clinical route (#161, engine; QRE #187 P1-2). Switched on only once #161
+/// is integrated. One constant; Debug UI tests may open it with `-preStartSafetyGate` to keep the path behind the gate tested.
+enum PreStartSafetyGate {
+    static let enabled = false
+
+    static var isOpen: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-preStartSafetyGate") { return true }
+        #endif
+        return enabled
+    }
+}

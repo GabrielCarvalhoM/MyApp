@@ -58,6 +58,7 @@ final class StartDateUITests: XCTestCase {
             waitEnabled(app.buttons["ob-next"], true, "Continuar (\(n))"); app.buttons["ob-next"].tap(); n += 1
         }
         waitEnabled(app.buttons["ob-build"], true, "29: the chosen start can be sent")
+        XCTAssertTrue(el(app, "ob-data-start").label.hasPrefix("O plano começa"), "29 shows the day chosen on 11b (QRE #187 P2-3)")
         app.buttons["ob-build"].tap()
         XCTAssertTrue(app.buttons["ob-save"].waitForExistence(timeout: 20), "31 Plano pronto")
         attach(app, "178 31 837-1144 plano pronto · \(label)")
@@ -106,7 +107,7 @@ final class StartDateUITests: XCTestCase {
     }
 
     /// "Escolher data": the calendar opens on the screen (today to +28), a day is picked, week 1 is named; Hoje then waits for that day
-    /// (`1693:504`): the real date, no session to start, the first one viewable, "Algo mudou?" still open.
+    /// (`1693:504`): the real date, no session to start or move, the first one viewable, no "Algo mudou?" while the pre-start gate is closed (#161).
     @MainActor
     func testAPickedDayStartsThePlanThatDay() {
         let app = launch(after: "i178-thu-onboarded")
@@ -118,8 +119,14 @@ final class StartDateUITests: XCTestCase {
         let cal = Calendar.current, now = Date()
         let past = f.string(from: cal.date(byAdding: .day, value: -1, to: now)!), beyond = f.string(from: cal.date(byAdding: .day, value: 29, to: now)!)
         let pick = f.string(from: cal.date(byAdding: .day, value: 2, to: now)!)
-        if el(app, "ob-start-day-\(past)").exists { XCTAssertFalse(el(app, "ob-start-day-\(past)").isEnabled, "yesterday is off") }
-        if el(app, "ob-start-day-\(beyond)").exists { XCTAssertFalse(el(app, "ob-start-day-\(beyond)").isEnabled, "+29 is off") }
+        // The calendar opens on today's month and draws it whole: yesterday and +29 are on it exactly when they share today's month, and
+        // then they are off (QRE #187 P3-5: an explicit expectation, never "if it exists").
+        let month = { (d: String) in String(d.prefix(7)) }, shown = month(f.string(from: now))
+        for (d, what) in [(past, "yesterday"), (beyond, "+29")] {
+            let cell = el(app, "ob-start-day-\(d)")
+            XCTAssertEqual(cell.exists, month(d) == shown, "\(what) drawn only on its own month")
+            XCTAssertTrue(month(d) != shown || !cell.isEnabled, "\(what) is off")
+        }
         attach(app, "178 11b 1761-399 quando começar · calendário")
         let day = el(app, "ob-start-day-\(pick)")
         if !day.exists { app.buttons["Próximo mês"].tap() }
@@ -143,14 +150,13 @@ final class StartDateUITests: XCTestCase {
         XCTAssertTrue(app.buttons["session-start"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["session-start"].isEnabled, "a session of a plan not started yet cannot start")
         XCTAssertTrue(el(app, "session-start-reason").label.contains("Seu plano começa"), el(app, "session-start-reason").label)
+        XCTAssertFalse(app.buttons["session-cant-this-day"].exists, "nothing of the plan moves before its first day (QRE #187 P2-2)")
         attach(app, "175 31 hoje · treino antes do início · sem começar")
         el(app, "session-back").tap()
-        // "Algo mudou?" stays open before the start; the Plano tab too.
-        let changed = el(app, "today-changed")
-        XCTAssertTrue(changed.waitForExistence(timeout: 10))
+        // Before the start Hoje gives the date and the Plano; "Algo mudou antes de começar?" waits behind `PreStartSafetyGate` (#161).
+        XCTAssertTrue(app.buttons["tab-plan"].waitForExistence(timeout: 10))
         app.swipeUp()
-        changed.tap()
-        XCTAssertTrue(el(app, "changes-not-feeling").waitForExistence(timeout: 10), "Algo mudou? opens, Não estou 100% in it")
-        attach(app, "175 A2 1693-607 algo mudou · antes do início")
+        XCTAssertFalse(el(app, "today-changed").exists, "closed until #161 (QRE #187 P1-2)")
+        attach(app, "175 20 1791-4888 hoje · antes do início · sem algo mudou")
     }
 }

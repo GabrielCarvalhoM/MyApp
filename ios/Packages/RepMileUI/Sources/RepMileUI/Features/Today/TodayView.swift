@@ -41,14 +41,18 @@ struct TodayView: View {
                     }
                     actions(content)
                     if let race = content.race { raceCard(race, content: content).padding(.top, 28).padding(.horizontal, RM.Space.gutter).id(TodayAnchor.race) }
-                    VStack(spacing: 16) {
-                        RMDivider()
-                        // #175 A (`1791:4888`): before the plan's first day the entry says so; it stays open ("Algo mudou?" before the start).
-                        Button(action: openChanges) { ChevronRow(title: L.t(PlanStart.notStarted(plan) == nil ? "today.changed.title" : "today.changed.title.beforeStart"),
-                                                                 detail: L.t("today.changed.detail")) }
-                            .buttonStyle(.plain).accessibilityIdentifier("today-changed")
+                    // #175 A (`1791:4888`): before the plan's first day the entry is "Algo mudou antes de começar?", closed behind
+                    // `PreStartSafetyGate` until #161 (QRE #187 P1-2): before the start Hoje shows the date and the way to the Plano only.
+                    let notStarted = PlanStart.notStarted(plan) != nil
+                    if !notStarted || PreStartSafetyGate.isOpen {
+                        VStack(spacing: 16) {
+                            RMDivider()
+                            Button(action: openChanges) { ChevronRow(title: L.t(notStarted ? "today.changed.title.beforeStart" : "today.changed.title"),
+                                                                     detail: L.t("today.changed.detail")) }
+                                .buttonStyle(.plain).accessibilityIdentifier("today-changed")
+                        }
+                        .padding(.top, 22).padding(.horizontal, 24)
                     }
-                    .padding(.top, 22).padding(.horizontal, 24)
                 }
             }
             .scrollIndicators(.hidden)

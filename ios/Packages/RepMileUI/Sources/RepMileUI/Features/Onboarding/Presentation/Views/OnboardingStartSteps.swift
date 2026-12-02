@@ -120,6 +120,10 @@ extension OnboardingFormView {
         }
         .padding(.top, 20)
         OBFootnote(text: L.t("ob.data.note"), icon: .cadeado)
+        // QRE #187 P2-3: the day the plan starts, as chosen on 11b, is shown before the plan is built.
+        if let start = vm.startDay, vm.startIssue == nil {
+            OBFootnote(text: L.f("ob.data.start", OBText.weekdayCommaDayMonth(start)), icon: .relogio).accessibilityIdentifier("ob-data-start")
+        }
     }
 }
 

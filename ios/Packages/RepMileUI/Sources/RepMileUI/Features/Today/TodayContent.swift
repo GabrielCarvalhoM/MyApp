@@ -238,10 +238,10 @@ enum TodayBanner: Equatable {
 }
 
 extension TodayContent {
-    /// #175 A: NEEDS_INPUT left by a HOLD that asks nothing (the engine holding a report before week 1, #160: `missingInputs` empty) is no
-    /// question for the athlete, so "Falta uma resposta sua" (`598:2601`) is never shown for it.
+    /// #175 A: before the plan's first day, NEEDS_INPUT left by a HOLD that asks nothing (the engine holding a report before week 1, #160:
+    /// `missingInputs` empty) is no question for the athlete, so "Falta uma resposta sua" (`598:2601`) is never shown for it (QRE #187 P3-1).
     static func heldNothingToAnswer(_ plan: PlanView) -> Bool {
-        plan.state == .needsInput && plan.lastDecision?.status.raw == "HOLD" && (plan.question?.missingInputs ?? []).isEmpty
+        PlanStart.notStarted(plan) != nil && plan.state == .needsInput && plan.lastDecision?.status.raw == "HOLD" && (plan.question?.missingInputs ?? []).isEmpty
     }
 
     /// Today's banners, in order: a hold at URGENT_CARE_ADVISED first and never hidden, not even by a host gate (QRE P3-2); then the host's

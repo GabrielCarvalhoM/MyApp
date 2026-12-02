@@ -177,7 +177,7 @@ struct AppTabs: View {
 
     /// Defence in depth: a session starts only when the host says `.startable` (the buttons are already gated).
     private func start(_ s: PlannedSession) {
-        guard model.canStart(s) else { return }
+        guard model.canStart(s), PlanStart.notStarted(model.plan) == nil else { return }   // #175 A: nothing starts before the plan's first day
         if s.sport.raw == "RUN" { runLaunch = Launch(session: s) } else { sheet = .strength(Launch(session: s)) }
     }
     private func then(_ action: @escaping () -> Void) { afterDismiss = action }
@@ -206,7 +206,7 @@ struct AppTabs: View {
                     }
                 case .plan:
                     NavigationStack(path: $planPath) {
-                        PlanScreen(segment: planSegment, openSession: { planPath.append(.session($0.id, $0.date)) }, cantThisDay: { sheet = .moving($0) },
+                        PlanScreen(segment: planSegment, openSession: { planPath.append(.session($0.id, $0.date)) }, cantThisDay: { s in if PlanStart.notStarted(model.plan) == nil { sheet = .moving(s) } },
                                    openReadiness: { sheet = .readiness })
                             .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .navigationDestination(for: Route.self, destination: destination)
@@ -313,7 +313,7 @@ struct AppTabs: View {
         case .session(let id, let date):
             if let s = (model.plan?.week?.sessions ?? []).first(where: { $0.id == id && $0.date == date })
                 ?? model.weeks.flatMap(\.sessions).first(where: { $0.id == id && $0.date == date }) {
-                SessionDetailView(session: s, onStart: start, onCantThisDay: { sheet = .moving($0) }, onReadiness: { sheet = .readiness },
+                SessionDetailView(session: s, onStart: start, onCantThisDay: { s in if PlanStart.notStarted(model.plan) == nil { sheet = .moving(s) } }, onReadiness: { sheet = .readiness },
                                   backTitle: L.t(tab == .plan ? "tab.plan" : "tab.today"))
             }
         }
