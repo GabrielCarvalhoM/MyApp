@@ -73,8 +73,15 @@ struct PhaseTrackGeometry: Equatable {
         self.groups = groups
     }
 
-    /// The groups that carry a name (an engine phase without copy shows none).
-    var labelled: [Group] { groups.filter { $0.name != nil } }
+    /// The groups that carry a name (an engine phase without copy shows none), each name once (#163 P18): a phase the plan returns to
+    /// (e.g. "Construção" before and after a consolidation week) is named under its current run of weeks, else under its first.
+    var labelled: [Group] {
+        groups.enumerated().filter { i, g in
+            guard let name = g.name else { return false }
+            let same = groups.enumerated().filter { $0.element.name == name }
+            return (same.first { $0.element.current } ?? same.first)?.offset == i
+        }.map(\.element)
+    }
     /// The dots joined to the one before them: same phase.
     var links: [Int] { groups.flatMap { g in g.first < g.last ? Array((g.first + 1)...g.last) : [] } }
     /// Marks on the track: the dots and the flag.

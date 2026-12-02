@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Etapa 2 · Rotina (Figma 10, row `835:2064`): 09 Sua semana, 10 Dia do longão, 11 Duração, 12 Onde treina força, 13 Onde corre, 14 O que
-/// você usa na corrida. 07 Prioridade, 15 Treinador and 09b Turno por dia are held (D08, D11, D10).
+/// você usa na corrida; 11b Quando começar (#178, `OnboardingStartDate`). 07 Prioridade and 15 Treinador are held (D08, D11). No shift is
+/// asked (#147 B, Day-Based Training).
 extension OnboardingFormView {
     @ViewBuilder var routineContent: some View {
         switch vm.step {
@@ -35,6 +36,7 @@ extension OnboardingFormView {
             }
             .padding(.top, 20)
             OBFootnote(text: L.t("ob.duration.note"))
+        case .startDate: OnboardingStartDateStep(vm: vm)
         case .strengthPlace:
             OBQuestion(stage: 2, title: L.t("ob.place.title"))
             OBPills(items: StrengthPlace.allCases.map { ($0.rawValue, L.t("ob.place.\($0.rawValue)")) },
@@ -86,55 +88,36 @@ extension OnboardingFormView {
             if vm.draft.lifts { sportHeader(run: false).padding(.top, 14) }
             if !vm.draft.runDays.isEmpty || !vm.draft.strengthDays.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .top, spacing: 12) {
-                        RMIconView(.hibrido, size: 20).foregroundStyle(RM.Palette.textoPrimario)
-                        VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .center, spacing: 12) {   // `1793:4611`
+                        RMIconView(.hibrido, size: 18).foregroundStyle(RM.Palette.textoPrimario)
+                        VStack(alignment: .leading, spacing: 1) {
                             Text(OBText.counts(runs: vm.draft.runDays.count, strength: vm.draft.strengthDays.count)).rmText(.subtitulo)
-                            ForEach(OBText.sharedDays(vm.draft), id: \.self) { Text($0 + ".").rmText(.detalhe, RM.Palette.textoSecundario) }
+                            if let shared = OBText.sharedDays(vm.draft) {
+                                Text(shared).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityIdentifier("ob-week-shared")
+                            }
                         }
                     }
-                    .padding(.vertical, 14)
+                    .padding(.vertical, 12)
                     RMDivider()
-                    // 09b "Turno por dia" is held (D10): the row renders disabled.
-                    HStack {
-                        Spacer()
-                        Text(L.t("ob.week.adjust")).rmText(.rotulo, RM.Palette.textoTerciario)
-                        RMIconView(.chevronDireita, size: 14).foregroundStyle(RM.Palette.textoTerciario)
-                    }
-                    .padding(.vertical, 12).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityIdentifier("ob-week-adjust")
+                    // `1793:4617`: the lanes are a representation, never an order (#147 B). "Ajustar um dia" is not in the frame.
+                    Text(L.t("ob.week.representation")).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 13).accessibilityIdentifier("ob-week-representation")
                 }
-                .padding(.horizontal, 16)
-                .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .padding(.horizontal, 16).padding(.vertical, 2)
+                .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .padding(.horizontal, RM.Space.gutter).padding(.top, 20)
             }
         }
     }
 
-    /// "● Corrida   Manhã Tarde Noite": the sport and its turn (D10 interim: Manhã → AM, Tarde and Noite → PM). With large text the turns move
-    /// under the sport instead of breaking words (Figma 83 "Texto grande": the layout wraps and stacks).
+    /// "● Corrida" / "● Força" (`1793:4562` "Corrida · sem turno", `1793:4598`): the sport and its bar, no shift chips (#147 B).
     private func sportHeader(run: Bool) -> some View {
-        let title = HStack(spacing: 8) {
+        HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 2).fill(run ? RM.Palette.corrida : RM.Palette.forca).frame(width: 4, height: 14)   // the sport bar
-            Text(L.t(run ? "ob.sport.run" : "ob.sport.strength")).rmText(.subtitulo).lineLimit(1).fixedSize()
-        }
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { title; Spacer(minLength: 8); turns(run: run) }
-            VStack(alignment: .leading, spacing: 10) { title; HStack(spacing: 8) { turns(run: run) } }
+            Text(L.t(run ? "ob.sport.run" : "ob.sport.strength")).rmText(.subtitulo)
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, RM.Space.gutter)
-    }
-
-    @ViewBuilder private func turns(run: Bool) -> some View {
-        let selected = run ? vm.draft.runTurn : vm.draft.strengthTurn
-        ForEach(DayTurn.allCases, id: \.self) { t in
-            let on = selected == t
-            Button { if run { vm.draft.runTurn = t } else { vm.draft.strengthTurn = t } } label: {
-                Text(L.t("ob.turn.\(t.rawValue)")).rmText(.rotulo, on ? RM.Palette.agoraSobre : RM.Palette.textoPrimario).lineLimit(1).fixedSize()
-                    .padding(.horizontal, 12).padding(.vertical, 9)
-                    .background(on ? RM.Palette.agora : RM.Palette.fundoElevado, in: Capsule())
-            }
-            .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
-            .accessibilityIdentifier("ob-turn-\(run ? "run" : "strength")-\(t.rawValue)")
-        }
     }
 }

@@ -36,6 +36,12 @@ public enum RootRoute: Equatable, Sendable {
     }
 }
 
+extension RootRoute {
+    var isOperationalError: Bool { if case .operationalError = self { return true }; return false }
+    /// The routes that open the tabs: the app, and a load error (`577:2074`: Hoje shows the error, the tab bar stays).
+    var opensTabs: Bool { self == .app || isOperationalError }
+}
+
 /// The app's single read model: everything the tabs show, read through the shared ports and never copied into a second store (G07).
 @Observable @MainActor
 public final class AppModel {
@@ -54,14 +60,18 @@ public final class AppModel {
     public private(set) var startability: [String: Startability] = [:]
     public private(set) var pendingReports = PendingReports(count: 0, oldestQueuedAt: nil)
     public private(set) var healthStatus: HealthIngestStatus?
+    /// When the record was last read in full (route `.app`), for "Última atualização" on the load error (`577:2074`). Nil: never this run.
+    public private(set) var lastReadAt: Date?
+    private let now: () -> Date
     /// True while a read is in flight. Every start (planned or unplanned) fails closed while it is set: the gates shown are the previous
     /// read's, kept on screen so a safety banner never disappears during a reload, but they are not trusted to start anything.
     public private(set) var isLoading = false
     /// Overlapping loads (a sheet's dismissal plus a write's own reload): only the newest one publishes.
     private var loadGeneration = 0
 
-    public init(reader: CoachingReading, writer: CoachingWriting, health: HealthIngestStatusSource, athleteName: String) {
-        self.reader = reader; self.writer = writer; self.health = health; self.athleteName = athleteName
+    public init(reader: CoachingReading, writer: CoachingWriting, health: HealthIngestStatusSource, athleteName: String,
+                now: @escaping () -> Date = Date.init) {
+        self.reader = reader; self.writer = writer; self.health = health; self.athleteName = athleteName; self.now = now
     }
 
     /// Reads every port, then publishes everything at once: a new plan is never shown with the previous plan's gates. During the read
@@ -87,6 +97,7 @@ public final class AppModel {
         plan = newPlan; weeks = (try? nw.get()) ?? []; presentation = try? np.get(); logged = try? nl.get(); weekPlan = try? nwp.get()
         history = try? nh.get(); startability = gates; pendingReports = pending; healthStatus = hs
         route = RootRoute.from(plan: planResult)
+        if route == .app { lastReadAt = now() }
         isLoading = false
     }
 
@@ -97,7 +108,7 @@ public final class AppModel {
     /// After a successful `eraseAccount`: nothing of the record stays in memory and the root shows the erased state.
     public func accountErased() async {
         loadGeneration += 1   // a read still in flight must not bring the erased record back on screen
-        plan = nil; weeks = []; presentation = nil; logged = nil; weekPlan = nil; history = nil; startability = [:]
+        plan = nil; weeks = []; presentation = nil; logged = nil; weekPlan = nil; history = nil; startability = [:]; lastReadAt = nil
         isLoading = false
         route = .accountErased
     }
@@ -125,7 +136,9 @@ public final class AppModel {
 
     /// The gate that stops a live unplanned run, and withholds the steps of any run in progress.
     public var unplannedRunGate: NotStartableReason? {
-        if plan?.hold != nil || plan?.state == .blocked { return .blocked }
+        // nil ≠ false (#163 I17): no plan read means a hold or block cannot be ruled out, so nothing starts and no step is shown.
+        guard let plan else { return .recordUnavailable }
+        if plan.hold != nil || plan.state == .blocked { return .blocked }
         if let g = globalGate, Self.runSafetyReasons.contains(g) { return g }
         return nil
     }
@@ -137,6 +150,12 @@ public final class AppModel {
         guard let session, case .notStartable(let r) = startability(of: session), Self.runSafetyReasons.contains(r) else { return nil }
         return r
     }
+
+    /// The tabs are open but the plan was not read (a load error, `577:2074`): a hold cannot be ruled out (nil ≠ false), so no screen shows
+    /// a prescription, a target or planned volume, and nothing starts (QRE #183 P1).
+    public var planUnverified: Bool { plan == nil }
+    /// The record still read its weeks: only then may the load error say the plan is still saved (QRE #183 P2).
+    public var weeksRead: Bool { !weeks.isEmpty }
 
     public var initials: String {
         athleteName.split(separator: " ").prefix(2).compactMap { $0.first }.map(String.init).joined().uppercased()

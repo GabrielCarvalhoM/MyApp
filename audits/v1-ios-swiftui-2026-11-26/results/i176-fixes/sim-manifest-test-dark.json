@@ -1,0 +1,67 @@
+{
+  "target": "simulator",
+  "command": "test",
+  "result": "tests_failed",
+  "label": "i176 QRE ba134d0b dark",
+  "generatedAt": "2026-12-02T07:37:27.411Z",
+  "git": {
+    "branch": "claude/v1-ios-swiftui-i176-fixes",
+    "commit": "ba134d0b3b68fbe63e9e3c0ae9421fb24e5ac5ba",
+    "uncommittedFiles": 0
+  },
+  "project": "ios/App/RepMile.xcodeproj",
+  "scheme": "RepMile",
+  "simulator": {
+    "name": "RepMile-C-i176",
+    "runtime": "iOS-27-2",
+    "udid": "DED1B3EC-C5E9-4563-88CD-7D5BE97B05CC"
+  },
+  "xcode": "Xcode 27.2 Build version 27B52",
+  "appearance": "dark",
+  "locale": "pt_BR",
+  "contentSize": "default",
+  "launchArgs": [],
+  "onlyTesting": [],
+  "bundleId": null,
+  "artifacts": [
+    "Tests.xcresult",
+    "test-summary.json",
+    "test-tree.json",
+    "test.log"
+  ],
+  "screenshots": {},
+  "tests": {
+    "result": "Failed",
+    "total": 129,
+    "passed": 124,
+    "failed": 5,
+    "skipped": 0,
+    "failures": [
+      {
+        "test": "testClinicalBannersInBothAppearances()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertGreaterThan failed: (\"13.004\") is not greater than (\"200.0\") - urgente claro: light page expected (fundo/app #F3F4F6), luminance 13.004"
+      },
+      {
+        "test": "testMainScreensFollowTheSystemAppearance()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertGreaterThan failed: (\"22.8636\") is not greater than (\"200.0\") - Hoje claro: light page expected (fundo/app #F3F4F6), luminance 22.8636"
+      },
+      {
+        "test": "testRunScreenFollowsTheSystemAppearance()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertGreaterThan failed: (\"13.004\") is not greater than (\"200.0\") - corrida claro: light page expected (fundo/app #F3F4F6), luminance 13.004"
+      },
+      {
+        "test": "testStateScreensInBothAppearances()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertGreaterThan failed: (\"13.004\") is not greater than (\"200.0\") - no-data claro: light page expected (fundo/app #F3F4F6), luminance 13.004"
+      },
+      {
+        "test": "testTabBarAndLoadErrorCaptures()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertGreaterThan failed: (\"22.8636\") is not greater than (\"200.0\") - stale claro: light page expected (fundo/app #F3F4F6), luminance 22.8636"
+      }
+    ]
+  }
+}

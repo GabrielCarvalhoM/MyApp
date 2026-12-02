@@ -13,10 +13,6 @@ import XCTest
 class LiveTestCase: XCTestCase {
     /// The install this test runs in (`-isolatedLiveStores`).
     var install = ""
-    /// `-planStartToday` (Debug, isolated launches only, #18): the plan an onboarding builds starts TODAY instead of the next Monday, so its
-    /// day 0 is due on the real device clock (the engine and the clock are unchanged). Passed at every launch of a journey that needs a due
-    /// session; it only shapes the plan the onboarding sends.
-    static let startToday = "-planStartToday"
 
     override func setUp() {
         continueAfterFailure = false
@@ -53,13 +49,20 @@ class LiveTestCase: XCTestCase {
         attach(app, name)
     }
 
-    /// Profile → erase the account (G07 through A, B purged by A, C's recordings by the shell) → the erased state.
+    /// Profile → Dados e privacidade → erase the account (G07 through A, B purged by A, C's recordings by the shell) → the erased state.
     @MainActor
     func eraseAccount(_ app: XCUIApplication, _ label: String) {
         backToTabs(app)
         if !app.buttons["open-profile"].exists { app.buttons["tab-today"].tap() }
         XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 10))
         app.buttons["open-profile"].tap()
+        // #163 B5 (front C): "Apagar conta" lives in Perfil → Dados e privacidade.
+        let row = app.buttons["profile-data-privacy"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        var rowTries = 0
+        while !row.isHittable && rowTries < 8 { app.swipeUp(); rowTries += 1 }
+        row.tap()
+        XCTAssertTrue(el(app, "screen-data-privacy").waitForExistence(timeout: 10))
         let erase = app.buttons["profile-erase-account"]
         XCTAssertTrue(erase.waitForExistence(timeout: 10))
         var tries = 0
@@ -110,8 +113,13 @@ class LiveTestCase: XCTestCase {
     @MainActor
     func backToTabs(_ app: XCUIApplication) {
         var tries = 0
-        while !app.buttons["tab-today"].isHittable && app.navigationBars.buttons.firstMatch.exists && tries < 4 {
-            app.navigationBars.buttons.firstMatch.tap(); tries += 1
+        // Front C's Perfil and Dados e privacidade hide the navigation bar: their own controls (`privacy-back`, `profile-close`) lead back.
+        func back() -> XCUIElement? {
+            for id in ["privacy-back", "profile-close"] where app.buttons[id].exists { return app.buttons[id] }
+            return app.navigationBars.buttons.firstMatch.exists ? app.navigationBars.buttons.firstMatch : nil
+        }
+        while !app.buttons["tab-today"].isHittable, let b = back(), tries < 4 {
+            b.tap(); tries += 1
             _ = app.buttons["tab-today"].waitForExistence(timeout: 2)
         }
         XCTAssertTrue(app.buttons["tab-today"].waitForExistence(timeout: 10), "back at the tab bar")
@@ -119,7 +127,12 @@ class LiveTestCase: XCTestCase {
 
     @MainActor
     func closeSheet(_ app: XCUIApplication) {
-        app.buttons["Fechar"].firstMatch.tap()
+        let close = app.buttons["Fechar"].firstMatch
+        if close.waitForExistence(timeout: 2) { close.tap(); return }
+        // Front C: some answers close with their own button instead of "Fechar" (e.g. `nf-kept-close`, "Entendi").
+        let own = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-close'")).firstMatch
+        XCTAssertTrue(own.waitForExistence(timeout: 5), "the sheet has a way to close")
+        tapScrolling(app, own)
     }
 
     /// History after a relaunch: its rows (`history-row-<eventId>`), read from the real record.

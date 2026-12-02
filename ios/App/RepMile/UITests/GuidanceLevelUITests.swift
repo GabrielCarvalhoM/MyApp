@@ -98,6 +98,7 @@ final class GuidanceLevelUITests: XCTestCase {
     func testReadinessWithAnUrgentSignKeepsTheHoldAtUrgentCare() {
         let app = launch("blocked")
         XCTAssertFalse(el(app, "guidance-urgent").exists, "this hold is at the professional-assessment level")
+        scrollClearOfTabBar(app, app.buttons["hold-declare"])   // #163 I14: "Como voltar" sits above it
         app.buttons["hold-declare"].tap()
         XCTAssertTrue(el(app, "signs-15").waitForExistence(timeout: 5))
         app.buttons["readiness-recovered-yes"].tap()

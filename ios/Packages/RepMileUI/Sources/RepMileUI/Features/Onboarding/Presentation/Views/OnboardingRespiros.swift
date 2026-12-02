@@ -8,7 +8,9 @@ extension OnboardingFormView {
         case .goalDone: goalDone
         case .routineDone:
             VStack(alignment: .leading, spacing: 0) {
-                OBWeekArt(run: vm.draft.runDays, strength: vm.draft.strengthDays, longRun: vm.draft.longRunDay).padding(.top, 40)
+                // `836:882`: the dot on the line marks the one free day ("Sexta livre"), as the body says.
+                OBWeekArt(run: vm.draft.runDays, strength: vm.draft.strengthDays, longRun: vm.draft.longRunDay, todayIndex: OBText.freeDay(vm.draft))
+                    .padding(.top, 40)
                 respiroText(stage: 2, title: L.f("ob.routineDone.title", "\(vm.draft.runDays.count + vm.draft.strengthDays.count)",
                                                  "\(vm.draft.runDays.union(vm.draft.strengthDays).count)"), body: OBText.routineBody(vm.draft))
             }
@@ -29,11 +31,11 @@ extension OnboardingFormView {
     // MARK: 08
 
     @ViewBuilder private var goalDone: some View {
-        if vm.draft.runs, vm.draft.runAim?.race == nil || vm.planWeeks == nil {
+        if vm.draft.runs, vm.draft.runAim?.race == nil || vm.weeksToRace == nil {
             goalDoneWithoutRace
         } else if !vm.draft.runs {
             goalDoneWithoutRace
-        } else if let race = vm.draft.runAim?.race, let day = vm.draft.raceDay, let weeks = vm.planWeeks {
+        } else if let race = vm.draft.runAim?.race, let day = vm.draft.raceDay, let weeks = vm.weeksToRace {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 2) {
                     Text("\(weeks)").rmText(.numeroXL)
@@ -43,7 +45,7 @@ extension OnboardingFormView {
                 timeline(weeks: weeks, race: day).padding(.top, 20)
                 // "até os seus 10 km" is drawn for the 5 and 10 km (D22): the half and the marathon show no title.
                 respiroText(stage: 1, title: [.fiveK, .tenK].contains(race) ? L.f("ob.goalDone.title", "\(weeks)", OBText.race(race)) : nil,
-                            body: L.f("ob.goalDone.body", OBText.onDay(day), OBText.onDay(vm.startDay)))
+                            body: L.f("ob.goalDone.body", OBText.onDay(day), OBText.onDay(vm.raceStart ?? vm.today)))
             }
         }
     }
@@ -78,7 +80,7 @@ extension OnboardingFormView {
             }
             .padding(.horizontal, RM.Space.gutter).padding(.top, 120)
             .accessibilityElement(children: .combine)
-            respiroText(stage: 1, title: title, body: lead + " " + L.f("ob.goalDone.firstWorkout", OBText.onDay(vm.startDay)))
+            respiroText(stage: 1, title: title, body: lead + " " + L.f("ob.goalDone.firstWorkout", OBText.onDay(vm.raceStart ?? vm.today)))
         }
     }
 

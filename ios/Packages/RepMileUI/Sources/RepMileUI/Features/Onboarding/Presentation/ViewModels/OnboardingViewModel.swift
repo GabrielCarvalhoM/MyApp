@@ -41,12 +41,6 @@ final class OnboardingViewModel {
     private let store: OnboardingStoring
     private let athleteId: String
     private let now: () -> Date
-    #if DEBUG
-    /// Debug, isolated live launches only (`-planStartToday`, #18; `RepMileShell.Live.planStartsToday`): the plan's first day is today, not
-    /// the next Monday, so a live UI journey meets a session that is due on the real device clock. Not compiled in Release (QRE #185 P3-1).
-    var startsToday = false
-    #endif
-
     init(writer: CoachingWriting, store: OnboardingStoring, athleteId: String = "synthetic-athlete", now: @escaping () -> Date = Date.init) {
         self.writer = writer; self.store = store; self.athleteId = athleteId; self.now = now
         let saved = store.load()
@@ -65,25 +59,30 @@ final class OnboardingViewModel {
 
     var flow: [OnboardingStep] { OnboardingStep.flow(for: draft) }
 
-    /// The plan's first day: the next Monday after today, in the device's calendar ("O primeiro treino pode ser já na segunda").
-    var startDay: String {
-        let date = now()
-        #if DEBUG
-        if startsToday { return Fmt.deviceDay(date) }
-        #endif
-        let monday = Calendar.current.nextDate(after: date, matching: DateComponents(weekday: 2), matchingPolicy: .nextTime) ?? date
-        return Fmt.deviceDay(monday)
-    }
     var today: String { Fmt.deviceDay(now()) }
 
-    /// 04: the race day picked is beyond the longest plan (`838:3864`).
-    var raceBeyondPlan: Bool { draft.raceDay != nil && planWeeks == nil && !raceTooClose }
-    /// 04 `1491:8266`: before the start, or under 7 days from it for a 5 km, 10 km or half marathon (the marathon exception: preparatory plan).
+    /// The start the request carries: the one chosen on 11b. With a clinical sign marked and no start chosen yet, today: the engine screens
+    /// the sign before any other field and builds no plan (CCP-ONB-1 §X.1, QRE #169 P1), so this day never becomes a plan's start.
+    var sendStart: String? { startDay ?? (draft.eligibility.statesAClinicalFlag ? today : nil) }
+
+    /// 04 `838:3864`: no start the athlete can choose on 11b (today to +28 days) holds the race within the longest plan.
+    var raceBeyondPlan: Bool { draft.raceDay != nil && !raceTooClose && raceStart == nil }
+    /// 04 `1491:8266`: even a plan starting today is too close (under 7 days for a 5 km, 10 km or half marathon; the marathon exception:
+    /// preparatory plan), or the race day has passed.
     var raceTooClose: Bool {
-        guard let d = draft.raceDay, let gap = OnboardingDraft.days(from: startDay, to: d) else { return false }
-        return gap < 0 || (gap < OnboardingDraft.minimumDaysToRace && draft.runAim?.race != .marathon)
+        guard draft.raceDay != nil, let issue = draft.startIssue(today, today: today) else { return false }
+        return issue == .raceTooClose
     }
-    var planWeeks: Int? { draft.raceDay.flatMap { OnboardingDraft.planWeeks(start: startDay, race: $0) } }
+    var planWeeks: Int? { raceStart.flatMap { s in draft.raceDay.flatMap { OnboardingDraft.planWeeks(start: s, race: $0) } } }
+    /// #159: "N semanas até lá" (04, 08): the week that holds the race, from the start the athlete chose (before 11b, the earliest start that
+    /// holds the race); only while the race fits a plan.
+    var weeksToRace: Int? { raceStart.flatMap { s in draft.raceDay.flatMap { OnboardingDraft.raceWeek(start: s, race: $0) } } }
+
+    /// The start the race is read from: the athlete's own (11b) when it holds the race, else the earliest day of 11b's window that does.
+    var raceStart: String? {
+        if let s = startDay, draft.startIssue(s, today: today) == nil { return s }
+        return draft.startWindow(today: today).first
+    }
 
     /// How full the current stage's segment is, 0…1 (a respiro closes it).
     var stageProgress: Double {
@@ -97,17 +96,19 @@ final class OnboardingViewModel {
     var canContinue: Bool {
         switch step {
         case .raceDate: draft.answered(.raceDate) && !raceBeyondPlan && !raceTooClose
+        case .startDate: startDay != nil && startIssue == nil
         // QRE P3-6: "Montar meu plano" opens only when the request can actually be built.
         case .dataUse: phase == .form && buildable
         default: draft.answered(step)
         }
     }
 
-    /// The request is complete, no decision holds it, and its race day is still one a plan from the next Monday can hold (QRE P3-2: a draft
-    /// resumed days later can have a race that is now too close, past or beyond 16 weeks). QRE #169 P1: a clinical sign marked is never held
-    /// by the race day: the engine screens the sign first (CCP-ONB-1 §X.1; the contract lets it through without weeks).
+    /// The request is complete, no decision holds it, its race day is still one a plan can hold (QRE P3-2: a draft resumed days later can
+    /// have a race that is now too close, past or beyond 16 weeks) and the chosen start is still one the engine accepts (#178). QRE #169 P1:
+    /// a clinical sign marked is never held by the race day or the start: the engine screens the sign first (CCP-ONB-1 §X.1).
     var buildable: Bool {
-        guard draft.eligibility.statesAClinicalFlag || !raceDateProblem, case .ready = draft.build(athleteId: athleteId, today: today, startDate: startDay) else { return false }
+        guard draft.eligibility.statesAClinicalFlag || (!raceDateProblem && startIssue == nil), let start = sendStart,
+              case .ready = draft.build(athleteId: athleteId, today: today, startDate: start) else { return false }
         return true
     }
 
@@ -130,7 +131,8 @@ final class OnboardingViewModel {
         let f = flow
         guard let i = f.firstIndex(of: step), f.indices.contains(i + 1) else { return }
         if let target = returnTo {
-            let open = f[(i + 1)...].first { !$0.isRespiro && !draft.answered($0) && $0 != target }
+            // A start the new race no longer accepts is asked again on the way (#178).
+            let open = f[(i + 1)...].first { !$0.isRespiro && (!draft.answered($0) || ($0 == .startDate && startIssue != nil)) && $0 != target }
             step = open ?? target
             if open == nil { returnTo = nil }
         } else {
@@ -144,9 +146,12 @@ final class OnboardingViewModel {
     var explainedHold: BuildHold? { holds.contains(.pregnancyCode) ? .pregnancyCode : nil }
 
     /// Why 29 cannot build, when a reason is drawn: the race day first (QRE P3-2, with 04's own sentences), then the explained hold.
-    enum HeldReason: Equatable { case raceDate(tooClose: Bool), hold(BuildHold) }
+    /// `startMissing`: no start chosen yet (a draft saved before 11b existed, QRE #187 P3-3); `startDate`: the chosen day no longer fits.
+    enum HeldReason: Equatable { case raceDate(tooClose: Bool), startMissing, startDate, hold(BuildHold) }
     var heldReason: HeldReason? {
         if raceDateProblem { return .raceDate(tooClose: raceTooClose) }
+        if startDay == nil { return .startMissing }
+        if startIssue != nil { return .startDate }
         return explainedHold.map(HeldReason.hold)
     }
 
@@ -155,6 +160,7 @@ final class OnboardingViewModel {
         guard phase == .form, step == .dataUse, let r = heldReason else { return }
         switch r {
         case .raceDate: returnTo = .dataUse; step = .raceDate; persist()
+        case .startDate, .startMissing: returnTo = .dataUse; step = .startDate; persist()
         case .hold(let h): reviewHold(h)
         }
     }
@@ -227,8 +233,12 @@ final class OnboardingViewModel {
     /// Sends the intake once. A second call while building or after an outcome does nothing (no double enrolment). `minimumDisplay` keeps
     /// "Montando seu plano" readable (0 in tests).
     func submit(minimumDisplay: Duration = .zero) async {
-        guard phase == .form, step == .dataUse, !isHeldForSafety, draft.eligibility.statesAClinicalFlag || !raceDateProblem,
-              case .ready(let answers) = draft.build(athleteId: athleteId, today: today, startDate: startDay) else { return }
+        let clinical = draft.eligibility.statesAClinicalFlag
+        // QRE #187 P2-3: a chosen day that has passed by the send (or no longer fits) is asked again on 11b, never moved silently. A clinical
+        // sign is not held by it (QRE #169 P1).
+        if !clinical, phase == .form, step == .dataUse, !raceDateProblem, startIssue != nil { returnTo = .dataUse; step = .startDate; persist(); return }
+        guard phase == .form, step == .dataUse, !isHeldForSafety, clinical || (!raceDateProblem && startIssue == nil), let start = sendStart,
+              case .ready(let answers) = draft.build(athleteId: athleteId, today: today, startDate: start) else { return }
         persist()
         phase = .building
         let out = await writer.onboard(answers, consents: draft.consents)
@@ -256,7 +266,7 @@ final class OnboardingViewModel {
         guard case .outcome(let o) = phase, o != .heldForSafety else { return }
         phase = .form
         // INVALID_INPUT names no field the contract decodes; a race day that fails D04 or 16 weeks is the date problem, reviewed on 04.
-        step = o == .notBuilt && raceDateProblem ? .raceDate : Self.reviewStep(for: o, in: flow)
+        step = o == .notBuilt && raceDateProblem ? .raceDate : o == .notBuilt && startIssue != nil ? .startDate : Self.reviewStep(for: o, in: flow)
         // QRE P3-1: only an answer the engine named comes back to 29 (#120 item 6); "Revisar respostas" walks on from where it opens.
         returnTo = Self.returnsTo29(after: o) && step != .dataUse ? .dataUse : nil
         persist()

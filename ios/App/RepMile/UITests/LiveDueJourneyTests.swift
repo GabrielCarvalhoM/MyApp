@@ -1,8 +1,8 @@
 import XCTest
 
 /// #18 / #148: the journeys that need a session DUE on the real clock, through the live composition (real engine through
-/// CoachingHost/JSC, real ports, no `-scenario`, a fresh isolated install per test, #83). Each launches with `-planStartToday` (Debug,
-/// isolated only): the onboarding sends a plan that starts today, so the plan's day 0 is today; the engine and the `DeviceClock` are the
+/// CoachingHost/JSC, real ports, no `-scenario`, a fresh isolated install per test, #83). Each chooses "Hoje" on 11b (#178): the
+/// onboarding sends a plan that starts today, so the plan's day 0 is today; the engine and the `DeviceClock` are the
 /// real ones. A named screenshot at each step (kept always); where the issue is about persistence the process is terminated and
 /// relaunched on the same install. Every journey ends by erasing the account.
 ///
@@ -11,19 +11,19 @@ import XCTest
 /// - #102 / #122: Plano and a run and a strength session's detail, and the race card on Hoje on a 12-week plan.
 final class LiveDueJourneyTests: LiveTestCase {
     /// A run due today (day 0), strength on days 1 and 3.
-    private let runToday = LiveWeek(runDays: [0, 2, 4], strengthDays: [1, 3], longRunDay: 4)
+    private let runToday = LiveWeek(runDays: [0, 2, 4], strengthDays: [1, 3], longRunDay: 4, startsToday: true)
     /// Strength due today (day 0), runs on days 1, 3 and 5.
-    private let strengthToday = LiveWeek(runDays: [1, 3, 5], strengthDays: [0, 2], longRunDay: 5)
+    private let strengthToday = LiveWeek(runDays: [1, 3, 5], strengthDays: [0, 2], longRunDay: 5, startsToday: true)
 
     @MainActor
-    private func launchDue() -> XCUIApplication { launch([Self.startToday]) }
+    private func launchDue() -> XCUIApplication { launch() }
 
     /// Hoje offers today's session (day 0) and it can start: it is due on the real clock.
     @MainActor
     private func startTodaysSession(_ app: XCUIApplication, _ tag: String) {
         let start = app.buttons["today-start"]
         XCTAssertTrue(start.waitForExistence(timeout: 30), "Hoje offers today's session")
-        XCTAssertTrue(start.isEnabled, "the plan's day 0 is due today (-planStartToday)")
+        XCTAssertTrue(start.isEnabled, "the plan's day 0 is due today (11b \"Hoje\")")
         XCTAssertFalse(el(app, "today-start-reason").exists)
         attach(app, "\(tag) — Hoje: o treino de hoje (plano começa hoje)")
         start.tap()
@@ -65,10 +65,11 @@ final class LiveDueJourneyTests: LiveTestCase {
         XCTAssertTrue(app.buttons["tab-today"].waitForExistence(timeout: 10))
         attach(app, "68d — Hoje depois do relato")
 
-        let again = relaunch(app, [Self.startToday])
+        let again = relaunch(app)
         XCTAssertFalse(el(again, "screen-report").waitForExistence(timeout: 3), "a saved report does not come back")
         let row = openTheOnlyHistoryRow(again, "68d")
-        XCTAssertTrue(row.label.contains("5 min"), "the row reads the athlete's minutes: \(row.label)")
+        // Front C's History row reads the duration as m:ss ("Corrida leve, 11:34 · 5:00").
+        XCTAssertTrue(row.label.contains("· 5:00"), "the row reads the athlete's 5 minutes: \(row.label)")
         let voice = el(again, "history-voice-ATHLETE")
         XCTAssertTrue(voice.waitForExistence(timeout: 10), "the athlete's voice is in the record")
         XCTAssertTrue(voice.label.contains("5 min"), voice.label)
@@ -103,7 +104,7 @@ final class LiveDueJourneyTests: LiveTestCase {
         closeSheet(app)
         backToTabs(app)
 
-        let again = relaunch(app, [Self.startToday])
+        let again = relaunch(app)
         let row = openTheOnlyHistoryRow(again, "37d")
         // The row of a partial log reads "Não feito" (completed = every prescribed set stated, CoachingCore `bindObservations`); the
         // athlete's minutes are in their voice, in the detail. Whether the row should say so is #186 (Histórico mostra "Não feito" para
@@ -155,7 +156,7 @@ final class LiveDueJourneyTests: LiveTestCase {
         closeSheet(app)
         assertUrgentHold(app, "99")
 
-        let again = relaunch(app, [Self.startToday])
+        let again = relaunch(app)
         assertUrgentHold(again, "99 — depois de reabrir")
         readiness(again, "99")
         eraseAccount(again, "99")

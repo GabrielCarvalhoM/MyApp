@@ -9,6 +9,9 @@ struct DayRow: View {
     let presentation: PresentationSnapshot?
     var open: (PlannedSession) -> Void
     var cantThisDay: (PlannedSession) -> Void
+    @Environment(AppModel.self) private var model
+    /// QRE #187 P2-2: before the plan's first day "Não posso neste dia" is not offered (nothing of the plan moves or starts yet).
+    private var notStarted: Bool { PlanStart.notStarted(model.plan) != nil }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -39,7 +42,7 @@ struct DayRow: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("plan-session-\(r.session.id)")
                             .contextMenu {
-                                if r.session.executable, r.entry == nil {
+                                if r.session.executable, r.entry == nil, !notStarted {
                                     Button { cantThisDay(r.session) } label: { Text(L.t("session.cantThisDay")) }
                                 }
                             }
@@ -65,8 +68,8 @@ struct DayRow: View {
         case .stopped: detail = r.entry?.minutes.map { L.f("common.minutes", Fmt.minutes($0)) } ?? ""
         case .planned, .next:
             let base = PlanRowDetail.planned(s, presentation: presentation)
-            // The next session carries its time of day in the line ("· à noite"); the others show it on the right.
-            detail = r.state == .next ? [base.nilIfEmpty, L.code("turn", s.turn)].compactMap { $0 }.joined(separator: " · ") : base
+            // Day-Based Training (#147, Founder 17/11): the day is the unit; no time of day is prescribed or shown.
+            detail = base
         }
         return HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
@@ -82,8 +85,7 @@ struct DayRow: View {
             case .done: RMIconView(.check, size: 16).foregroundStyle(RM.Palette.positivo).accessibilityLabel(L.t("today.card.done"))
             case .missed: RMIconView(.fechar, size: 16).foregroundStyle(RM.Palette.negativo).accessibilityLabel(L.t("today.card.missed"))
             case .next: TagLabel(text: L.t("plan.next"), strong: true)
-            case .noRecord, .skipped, .elapsed, .stopped: EmptyView()
-            case .planned: if let t = L.code("turn.short", s.turn) { Text(t).rmText(.detalhe, RM.Palette.textoTerciario) }
+            case .noRecord, .skipped, .elapsed, .stopped, .planned: EmptyView()
             }
         }
         .contentShape(Rectangle())

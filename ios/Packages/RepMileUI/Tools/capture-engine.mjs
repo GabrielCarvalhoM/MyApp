@@ -98,5 +98,81 @@ for(const k of URGENT_SIGNS.filter(k=>ready.warningSigns.includes(k))){const {t,
  const r=t.it.read({actor:t.actor});
  save('lucas10-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#101 SSCTR N1: nothing logged yet');}
 
+// 7. #160: "Não estou 100%" on the day of onboarding, before week 1 starts (the enrolment clock, before week 0's startDate), as the live app
+// sends it: the engine answers HOLD (ok, "Review contract or chronology failed validation", nothing recorded, the view NEEDS_INPUT), with
+// every sign "não" and, the same, with chest pain "sim" (no clinical route before week 1: reported for #160, engine frozen).
+for(const [name,yes] of [['nf-hold-before-week1',null],['nf-hold-before-week1-chest','chestPainPressureOrTightness']]){
+ const s=warningSignSet('MINOR_DISCOMFORT');const t=athlete({newId,id:'c160-'+name,weeks:12});if(!t.enroll().ok)throw new Error('enroll '+name);
+ const day=new Date(t.clock-180*60000).toISOString().slice(0,10);
+ if(day>=t.doc().program.weeks[0].startDate)throw new Error(name+': not before week 1');
+ const a=save(name,hostAnswer(t,t.submit(nf('MINOR_DISCOMFORT',{...allNo(s.warningSigns),...(yes?{[yes]:true}:{})},s.intents.at(-1),ELIG(day)))),
+  `#160 not 100% (MINOR_DISCOMFORT) before week 1, ${yes?yes+' yes':'every sign no'}, screen none applies: HOLD, view NEEDS_INPUT`);
+ if(!a.ok||a.status!=='HOLD'||a.view?.state!=='NEEDS_INPUT')throw new Error(name+' '+a.status+' '+a.view?.state);}
+
+// 8. #159: Lucas with a 10 km 29 days after the start (Monday 7 Dec 2026, race Tuesday 5 Jan 2027): the shortest length the engine accepts
+// is 8 weeks; the engine puts the race in week 5 (RACE_WEEK) and plans POST_EVENT/NEXT_BLOCK after it (scenario of sync C 4).
+{const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
+ const asOf='2026-12-01',athleteIntake={...golden.athlete,eligibility:{...golden.athlete.eligibility,assessedAt:asOf},
+  goals:{...golden.athlete.goals,run:{kind:'RACE',event:{kind:'10K',date:'2027-01-05'}}}};
+ const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf,startDate:'2026-12-07',weeks:8,timezoneOffsetMinutes:-180,
+  learningConsent:false,athlete:athleteIntake,schedule:golden.schedule};
+ const t=athlete({newId,id:golden.athlete.id,weeks:8,start:asOf+'T12:00:00-03:00'});
+ const o=t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c159-race29-1'});
+ if(o.status!=='PROPOSED')throw new Error('race29 '+o.status);
+ save('race29-plan',t.api.plan({actor:t.actor}),'#159 Lucas, 10 km 29 days after the start: plan view week 0 (8 weeks, the engine horizon)');
+ const wp=save('race29-week-plan',{ok:true,projections:PROJECTIONS_VERSION,...weekPlan(t.doc(),{today:t.api.plan({actor:t.actor}).view.today})},
+  '#159 Lucas, 10 km 29 days after the start: projection weekPlan (RACE_WEEK is week 5)');
+ if(wp.weeks.findIndex(w=>w.phase==='RACE_WEEK')!==4)throw new Error('race29: RACE_WEEK not week 5');
+ save('race29-sessions',t.api.sessions({actor:t.actor}),'#159 Lucas, 10 km 29 days after the start: every week');
+ save('race29-presentation',t.it.presentation({actor:t.actor}),'#159 Lucas, 10 km 29 days after the start: presentation');
+ const r=t.it.read({actor:t.actor});
+ save('race29-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#159: nothing logged yet');}
+
+// 9. #178: Lucas starting on the day the athlete picks on 11b, the schedule sent as the app sends it (`OnboardingDraft.engineDay`: the athlete's
+// weekdays counted from the start, since the engine dates a session startDate + week×7 + day). "Hoje" on Tuesday 1 Dec 2026 (plan in force
+// from today) and a Thursday 3 Dec start picked on the same Tuesday (before week 1). Replay: results/i178-start-date/scratch.
+{const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
+ const mon0=d=>(new Date(d+'T12:00:00Z').getUTCDay()+6)%7,rot=(xs,s)=>xs.map(x=>(x-mon0(s)+7)%7).sort((a,b)=>a-b);
+ for(const [name,start] of [['i178-today','2026-12-01'],['i178-thu','2026-12-03']]){
+  const asOf='2026-12-01',sch=golden.schedule,athleteIntake={...golden.athlete,eligibility:{...golden.athlete.eligibility,assessedAt:asOf},
+   goals:{...golden.athlete.goals,run:{kind:'RACE',event:{kind:'10K',date:'2027-02-14'}}}};
+  const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf,startDate:start,weeks:12,timezoneOffsetMinutes:-180,learningConsent:false,
+   athlete:athleteIntake,schedule:{...sch,runDays:rot(sch.runDays,start),strengthDays:rot(sch.strengthDays,start),longRunDay:rot([sch.longRunDay],start)[0]}};
+  const t=athlete({newId,id:golden.athlete.id,weeks:12,start:asOf+'T12:00:00-03:00'});
+  const o=t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c178-'+name});
+  if(o.status!=='PROPOSED')throw new Error(name+' '+o.status);
+  const plan=save(name+'-plan',t.api.plan({actor:t.actor}),`#178 Lucas, plan starting ${start} (picked on Tuesday 1 Dec), schedule counted from the start: plan view week 0`);
+  if(plan.view.week.startDate!==start)throw new Error(name+': week 1 does not start on the chosen day');
+  const wrong=plan.view.week.sessions.filter(x=>x.status!=='REST'&&![...sch.runDays,...sch.strengthDays].includes(mon0(x.date)));
+  if(wrong.length)throw new Error(name+': a session off the athlete\'s weekdays');
+  save(name+'-week-plan',{ok:true,projections:PROJECTIONS_VERSION,...weekPlan(t.doc(),{today:plan.view.today})},`#178 Lucas, plan starting ${start}: projection weekPlan`);
+  save(name+'-sessions',t.api.sessions({actor:t.actor}),`#178 Lucas, plan starting ${start}: every week`);
+  save(name+'-presentation',t.it.presentation({actor:t.actor}),`#178 Lucas, plan starting ${start}: presentation`);
+  const r=t.it.read({actor:t.actor});
+  save(name+'-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#178: nothing logged yet');}}
+
+// 10. #147 B (Day-Based Training): Lucas as the app sends him after #147 B (the golden: no shift, the turns omitted on CCP-ONB-1, #188), on Thursday 29 Oct 2026, his
+// double day (run and strength): nothing done yet (scenario `double-day`), then the strength reported done at 07:00 (`double-day-strength-done`).
+// The engine plans by day; the app shows neither a shift nor an order (`572:203`, `508:69`).
+{const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
+ if(['runTurn','strengthTurn','sameTurnConfirmed','temporaryPreference'].some(k=>k in golden.schedule))throw new Error('i147/#188: the golden still sends a shift or an order');
+ const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf:'2026-10-24',startDate:golden.startDate,weeks:golden.weeks,timezoneOffsetMinutes:-180,
+  learningConsent:false,athlete:golden.athlete,schedule:golden.schedule};
+ const t=athlete({newId,id:golden.athlete.id,weeks:golden.weeks,start:'2026-10-24T12:00:00-03:00'});
+ const o=save('double-day-onboard',t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c147-double-1'}),
+  '#147 B the onboard answer for Lucas with "" turns: PROPOSED, no question (QRE #188 P3-1)');
+ if(o.status!=='PROPOSED')throw new Error('i147 '+o.status);
+ const day='2026-10-29',both=t.doc().program.weeks[0].sessions.filter(x=>x.date===day);
+ if(both.length!==2||!both.some(x=>x.sport==='RUN')||!both.some(x=>x.sport==='STRENGTH'))throw new Error('i147: 29 Oct is not a double day');
+ if(t.doc().program.weeks.some(w=>w.sessions.some(x=>x.turn)))throw new Error('i147: a session carries a shift');
+ const all=(name,what)=>{const v=t.api.plan({actor:t.actor});save(name+'-plan',v,what+': plan view');save(name+'-sessions',t.api.sessions({actor:t.actor}),what+': every week');
+  save(name+'-presentation',t.it.presentation({actor:t.actor}),what+': presentation');
+  save(name+'-week-plan',{ok:true,projections:PROJECTIONS_VERSION,...weekPlan(t.doc(),{today:v.view.today})},what+': projection weekPlan');
+  save(name+'-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(t.it.read({actor:t.actor}).doc))},what+': logged entries');};
+ t.set(day,'06:30');all('double-day','#147 B Lucas on his double day (Thu 29 Oct), nothing done');
+ const str=t.sessions(0).find(x=>x.date===day&&x.sport==='STRENGTH');t.set(day,'07:00');
+ const r=t.submit({kind:'WEEKLY_REVIEW',eligibility:ELIG(day),observations:[t.form(str)]});if(!r.ok)throw new Error('i147 strength report '+(r.error?.code??r.status));
+ all('double-day-strength-done','#147 B Lucas on his double day, the strength reported done at 07:00');}
+
 fs.writeFileSync(path.join(OUT,'INDEX.json'),JSON.stringify({generator:'ios/Packages/RepMileUI/Tools/capture-engine.mjs',files:index},null,1)+'\n');
 console.log(`${index.length} captures → ${path.relative(process.cwd(),OUT)||'.'}`);

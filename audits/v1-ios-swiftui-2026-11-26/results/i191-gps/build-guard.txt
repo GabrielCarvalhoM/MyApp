@@ -1,0 +1,16 @@
+# #191 QRE P2-3: the RepMile target's Run Script phase 'Check location background mode (#191)' (input: $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)), 02/12.
+# Lines 1-2: project settings. Lines 3-4: the same builds with INFOPLIST_FILE emptied on the command line (a build without the explicit Info.plist).
+== Debug · generic/platform=iOS Simulator · (project settings) → exit 0
+** BUILD SUCCEEDED **
+note: Run script build phase 'Check location background mode (#191)' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'RepMile' from project 'RepMile')
+== Release · generic/platform=iOS · (project settings) → exit 0
+** BUILD SUCCEEDED **
+note: Run script build phase 'Check location background mode (#191)' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'RepMile' from project 'RepMile')
+== Debug · generic/platform=iOS Simulator · INFOPLIST_FILE= → exit 65
+** BUILD FAILED **
+error: #191 …/Build/Products/Debug-iphonesimulator/RepMile.app/Info.plist has no UIBackgroundModes=location: the GPS would stop when the screen locks
+note: Run script build phase 'Check location background mode (#191)' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'RepMile' from project 'RepMile')
+== Release · generic/platform=iOS · INFOPLIST_FILE= → exit 65
+** BUILD FAILED **
+error: #191 …/Build/Products/Release-iphoneos/RepMile.app/Info.plist has no UIBackgroundModes=location: the GPS would stop when the screen locks
+note: Run script build phase 'Check location background mode (#191)' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'RepMile' from project 'RepMile')

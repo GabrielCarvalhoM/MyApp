@@ -21,7 +21,7 @@ final class LiveCompositionTests: LiveTestCase {
         app.buttons["add-run-now"].tap()
         XCTAssertTrue(el(app, "run-timer").waitForExistence(timeout: 10), "a recording started")
         app.buttons["run-pause"].tap()
-        XCTAssertTrue(app.staticTexts["Pausado"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Pausada"].waitForExistence(timeout: 5))
         app.buttons["run-finish"].tap()
         app.buttons["run-finish-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "screen-report").waitForExistence(timeout: 10))

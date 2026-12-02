@@ -38,16 +38,23 @@ struct PlanScreen: View {
                 }
                 .padding(.top, 8)
                 // Under a clinical hold every segment is "Treino pausado por segurança" (`598:2705`): no plan volume anywhere (#131 P2-5).
-                if let plan = model.plan, plan.hold != nil {
+                if model.planUnverified {
+                    // QRE #183 P1: no plan read, so a hold cannot be ruled out; no week, volume or prescription is shown.
+                    StateBanner(tone: .safety, icon: .cadeado, title: L.t("state.opError.title"), message: L.t("reason.RECORD_UNAVAILABLE"))
+                        .padding(.top, 20).accessibilityIdentifier("plan-unverified")
+                } else if let plan = model.plan, plan.hold != nil {
                     PlanPausedView(plan: plan, guidance: plan.clinicalGuidance, openReadiness: openReadiness)
                 } else {
                     switch segment {
                     case .week:
                         PlanWeekView(weekIndex: $weekIndex, openSession: openSession, cantThisDay: cantThisDay)
                     case .month:
-                        PlanMonthView(weeks: allWeeks, today: model.plan?.today ?? "", logged: model.logged, weekPlan: model.weekPlan?.weeks ?? []).padding(.top, 20)
+                        PlanMonthView(weeks: allWeeks, today: model.plan?.today ?? "", logged: model.logged, weekPlan: model.weekPlan?.weeks ?? [],
+                                      currentIndex: model.plan?.weekIndex).padding(.top, 20)
                     case .phases:
-                        PhasesChart(entries: model.weekPlan?.weeks ?? [], current: model.plan?.weekIndex ?? 0, logged: model.logged, weeks: allWeeks).padding(.top, 20)
+                        PlanPhasesTab(model: PlanPhasesModel(weeks: allWeeks, weekPlan: model.weekPlan?.weeks ?? [], logged: model.logged,
+                                                             today: model.plan?.today ?? "", currentIndex: model.plan?.weekIndex, totalWeeks: model.plan?.weeks),
+                                      current: model.plan?.weekIndex ?? 0, logged: model.logged, weeks: allWeeks)
                     }
                 }
             }
@@ -55,11 +62,9 @@ struct PlanScreen: View {
         }
         .scrollIndicators(.hidden)
         .background(alignment: .top) { RMGlow(color: RM.Palette.luzNeutra) }
-        // An opaque strip under the status bar: scrolled content never shows through it.
-        .overlay(alignment: .top) {
-            Color.clear.frame(height: 0).background(RM.Palette.fundoApp.ignoresSafeArea(edges: .top))
-                .allowsHitTesting(false).accessibilityHidden(true)
-        }
+        // #176: the screen's light runs up to the top (Figma `509:115`, the glow behind the status bar) and scrolled content never shows
+        // through the status bar: the same shade as Hoje, the app background with the glow continued in it, never a dark band.
+        .overlay(alignment: .top) { StatusBarShade(glow: RM.Palette.luzNeutra) }
         .background(RM.Palette.fundoApp.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("screen-plan")

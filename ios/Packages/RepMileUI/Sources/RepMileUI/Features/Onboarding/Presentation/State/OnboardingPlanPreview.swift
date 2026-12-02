@@ -21,6 +21,9 @@ struct OnboardingPlanPreview: Equatable {
     /// "4 corridas e 3 de força" (33 build de teste) and the plan's length in weeks.
     var weekCounts: String?
     var weeks: Int?
+    /// #159: the engine's race week, counted from the plan's first week (the week whose phase is RACE_WEEK): "N semanas até os 10 km" (31,
+    /// 33). Nil when the engine planned none (no number is drawn): never the plan's length, which runs past the race.
+    var raceWeeks: Int?
     /// The race day of the record (`runForecast.event`), the one source for 33 like the period of 31/34.
     var raceDay: String?
     var weekRange: String?
@@ -31,9 +34,10 @@ struct OnboardingPlanPreview: Equatable {
         let first = plan?.week
         let start = first?.startDate ?? weekPlan?.startDate
         let sessions = first?.sessions ?? []
+        // The strip is drawn Monday first ("S T Q Q S S D"): a session of week 1 sits on its own weekday, whatever day the plan starts (#178).
         func day(_ s: PlannedSession) -> Int? {
             guard let st = start, let n = OnboardingDraft.days(from: st, to: s.date), (0..<7).contains(n) else { return nil }
-            return n
+            return OnboardingDraft.weekday(s.date)
         }
         // SSCTR C6 and N1: only a session the engine prescribes is counted and drawn — never a slot it left as REST_BY_DESIGN ("the chosen
         // time cannot hold a supported strength session") or one without a prescription; a run is never a walk. By the engine's output only.
@@ -49,13 +53,16 @@ struct OnboardingPlanPreview: Equatable {
         preparatory = race == .marathon && !phases.isEmpty && !raceShaped
         let weeks = plan?.weeks ?? weekPlan?.weeks.count
         self.weeks = weeks
+        raceWeeks = weekPlan?.weeks.first { $0.phase?.raw == "RACE_WEEK" }.map { $0.index + 1 }
         let named: (String) -> String = { t in name.isEmpty ? t : L.f("ob.withName", t, name) }
         if preparatory {
             title = L.t("ob.ready.title.prep")
-        } else if let race, race != .half, let weeks {
-            title = named(L.f("ob.ready.title.\(race.rawValue)", "\(weeks)"))
+        } else if let race, race != .half, let raceWeeks {
+            title = named(L.f("ob.ready.title.\(race.rawValue)", "\(raceWeeks)"))
         }
-        if let s = start, let last = Self.lastDay(weekPlan: weekPlan, weeks: weeks, start: s) {
+        // #159: the period of a race plan runs to the end of the engine's race week, like its title and its phase list ("… e a prova"); the
+        // engine's weeks after the race (POST_EVENT, NEXT_BLOCK) have no line on 31 (no copy in the Figma).
+        if let s = start, let last = Self.lastDay(weekPlan: weekPlan, weeks: preparatory ? weeks : raceWeeks ?? weeks, start: s) {
             if preparatory {
                 period = L.f("ob.ready.period.prep", OBText.weekdayCommaDayMonth(s), OBText.weekdayCommaDayMonth(last))
             } else if !phases.isEmpty {

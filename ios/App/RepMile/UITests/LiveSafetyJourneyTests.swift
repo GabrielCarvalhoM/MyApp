@@ -3,21 +3,23 @@ import XCTest
 /// #18 / #148: the safety journeys walked like an athlete through the LIVE composition (real engine through CoachingHost/JSC, real ports, no
 /// `-scenario`, a fresh isolated install per test, #83): "Não estou 100%" with every sign "não", "não posso neste dia", a red flag and the
 /// readiness declaration (#72), and the onboarding's own choices (#61). A named screenshot at each step (kept always); every journey ends by
-/// erasing the account. These run on the day of onboarding WITHOUT `-planStartToday` (the plan starts on the next Monday, device clock):
-/// each #72 path has its own install, since every answer of the engine changes what the next path would meet. The red flag on a DUE day
+/// erasing the account. The #72 paths choose "Hoje" on 11b (the plan starts today, device clock): before the plan's first day "Algo mudou
+/// antes de começar?" and "Não posso neste dia" are closed until #161 (front C, QRE #187 P1-2 / P2-2), so a plan from the next Monday has no
+/// way into them. Each #72 path has its own install, since every answer of the engine changes what the next path would meet. The red flag on a DUE day
 /// (the urgent hold, `805:492`) is `LiveDueJourneyTests`.
 final class LiveSafetyJourneyTests: LiveTestCase {
+    /// The standard week, the plan starting today (11b "Hoje").
+    private let startedToday = LiveWeek(startsToday: true)
     // MARK: #72
 
     /// #72: "Não estou 100%" with every sign "não" and the screen reaches the real engine, and the engine's answer is what the athlete reads.
-    /// On the day of onboarding the plan is not due yet and the engine answers HOLD (ok, nothing recorded; CoachingCore replay); #160's fix
-    /// shows it as `nf-held`. FAILS until #160 is integrated: `NotFeeling100ViewModel.outcome` maps every status but KEEP/MODIFY/ASK to
-    /// `.failed`, so the athlete reads "Não deu certo agora" for an answer the record gave (`nf-held` is not in integration `f929680a`).
+    /// #160 (front C, PR #165, `nf-held`, integrated by sync C 5): every answer of the engine, HOLD included, is shown as the engine's answer,
+    /// never as "Não deu certo agora". The plan starts today (11b "Hoje"): before week 1 this entry is closed until #161.
     @MainActor
     func testNotFeeling100WithEverySignNoShowsTheEnginesAnswer() {
         let app = launch()
         assertOnboarding(app, "72a — boas-vindas")
-        enroll(app, "72a")
+        enroll(app, "72a", week: startedToday)
 
         openNotFeeling(app, "MINOR_DISCOMFORT")
         let asked = answerEverySignNo(app)
@@ -33,12 +35,9 @@ final class LiveSafetyJourneyTests: LiveTestCase {
         // Every sign "não": the engine's clinical route (`nf-blocked`) is never an accepted answer here (QRE #185 P3-2).
         let kept = first(app, of: ["nf-kept", "nf-modified", "nf-needs-answers", "nf-held", "nf-blocked"])
         attach(app, "72a — Não estou 100%, todos \"não\": \(kept ?? "sem resposta")")
-        // PRODUCT FINDING #160: recorded, and the journey goes on so the rest is still observed.
-        continueAfterFailure = true
         XCTAssertNotNil(kept, "the engine's answer is shown as the engine's answer (kept, changed, held or a question)")
         XCTAssertNotEqual(kept, "nf-blocked", "no sign stated: no clinical route")
         XCTAssertFalse(app.staticTexts["Não deu certo agora"].exists, "#160: an answer of the engine is never shown as an operational error")
-        continueAfterFailure = false
         closeSheet(app)
         XCTAssertTrue(el(app, "screen-today").waitForExistence(timeout: 10))
         attach(app, "72a — Hoje depois da resposta")
@@ -52,7 +51,7 @@ final class LiveSafetyJourneyTests: LiveTestCase {
     func testUnavailableDayReachesTheEngineWithTheScreen() {
         let app = launch()
         assertOnboarding(app, "72b — boas-vindas")
-        enroll(app, "72b")
+        enroll(app, "72b", week: startedToday)
 
         let id = openPlannedSession(app, sport: "run")
         let cant = app.buttons["session-cant-this-day"]
@@ -90,7 +89,7 @@ final class LiveSafetyJourneyTests: LiveTestCase {
     func testRedFlagShowsTheSafetyStateAndReadinessReachesTheEngine() {
         let app = launch()
         assertOnboarding(app, "72c — boas-vindas")
-        enroll(app, "72c")
+        enroll(app, "72c", week: startedToday)
 
         openNotFeeling(app, "MILD_ILLNESS")
         let chest = app.buttons["sign-chestPainPressureOrTightness-yes"]
@@ -124,7 +123,8 @@ final class LiveSafetyJourneyTests: LiveTestCase {
         enroll(app, "61", atRaceDate: { app in
             XCTAssertFalse(app.buttons["ob-next"].isEnabled, "#61: no default race day, the athlete chooses")
             self.attach(app, "61 — 04 sem data da prova: não continua")
-            self.chooseRaceDate(app, daysAhead: 130, beyond: true)
+            // #178 (front C): 04 holds a race no start of 11b (today to +28 days) fits in 16 weeks, so beyond is past today + 140 days.
+            self.chooseRaceDate(app, daysAhead: 160, beyond: true)
             XCTAssertFalse(app.buttons["ob-next"].isEnabled, "838:3864: a race beyond 16 weeks is held on 04")
             self.attach(app, "61 — 04 prova além de 16 semanas: não continua (838:3864)")
         })
@@ -167,7 +167,8 @@ extension LiveTestCase {
         XCTAssertTrue(declare.waitForExistence(timeout: 30), "Hoje shows the hold with its way out")
         XCTAssertFalse(app.buttons["today-start"].exists, "nothing starts under the hold")
         attach(app, "\(tag) — Hoje em pausa por segurança")
-        tapScrolling(app, declare)
+        scrollClearOfTabBar(app, declare)   // #163 I14 (front C): "Como voltar" sits above it, the tab bar can cover it
+        declare.tap()
         XCTAssertTrue(el(app, "flow-readiness").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["readiness-recovered-yes"].waitForExistence(timeout: 30), "the engine's readiness set")
         app.buttons["readiness-recovered-yes"].tap()

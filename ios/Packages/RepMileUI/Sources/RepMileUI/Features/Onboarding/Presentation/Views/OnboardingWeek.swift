@@ -21,7 +21,7 @@ struct OBWeekArt: View {
     var longRun: Int?
     var style: Style = .dashed
     var showsLetters = true
-    /// The dot on the line (01 `835:2085`: today).
+    /// The dot on the line (01 `835:2085`: today; 16 `836:882`: the one free day).
     var todayIndex: Int?
 
     var body: some View {
