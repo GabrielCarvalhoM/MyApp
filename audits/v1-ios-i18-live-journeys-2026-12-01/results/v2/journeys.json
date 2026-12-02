@@ -1,0 +1,27 @@
+{
+ "issues": [
+  "#18",
+  "#148"
+ ],
+ "testedCommit": "b59ad0ea",
+ "simulator": "RepMile-C-4 (iOS 27.2)",
+ "composition": "live (no -scenario), fresh isolated install per test (-isolatedLiveStores), pt-BR",
+ "simAll": "165/167 passed, 2 failed (expected product failures, below); manifest.json / test-tree.json / test-summary.json are sim.sh's",
+ "seam": "-planStartToday (Debug, isolated launches only; DebugPlanStart -> RepMileShell.Live.planStartsToday -> OnboardingViewModel(startsToday:)): the plan's startDate is today, so day 0 is due on the real DeviceClock; engine and clock unchanged. Release check: release-plan-start-check.txt",
+ "screenshots": "half resolution, numbered in capture order, SHA256SUMS per folder. The driver's per-screen onboarding shots ('live-onboarding-NN') are kept in three folders (testDueRunIs..., testOnboardingRequires..., testAClinicalSign...); every other folder keeps its journey's own shots",
+ "expectedFailures": {
+  "LiveSafetyJourneyTests/testNotFeeling100WithEverySignNoShowsTheEnginesAnswer": "#160 (C): engine HOLD before week 1 shown as 'Nao deu certo agora'; nf-held not in integration f929680a",
+  "LiveSafetyJourneyTests/testRedFlagShowsTheSafetyStateAndReadinessReachesTheEngine": "#161 (engine) + #160: red flag before week 1 answered HOLD, no clinical route"
+ },
+ "journeys": {
+  "LiveDueJourneyTests/testDueRunIsRecordedByTheEngineAndShownInHistoryAfterARelaunch": "#68 due: report-saved; after relaunch one History row '5 min', athlete voice 5 min RPE 4",
+  "LiveDueJourneyTests/testDuePartialStrengthLogIsRecordedAndHistoryShowsOnlyTheDeclaredSets": "#37 due: strength-saved; after relaunch one row, detail 'Agachamento goblet 10 · 3' (2 declared sets), voice 30 min",
+  "LiveDueJourneyTests/testRedFlagOnADueDayShowsTheUrgentHoldAndReadinessReachesTheEngine": "#99/#72: nf-blocked; Hoje urgent 805:492 kept after relaunch; readiness answered readiness-still-blocked",
+  "LiveDueJourneyTests/testPlanSessionDetailsAndTheRaceCardOnATwelveWeekPlan": "#102/#122: race card on a 12-week plan, Plano week 1, run and strength detail",
+  "LiveJourneyTests/*": "#68/#37 before the plan starts (HOLD, History empty after relaunch), #58 zones and consent",
+  "LiveSafetyJourneyTests/*": "#72 a/b/c, #61 on the new 04 (no default, beyond 16 weeks held on 04)"
+ },
+ "notReached": {
+  "#59": "needs a History row with DEVICE voice and no ATHLETE voice (HealthKit workout linked to a planned run). The live composition never requests HealthKit read authorization (no caller of HealthKitIngestor.requestAuthorization; 20 'Apple Saude' connect is disabled, D15), so a workout written to the simulator's Health store is never read. Not reachable through the real composition."
+ }
+}
