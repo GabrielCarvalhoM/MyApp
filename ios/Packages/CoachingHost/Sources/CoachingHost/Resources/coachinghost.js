@@ -5697,15 +5697,22 @@ function evaluateProgram(program,input,options={}){
  if(!Number.isInteger(w)||!week)errors.push('weekIndex');
  const asOfLocal=asOf?localDate(asOf,tz):null;
  if(week&&asOfLocal&&(asOfLocal<week.startDate||asOfLocal>onDate(week.startDate,6)))errors.push('weekIndex/asOf chronology');
- // #161 (safety, fail closed): a well-formed review whose only fault is its date (before the plan's first week, where the host names no week: an
- // integer index of 0 or below; or outside the week it names) and that answers a warning sign yes takes the same clinical route as a valid review
- // (signRoute: its guidance level and the signs named); nothing is planned or recorded from it. A malformed review (contract, event, a week index
- // that is not an integer or names no week after the start) still decides nothing (QRE-AIF-01, QRE-CORE-R2-01), and without a sign answered yes
- // the answer is the HOLD below, unchanged.
+ // #161 (safety, fail closed; AMENDMENT-8) and #161 C1/C3, #193 (AMENDMENT-9): a well-formed review whose only fault is its date (before the plan's
+ // first week, where the host names no week: an integer index of 0 or below; after the plan's last week, where the host names no week either: an
+ // integer index past the last; or outside the week it names) takes the clinical routes a review on a day of the plan takes, and only those: a
+ // warning sign answered yes (signRoute: its guidance level and the signs named), a clinical eligibility flag (the gate below), the clinical hold
+ // or dependency the record or the reference state keeps (the guard below), and a declared break whose reason screens clinical (clinicalRoute,
+ // before the decision step). Every other answer to it is the chronology HOLD, unchanged: nothing is planned from it. What a clinical route keeps is
+ // kept as on any day: the clinical hold (CLINICAL_HOLD on the record) and a declared break, which persist until a readiness declaration on a day of
+ // the plan releases the hold; no session report comes from such a review. A malformed review (contract, event, a week index that is not an
+ // integer, or names no week while the date is inside the plan) still decides nothing (QRE-AIF-01, QRE-CORE-R2-01).
  const preStart=!!asOfLocal&&Number.isInteger(w)&&w<=0&&!!program.weeks[0]&&asOfLocal<program.weeks[0].startDate;
- if(errors.length&&errors.every(e=>e==='weekIndex/asOf chronology'||preStart&&e==='weekIndex')){const s=[...new Set([review.wellbeing,review.wellbeingCheck,review.readiness].flatMap(signsYesIn))];
+ const lastWeek=program.weeks[program.weeks.length-1],postEnd=!!asOfLocal&&Number.isInteger(w)&&w>=program.weeks.length&&!!lastWeek&&asOfLocal>onDate(lastWeek.startDate,6);
+ const dateOnly=errors.length>0&&errors.every(e=>e==='weekIndex/asOf chronology'||(preStart||postEnd)&&e==='weekIndex');
+ const dateHold=()=>finish('HOLD','HOLD','Review contract or chronology failed validation',{errors});
+ if(dateOnly){const s=[...new Set([review.wellbeing,review.wellbeingCheck,review.readiness].flatMap(signsYesIn))];
   if(s.length){const r=signRoute(s);return finish('CLINICAL_HUMAN_REQUIRED','CLINICAL_HUMAN_REQUIRED',r.reason,keep({guidance:r.guidance,warningSigns:r.warningSigns}));}}
- if(errors.length)return finish('HOLD','HOLD','Review contract or chronology failed validation',{errors});
+ if(errors.length&&!dateOnly)return dateHold();
  const el=review.eligibility&&typeof review.eligibility==='object'?review.eligibility:null;
  // CCP-79 (#79 items 1, 2 and 5; Founder decision on #79, 2026-11-27): the warning signs and exercise-response items this review answers yes are read
  // before the eligibility screen. A sign answered yes takes its clinical route (signRoute: the higher guidance level of the items answered yes) when
@@ -5730,15 +5737,16 @@ function evaluateProgram(program,input,options={}){
  // An assessment date that is not a date is no assessment at all (QRE-R6-05).
  const assessedDay=dayOf(el?.assessedAt);
  if(!el||el.status!=='NONCLINICAL_CONFIRMED'||!assessedDay||dayGap(assessedDay,asOfLocal)<0||dayGap(assessedDay,asOfLocal)>14||CLINICAL_KEYS.some(k=>typeof el[k]!=='boolean'))missing.push('eligibility.currentAssessment');
- if(missing.length)return signed?clinicalGate(null):finish('ASK','ASK','Current eligibility must be assessed; unknown is neither clearance nor illness',keep({missingInputs:missing}));
+ if(missing.length)return signed?clinicalGate(null):dateOnly?dateHold():finish('ASK','ASK','Current eligibility must be assessed; unknown is neither clearance nor illness',keep({missingInputs:missing}));
  // After the race, redevelopment needs an eligibility and function check dated on or after race day (SSCTR D04).
  const ph=program.phases,raceDate=Number.isInteger(ph?.raceWeek)?onDate(program.startDate,ph.raceWeek*7+ph.raceDay):null;
- if(raceDate&&asOfLocal>=raceDate&&(['RACE_WEEK','POST_EVENT'].includes(ph.phases[w])||ph.phases[w+1]==='NEXT_BLOCK')&&dayGap(raceDate,assessedDay)<0)return signed?clinicalGate(null):finish('ASK','ASK','After the race, an eligibility and function check dated on or after race day is needed before the next steps',keep({missingInputs:['eligibility.assessedOnOrAfterRace']}));
+ if(!dateOnly&&raceDate&&asOfLocal>=raceDate&&(['RACE_WEEK','POST_EVENT'].includes(ph.phases[w])||ph.phases[w+1]==='NEXT_BLOCK')&&dayGap(raceDate,assessedDay)<0)return signed?clinicalGate(null):finish('ASK','ASK','After the race, an eligibility and function check dated on or after race day is needed before the next steps',keep({missingInputs:['eligibility.assessedOnOrAfterRace']}));
  // V1CIB CF-OBS-1: the reference state's own clinical continuation, else the hold the record holds (the source of truth).
  const guard=previousValidity(program,review,{readiness:readinessOk})??recordHoldGuard(program,review,{readiness:readinessOk});
  // An integrity refusal reads nothing of the review; a standing clinical route or a question still keeps the break it declares.
  // V1CP Fix-Forward cycle (SEC-FFR-02; D5, SSCTR-FF-Q9): while a clinical dependency stands, the items this review answers yes still set the guidance
  // level and the wording (a chest pain reported during a hold advises urgent care), as they do outside a hold.
+ if(guard&&dateOnly&&guard.status!=='CLINICAL_HUMAN_REQUIRED')return dateHold();
  if(guard){const yes=guard.status==='CLINICAL_HUMAN_REQUIRED'?[...new Set([review.wellbeing,review.wellbeingCheck,review.readiness].flatMap(signsYesIn))]:[],sign=yes.length?signRoute(yes):null;
   // V1CIB CF-OBS-1: while a clinical dependency stands, the session reports this review carries are recorded (recordedFacts, above); nothing is planned.
   const recorded=guard.status==='CLINICAL_HUMAN_REQUIRED'?recordedFacts():null;
@@ -5767,6 +5775,9 @@ function evaluateProgram(program,input,options={}){
  const consent=(review.learningConsent??program.learningConsent)===true;
  let model=review.athleteModel;
  if(model!==undefined&&model!==null&&(typeof model!=='object'||!validateLearningModel(model)||model.athleteId!==program.athleteId||Date.parse(model.asOf)>Date.parse(asOf)))return finish('HOLD','HOLD','Athlete model integrity, ownership or clock is invalid');
+ // AMENDMENT-9 (#161 C1 b, #193): a review whose only fault is its date reaches the clinical screen of a declared break here, as the decision step
+ // reads it (clinicalRoute: the break's reason, or the clinical episode the record keeps); a readiness declaration has none. Nothing else is decided.
+ if(dateOnly){const c=readinessOk?null:clinicalRoute(kind,review);return c?finish(c.status,c.action,c.reason,keep({})):dateHold();}
  let out=null;
  // Any malformed fact inside the review gives a status, never an exception (QRE-R6-10).
  try{
