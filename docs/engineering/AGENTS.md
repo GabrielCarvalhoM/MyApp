@@ -33,7 +33,7 @@ pelo orquestrador, não pelo revisor.
 5. **Testes e revisão:** [TESTING_AND_REVIEW.md](../../specs/v1/quality/TESTING_AND_REVIEW.md), [QUALITY_GATES.md](QUALITY_GATES.md).
    Simulador por padrão; iPhone só nos checkpoints de hardware. Teste não executado nunca conta como aprovado.
    **Um simulador por agente** (o orquestrador atribui; o `sim.sh` encerra os outros apps do simulador, inclusive o runner de outra
-   suíte) e no máximo **cinco** suítes de UI ao mesmo tempo no Mac (fundador, 01/12: era duas; `pgrep -fl "xcodebuild.*test"` antes de começar).
+   suíte) e no máximo **cinco** suítes de UI ao mesmo tempo no Mac (fundador, 01/12: era duas; `pgrep -fl "xcodebuild.*test"` antes de começar). Desde 02/12 o próprio `sim.sh` impõe a vez: build e testes pegam uma de `SIM_SLOTS` vagas da máquina (padrão 3; o Mac tem 16 GB e cinco suítes juntas travavam os simuladores por horas), toda espera no simulador tem prazo, e um runner que não começa é refeito uma vez com o simulador reiniciado. Use sempre o `sim.sh` do branch de orquestração pelo caminho absoluto até a próxima sincronização das frentes; desligue (`simctl shutdown`) o simulador que não estiver usando.
    O simulador `RepMile-Fundador` é reservado ao fundador: nenhum agente o usa.
 6. **Figma é a especificação de UI/UX** (PRODUCT_SCOPE, "Três autoridades"): nenhuma tela, pergunta, fluxo ou texto fora do Figma
    aprovado; toda mudança visual cita o nó; falta de campo no motor não autoriza redesenhar — pare e relate. Gate: QUALITY_GATES §2b.

@@ -120,11 +120,39 @@ write_manifest() {
     fs.writeFileSync(e.M_OUT+"/manifest.json",JSON.stringify(m,null,2)+"\n");'
   echo "evidence: $OUT/manifest.json (target=simulator result=$RESULT)"
 }
-trap write_manifest EXIT
+trap 'release_slot; write_manifest' EXIT
+
+# ---- machine guard (Founder, 02/12: simulators hung under load) --------------------------------------------------
+# The Mac has 16 GB: five agents building and testing at once starved the simulators until they hung for hours. Builds and
+# test runs now take one of SIM_SLOTS machine-wide slots (default 3; agents may still edit and review meanwhile), every
+# simulator wait has a deadline, and a runner that never starts is retried once on a freshly rebooted simulator.
+SIM_SLOTS="${SIM_SLOTS:-3}" SLOT_DIR="$HOME/.cache/repmile/sim-slots" SLOT=""
+with_deadline() { local secs="$1"; shift; perl -e 'alarm shift; exec @ARGV or die "exec: $!"' "$secs" "$@"; }
+take_slot() {
+  mkdir -p "$SLOT_DIR"; local waited=0 i
+  while :; do
+    for i in $(seq 1 "$SIM_SLOTS"); do
+      local d="$SLOT_DIR/slot-$i"
+      if [ -d "$d" ] && ! kill -0 "$(cat "$d/pid" 2>/dev/null || echo 0)" 2>/dev/null; then rm -rf "$d"; fi   # stale: owner died
+      if mkdir "$d" 2>/dev/null; then echo $$ >"$d/pid"; echo "$ROOT · $SIM_PICKED" >"$d/who"; SLOT="$d"; return 0; fi
+    done
+    [ $((waited % 60)) -eq 0 ] && echo "sim: waiting for a machine slot ($SIM_SLOTS busy: $(cat "$SLOT_DIR"/slot-*/who 2>/dev/null | tr '\n' ';'))"
+    sleep 10; waited=$((waited + 10))
+  done
+}
+release_slot() { [ -n "$SLOT" ] && rm -rf "$SLOT"; SLOT=""; }
+reboot_sim() {
+  echo "sim: rebooting $SIM_PICKED ($UDID)"
+  with_deadline 90 xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
+  xcrun simctl boot "$UDID" >/dev/null 2>&1 || true
+}
 
 boot_sim() {
   xcrun simctl boot "$UDID" >/dev/null 2>&1 || true            # already booted is fine
-  xcrun simctl bootstatus "$UDID" -b >/dev/null || { RESULT=boot_failed; exit 1; }
+  if ! with_deadline 240 xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1; then
+    reboot_sim
+    with_deadline 240 xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || { RESULT=boot_failed; exit 1; }
+  fi
   xcrun simctl ui "$UDID" appearance "$APPEARANCE" >/dev/null 2>&1 || echo "sim: could not set appearance (continuing)"
   if [ -n "$CONTENT_SIZE" ]; then xcrun simctl ui "$UDID" content_size "$CONTENT_SIZE" >/dev/null || { RESULT=content_size_failed; exit 1; }; fi
   # Deterministic screenshots: standard status bar (cleared on exit).
@@ -182,8 +210,20 @@ test_app() {
   boot_sim
   local xcr="$OUT/Tests.xcresult"
   echo "sim: testing $SCHEME → $OUT/test.log"
-  xcodebuild test "$PFLAG" "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" -resultBundlePath "$xcr" >"$OUT/test.log" 2>&1
-  local rc=$?
+  local attempt rc
+  for attempt in 1 2; do
+    rm -rf "$xcr"
+    # Per-test allowance so one stuck UI test fails instead of hanging the suite; a whole-run deadline as the last guard.
+    with_deadline "${SIM_TEST_DEADLINE:-5400}" xcodebuild test "$PFLAG" "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -derivedDataPath "$DERIVED" \
+      -resultBundlePath "$xcr" -parallel-testing-enabled NO -test-timeouts-enabled YES \
+      -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 900 >"$OUT/test.log" 2>&1
+    rc=$?
+    # Retry only an infrastructure failure (the runner never started, the simulator went away, or the deadline fired), never a red test.
+    if [ "$attempt" -eq 1 ] && { [ $rc -eq 142 ] || grep -qE 'Test runner never began executing|Failed to (launch|install|boot)|Lost connection to the test runner|simulator.*(crashed|unavailable)' "$OUT/test.log"; }; then
+      echo "sim: infrastructure failure (rc=$rc), retrying once on a rebooted simulator"; mv "$OUT/test.log" "$OUT/test-attempt1.log"; reboot_sim; boot_sim; continue
+    fi
+    break
+  done
   if [ -d "$xcr" ]; then
     xcrun xcresulttool get test-results summary --path "$xcr" >"$OUT/test-summary.json" 2>/dev/null || true
     xcrun xcresulttool get test-results tests --path "$xcr" >"$OUT/test-tree.json" 2>/dev/null || true
@@ -202,6 +242,7 @@ test_app() {
     || { echo "sim: no tests ran, or some were skipped" >&2; RESULT=tests_skipped_or_empty; exit 1; }
 }
 
+take_slot
 case "$CMD" in
   build) build_app;;
   run) build_app; run_app;;
