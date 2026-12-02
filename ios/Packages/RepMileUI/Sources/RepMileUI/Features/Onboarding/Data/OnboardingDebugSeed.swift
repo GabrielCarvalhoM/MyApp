@@ -30,6 +30,7 @@ enum OnboardingDebugSeed {
         d.resultMeasure = .officialRace; d.resultEffort = 9; d.resultTolerated = true; d.resultConditions = .normal
         d.strengthBand = .overTwoYears; d.recentStrengthDays = 3; d.careNone = true; d.consentHealthSignals = true; d.consentLearning = true
         d.runAim = .race(.tenK); d.raceDay = day(55, from: start); d.goalMinutes = 44; d.goalSeconds = 30
+        d.pickStart(.nextMonday, day: day(0, from: start))   // 11b (#178): the personas keep the Monday start their captures were made with
         switch persona {
         case "marathon":
             d.name = "Lucas"; d.runAim = .race(.marathon); d.raceDay = day(111, from: start); d.goalMinutes = 225; d.goalSeconds = 0
@@ -54,6 +55,8 @@ enum OnboardingDebugSeed {
         case "marina-stopped":   // `838:1093`
             d.name = "Marina"; d.runAim = .noRace(.startRunning); d.raceDay = nil; d.goalMinutes = nil; d.goalSeconds = nil; d.runStart = .stopped
             d.recentRunDaysChoice = RecentRunDays.none; d.recentRunDays = nil; d.recentRunMinutes = nil; d.longestRunMinutes = nil; d.runBand = nil; d.hasResult = false
+        case "no-start":   // #178: 11b not answered yet (nothing is preselected)
+            d.startChoice = nil; d.startDayChosen = nil
         case "race29":   // #159: a 10 km 29 days after the start (with `-afterOnboarding race29-onboarded`)
             d.raceDay = day(29, from: start)
         case "too-close":   // `1491:8266`

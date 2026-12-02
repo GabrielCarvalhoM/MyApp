@@ -229,8 +229,14 @@ final class ExecutionAndSafetyTests: XCTestCase {
         XCTAssertFalse(app.buttons["strength-as-prescribed"].exists, "offered only while nothing is stated")
         attach(app, "Execução de força — fiz como prescrito (41)")
         answerReportScreen(app)
+        // QRE #190 P3-5: the confirmation switch is really on before Salvar is read, and Salvar is awaited, not sampled once.
+        let confirm = app.switches["eligibility-confirm"]
+        let on = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (confirm.switches.firstMatch.exists ? confirm.switches.firstMatch : confirm).value as? String == "1" }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 5), .completed, "the eligibility confirmation is on")
         for _ in 0..<8 where !save.isHittable { app.swipeUp() }
-        XCTAssertTrue(save.isEnabled)
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: save)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed, "Salvar enables once every set and the screen are answered")
         XCTAssertEqual(app.buttons["set-dead-bug-0"].value as? String, "registrada, 10 repetições")
         save.tap()
         XCTAssertTrue(el(app, "strength-saved").waitForExistence(timeout: 5))
@@ -265,7 +271,8 @@ final class ExecutionAndSafetyTests: XCTestCase {
 
     @MainActor
     private func openPlannedStrength() -> XCUIApplication {
-        let app = launch("first-week")
+        // Week 1 under way: before the plan's first day ("first-week") nothing of it starts (#175 A).
+        let app = launch("week1-under-way")
         app.buttons["tab-plan"].tap()
         let row = app.buttons["plan-session-w0-str-d2"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))

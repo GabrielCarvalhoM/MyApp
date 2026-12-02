@@ -44,7 +44,8 @@ struct PlanWeekView: View {
                 }
                 .padding(.top, 14)
                 .accessibilityIdentifier(s.timing == .past ? "plan-week-past" : "plan-move-hint")
-                PhasesChart(entries: model.weekPlan?.weeks ?? [], current: planIndex ?? 0, logged: model.logged, weeks: model.allWeeksWithCurrent).padding(.top, 16)
+                // `509:351` "Fases até a prova": the weeks up to the race week, as on Fases.
+                PhasesChart(entries: PlanPhasesModel.toRace(model.weekPlan?.weeks ?? [], weeks: model.allWeeksWithCurrent), current: planIndex ?? 0, logged: model.logged, weeks: model.allWeeksWithCurrent).padding(.top, 16)
             } else {
                 Text(L.t("plan.unavailable")).rmText(.corpo, RM.Palette.textoSecundario).padding(.top, 24)
             }
@@ -78,7 +79,8 @@ struct PlanWeekView: View {
     private func summary(_ s: WeekSummary) -> some View {
         let ahead = s.timing == .ahead
         return VStack(spacing: 20) {
-            let ring = DoubleLaneRing(runProgress: s.runProgress, strengthProgress: s.strengthProgress, done: s.doneSessions, total: s.totalSessions, ahead: ahead)
+            let ring = DoubleLaneRing(runProgress: s.runProgress, done: s.doneSessions, total: s.totalSessions,
+                                      strengthSessions: s.strengthTotal, strengthDone: s.strengthDone, ahead: ahead)
                 .frame(width: 190, height: 150)
             let readings = VStack(alignment: .leading, spacing: 14) {
                     reading(label: L.t("family.RUN"), mark: AnyView(Capsule().fill(RM.Palette.corrida).frame(width: 22, height: 8)),
@@ -88,7 +90,8 @@ struct PlanWeekView: View {
                                 : s.timing == .past ? L.f("plan.run.sessionsOf", "\(s.runDone)", "\(s.runSessions)")
                                 : s.todayRunMinutes.map { L.f("plan.run.today", Fmt.minutes($0)) })
                     reading(label: L.t("family.STRENGTH"),
-                            mark: AnyView(HStack(spacing: 2) { ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 1).fill(RM.Palette.forca).frame(width: 6, height: 8) } }),
+                            // One block per strength session, as the ring (QRE #190 P3-3); one neutral block when the week has none, at most five.
+                            mark: AnyView(HStack(spacing: 2) { ForEach(0..<min(max(s.strengthTotal, 1), 5), id: \.self) { _ in RoundedRectangle(cornerRadius: 1).fill(s.strengthTotal == 0 ? RM.Palette.fundoTrilho : RM.Palette.forca).frame(width: 6, height: 8) } }),
                             value: ahead ? Fmt.minutes(s.strengthPlannedMinutes) : "\(s.strengthDone)",
                             unit: ahead ? L.t("plan.minutesPlanned") : L.f("plan.strength.ofSessions", "\(s.strengthTotal)"),
                             note: ahead ? L.f("plan.strength.sessions", "\(s.strengthTotal)")

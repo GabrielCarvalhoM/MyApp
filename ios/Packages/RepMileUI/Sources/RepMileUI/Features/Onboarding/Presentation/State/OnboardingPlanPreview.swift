@@ -34,9 +34,10 @@ struct OnboardingPlanPreview: Equatable {
         let first = plan?.week
         let start = first?.startDate ?? weekPlan?.startDate
         let sessions = first?.sessions ?? []
+        // The strip is drawn Monday first ("S T Q Q S S D"): a session of week 1 sits on its own weekday, whatever day the plan starts (#178).
         func day(_ s: PlannedSession) -> Int? {
             guard let st = start, let n = OnboardingDraft.days(from: st, to: s.date), (0..<7).contains(n) else { return nil }
-            return n
+            return OnboardingDraft.weekday(s.date)
         }
         // SSCTR C6 and N1: only a session the engine prescribes is counted and drawn — never a slot it left as REST_BY_DESIGN ("the chosen
         // time cannot hold a supported strength session") or one without a prescription; a run is never a walk. By the engine's output only.

@@ -96,7 +96,10 @@ final class TodayFocusTests: XCTestCase {
         let c = build(p)
         XCTAssertFalse(c.awayFromToday)
         XCTAssertEqual(c.days.filter(\.isFocused).map(\.date), ["2026-11-17"])
-        XCTAssertEqual(c.heroLead, L.f("today.hero.beforeStart", Fmt.weekdayName("2026-11-17")))
+        // #175 A: the plan's real first day (Monday 16), not its first training day; the first session names its own day.
+        XCTAssertEqual(c.heroLead, L.f("today.hero.beforeStart", PlanStart.day("2026-11-16")))
+        XCTAssertEqual(c.heroRest, L.f("today.hero.beforeStart.first", c.days.first { !$0.isRest }!.marks[0].title.lowercased(with: Fmt.locale),
+                                       Fmt.weekdayName("2026-11-17")))
         XCTAssertEqual(c.weekLabel, L.f("today.focus.first", Fmt.weekdayName("2026-11-17").capitalizedFirst))
         XCTAssertEqual(c.focusAction?.primary, true)
         XCTAssertEqual(c.focusAction?.session.id, "w0-run-d1")

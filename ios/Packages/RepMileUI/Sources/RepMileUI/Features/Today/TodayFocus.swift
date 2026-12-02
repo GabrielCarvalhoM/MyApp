@@ -17,11 +17,15 @@ extension TodayContent {
         return (L.f(past ? "today.focus.day.past" : "today.focus.day", weekday, what), rest.isEmpty ? "" : rest + ".")
     }
 
-    /// "Seu plano começa amanhã." (`576:2363`): "amanhã" when the first training day is tomorrow, else its weekday; then that day's first
-    /// session. (The Figma's "Oito semanas até os 10 km." waits on the plan length of #159: the plan's weeks are not the weeks to the race.)
-    static func eveHero(_ first: Day, today: String) -> (lead: String, rest: String) {
-        let lead = isTomorrow(first.date, today: today) ? L.t("today.hero.beforeStart.tomorrow") : L.f("today.hero.beforeStart", Fmt.weekdayName(first.date))
-        return (lead, first.marks.first.map { L.f("today.hero.single", $0.title) } ?? "")
+    /// "Seu plano começa amanhã." (`576:2363`) / "Seu plano começa segunda-feira, 7 dez." (#175 A, `1693:504`): the plan's real first day,
+    /// the one the athlete chose (#178), never assumed to be a Monday; then the first session. When the first day is a rest day, the first
+    /// session names its own day. (The Figma's "Oito semanas até os 10 km." waits on #159: the plan's weeks are not the weeks to the race.)
+    static func eveHero(start: String, first: Day?, today: String) -> (lead: String, rest: String) {
+        let lead = PlanStart.sentence(start: start, today: today)
+        guard let first, let mark = first.marks.first else { return (lead, "") }
+        if first.date == start { return (lead, L.f("today.hero.single", mark.title)) }
+        let when = isTomorrow(first.date, today: today) ? L.t("today.tomorrow").lowercased(with: Fmt.locale) : Fmt.weekdayName(first.date)
+        return (lead, L.f("today.hero.beforeStart.first", mark.title.lowercased(with: Fmt.locale), when))
     }
 
     /// The wide panel's label: "Hoje" / "Hoje · dia duplo"; "Sábado · previsto" for another day (`575:2256`); "Amanhã · primeiro treino"

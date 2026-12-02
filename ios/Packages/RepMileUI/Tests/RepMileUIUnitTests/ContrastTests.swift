@@ -53,7 +53,7 @@ final class ContrastTests: XCTestCase {
         ("corrida/suave", .corrida, on(.corridaSuave, over: .fundoElevado)),
         ("forca/app", .forca, on(.fundoApp)), ("forca/elevado", .forca, on(.fundoElevado)),
         ("forca/suave", .forca, on(.forcaSuave, over: .fundoElevado)),
-        // The today column of the week panel (WeekPanels.todayPanel) is fundo/elevado-2: its planned cards are sport-on-suave over it.
+        // The today column of the week panel (WeekPanels.focusedContent) is fundo/elevado-2: its planned cards are sport-on-suave over it.
         ("corrida/suave-hoje", .corrida, on(.corridaSuave, over: .fundoElevado2)),
         ("forca/suave-hoje", .forca, on(.forcaSuave, over: .fundoElevado2)),
         ("marco/app", .marco, on(.fundoApp)), ("marco/elevado", .marco, on(.fundoElevado)),

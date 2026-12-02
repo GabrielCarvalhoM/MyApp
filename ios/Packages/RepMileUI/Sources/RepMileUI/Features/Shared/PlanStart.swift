@@ -1,0 +1,40 @@
+import CoachingPresentation
+import Foundation
+
+/// #175 A: before the plan's first day (the one the athlete chose on 11b, #178) nothing of the plan can start. Pure, from the plan view only:
+/// the plan has not started while its current week is week 1 and today is before that week's first day.
+enum PlanStart {
+    /// The plan's first day when `plan` has not started yet; nil once it has (or when the view does not say).
+    static func notStarted(_ plan: PlanView?) -> String? {
+        guard let plan, plan.weekIndex == 0, let start = plan.week?.startDate, plan.today < start else { return nil }
+        return start
+    }
+
+    /// QRE #187 P2-A: "Algo mudou?" and "Não estou 100%" open before the plan's first day only through `PreStartSafetyGate` (#161); after
+    /// the start, always. The one rule every route reads (Hoje's row and banners, the sheet's entry, the shell's sheets).
+    static func changesOpen(_ plan: PlanView?, gateOpen: Bool = PreStartSafetyGate.isOpen) -> Bool { notStarted(plan) == nil || gateOpen }
+
+    /// "Seu plano começa amanhã." / "Seu plano começa segunda, 7 dez." (`1791:4888`).
+    static func sentence(start: String, today: String) -> String {
+        TodayContent.isTomorrow(start, today: today) ? L.t("today.hero.beforeStart.tomorrow") : L.f("today.hero.beforeStart", day(start))
+    }
+
+    /// "segunda, 7 dez": the weekday as the canonical frames write it (no "-feira") and the short date.
+    static func day(_ start: String) -> String {
+        Fmt.weekdayName(start).replacingOccurrences(of: "-feira", with: "") + ", " + OBText.dayMonth(short: start)
+    }
+}
+
+/// #175 A, Founder (01/12): the safety path before the plan's first day ("Algo mudou antes de começar?" → "Não estou 100%") stays closed while
+/// the engine answers a warning sign before week 1 with HOLD and no clinical route (#161, engine; QRE #187 P1-2). Switched on only once #161
+/// is integrated. One constant; Debug UI tests may open it with `-preStartSafetyGate` to keep the path behind the gate tested.
+enum PreStartSafetyGate {
+    static let enabled = false
+
+    static var isOpen: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-preStartSafetyGate") { return true }
+        #endif
+        return enabled
+    }
+}
