@@ -22,11 +22,25 @@ After the fix, both builds carry `UIBackgroundModes => [location]`. The diff aga
 
 The screenshot shows the system permission prompt (`screenshots/`, half resolution).
 
-The waypoint run (`simctl location start` at running speed, a timed recording, the shown distance compared with the route) was **not done**.
-It needs the location permission granted: `simctl privacy grant` or a tap on the prompt. The agent's permission system refused that action.
-The route and its known length are ready in `simulator-route.py` (501 waypoints, 2499.8 m polyline, synthetic).
+## Simulator route run (`RunGPSRouteUITests`, `sim.sh test --only`, 1/1, 587 s; `route-ui-manifest.json`, `screenshots/i191-0*`)
+Fixture `today`: Longão started from Hoje, with the real CoreLocation source (no `-simulatedLocation`).
+1. The when-in-use prompt is accepted through the springboard. While it is open, the screen shows "Localização não pedida" and never
+   "desligada nos Ajustes" (`i191-01`).
+2. `XCUIDevice.shared.location` then walks the same synthetic 2.5 km curvy loop at 4.5 m/s, one point per second, timestamped now.
+3. From second 150 to second 270 the app is in the background (home button, `i191-03`).
 
-## Replays (RunRecorder package, `swift test`: 25/25; `runrecorder-swift-test.txt`)
+Result: **2,5 km shown for a 2500.0 m route** (`i191-04`). The display has one decimal, so the measured distance is 2.45 to 2.55 km, within 2%.
+The GPS is still active at the end.
+
+## Location state while the prompt is open (fixed)
+CoreLocation reports `kCLErrorDenied` (log: "Location access was denied; but not bailing early") as soon as updates start before the
+answer. `didFailWithError` mapped that error straight to `.denied` ("desligada nos Ajustes"). The authorisation now decides:
+- `.notRequested` until the athlete answers;
+- `.denied` only when the authorisation is denied or restricted.
+
+Updates asked before the answer are started again once authorised. Unit test: `testADeniedErrorBeforeTheAnswerIsNotADenial`.
+
+## Replays (RunRecorder package, `swift test`: 26/26; `runrecorder-swift-test.txt`)
 All tracks are synthetic: a parametric loop (ellipse plus wiggles) scaled to 2.5 km, sampled at 1 Hz at 3.3 m/s. The noise is seeded: an AR(1)
 bias (3 m, τ 120 s), plus jitter (0.3 to 0.6 m), plus 2% imprecise fixes (45 m), which are dropped.
 
@@ -43,8 +57,5 @@ Not asserted: with an independent jitter of 1.0 m per second, the error reaches 
 ## Gates
 - `sim.sh all --sim RepMile-C-SwiftUI`: 123/123 passed, 0 skipped (`sim-manifest.json`, `test-summary.json`). That is 120 UI tests plus 3 of
   `RepMileAppTests` (app-hosted: `Bundle.main` of RepMile.app declares `UIBackgroundModes ∋ location`, and the generated keys are still merged).
-- RepMileUI unit tests: **not run**. `sim.sh test --scheme RepMileUI` fails because sim.sh only drives the app project, where the package
-  scheme has no test action. Running `xcodebuild test -scheme RepMileUI` directly on the simulator was refused by the agent's permission
-  system. RepMileUI compiles against the change (the `sim.sh all` build). It only reaches RunRecorder through
-  `LocalMeasurement(distanceMetres:splitsSeconds:route:)`, which is unchanged: the new field has a default.
+- RepMileUI unit tests: **354/354** (`sim.sh test --package ios/Packages/RepMileUI`, on `6a003660`; later commits do not touch packages) (`unit-manifest.json`).
 - `guard.mjs`: 0 forbidden. `swift-size.mjs`: 0 over the limit.
