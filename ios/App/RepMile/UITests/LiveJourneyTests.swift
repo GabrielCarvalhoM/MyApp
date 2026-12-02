@@ -145,10 +145,20 @@ final class LiveJourneyTests: LiveTestCase {
         XCTAssertEqual(zoneLabels(again), after)
         attach(again, "58 — depois de reabrir: FC máxima 195")
         again.navigationBars.buttons.firstMatch.tap()
-        let revoke = again.buttons["consent-revoke-LEARNING"]
+        // #163 B5 (front C): consents live in Perfil → Dados e privacidade, one menu per purpose until a write is recorded.
+        let privacy = again.buttons["profile-data-privacy"]
+        XCTAssertTrue(privacy.waitForExistence(timeout: 10))
+        tapScrolling(again, privacy)
+        XCTAssertTrue(el(again, "screen-data-privacy").waitForExistence(timeout: 10))
+        let menu = el(again, "consent-menu-LEARNING")
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        tapScrolling(again, menu)
+        let revoke = again.buttons["Retirar consentimento"].firstMatch
         XCTAssertTrue(revoke.waitForExistence(timeout: 10))
-        tapScrolling(again, revoke)
-        XCTAssertTrue(again.staticTexts["Registrado."].waitForExistence(timeout: 30))
+        revoke.tap()
+        let sw = el(again, "consent-switch-LEARNING")
+        XCTAssertTrue(sw.waitForExistence(timeout: 30), "the real engine recorded the revocation")
+        XCTAssertEqual(sw.value as? String, "Desligado")
         XCTAssertFalse(el(again, "consent-failed-LEARNING").exists)
         XCTAssertFalse(el(again, "state-operational-error").exists)
         attach(again, "58 — consentimento registrado sem erro")
@@ -165,7 +175,7 @@ extension LiveTestCase {
     @MainActor
     func reportPlannedRun(_ app: XCUIApplication, minutes: Int, rpe: Int) {
         app.buttons["run-pause"].tap()
-        XCTAssertTrue(app.staticTexts["Pausado"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Pausada"].waitForExistence(timeout: 5))
         app.buttons["run-finish"].tap()
         app.buttons["run-finish-confirm"].firstMatch.tap()
         XCTAssertTrue(el(app, "screen-report").waitForExistence(timeout: 10))

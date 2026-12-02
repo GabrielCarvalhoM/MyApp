@@ -49,13 +49,20 @@ class LiveTestCase: XCTestCase {
         attach(app, name)
     }
 
-    /// Profile → erase the account (G07 through A, B purged by A, C's recordings by the shell) → the erased state.
+    /// Profile → Dados e privacidade → erase the account (G07 through A, B purged by A, C's recordings by the shell) → the erased state.
     @MainActor
     func eraseAccount(_ app: XCUIApplication, _ label: String) {
         backToTabs(app)
         if !app.buttons["open-profile"].exists { app.buttons["tab-today"].tap() }
         XCTAssertTrue(app.buttons["open-profile"].waitForExistence(timeout: 10))
         app.buttons["open-profile"].tap()
+        // #163 B5 (front C): "Apagar conta" lives in Perfil → Dados e privacidade.
+        let row = app.buttons["profile-data-privacy"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        var rowTries = 0
+        while !row.isHittable && rowTries < 8 { app.swipeUp(); rowTries += 1 }
+        row.tap()
+        XCTAssertTrue(el(app, "screen-data-privacy").waitForExistence(timeout: 10))
         let erase = app.buttons["profile-erase-account"]
         XCTAssertTrue(erase.waitForExistence(timeout: 10))
         var tries = 0
