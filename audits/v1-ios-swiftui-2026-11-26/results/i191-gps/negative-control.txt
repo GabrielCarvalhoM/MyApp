@@ -1,0 +1,44 @@
+# #191 QRE P1-1 negative control (local only, never committed), on e570713e + the diff below, 02/12:
+# sim.sh test --only RepMileUITests/RunGPSRouteUITests --gps-route --sim RepMile-C-SwiftUI
+# built RepMile.app/Info.plist: ios/.build/DerivedData-C/Build/Products/Debug-iphonesimulator/RepMile.app/Info.plist: Could not extract value, error: No value at that key path or invalid key path: UIBackgroundModes
+sim: tests Failed · 0/1 passed · 1 failed · 0 skipped
+FAIL RepMileUITests testA25KmRouteWithThreeCurvyMinutesInTheBackgroundIsMeasuredWithin2Percent(): XCTAssertEqualWithAccuracy failed: ("2.2") is not equal to ("2.5") +/- ("0.001") - 2,5 km shown: measured within 2.45–2.55 km of a 2.4998 km route
+#191 simulator route: true 2500.0 m, shown 2.2 km (2,2 km, medido pelo iPhone · não usado pelo plano)
+# local diff:
+diff --git a/ios/App/RepMile.xcodeproj/project.pbxproj b/ios/App/RepMile.xcodeproj/project.pbxproj
+index 8f361722..768dcac2 100644
+--- a/ios/App/RepMile.xcodeproj/project.pbxproj
++++ b/ios/App/RepMile.xcodeproj/project.pbxproj
+@@ -7,7 +7,7 @@
+  CC0000000000000000000002 = {isa = PBXGroup; children = (CC0000000000000000000007,CC0000000000000000000008,CC0000000000000000000050,CC0000000000000000000052,CC0000000000000000000054,CC0000000000000000000056,CC0000000000000000000058,CC00000000000000000068A0,CC00000000000000000072A0,CC00000000000000000073A2,CC00000000000000000098A0,CC00000000000000000099A0,CC00000000000000000163A0,CC0000000000000000000030,CC00000000000000000073A0,CC0000000000000000000043,CC0000000000000000000003,CC00000000000000000094A0,CC00000000000000000127A0,CC00000000000000000102A0,CC00000000000000000163C0,CC00000000000000000191A0,CC00000000000000000191A1,CC00000000000000000191AB,); sourceTree = "<group>"; };
+  CC0000000000000000000003 = {isa = PBXGroup; children = (CC0000000000000000000009,CC000000000000000000000A,CC00000000000000000191A4,); name = Products; sourceTree = "<group>"; };
+  CC0000000000000000000004 = {isa = XCLocalSwiftPackageReference; relativePath = ../Packages/RepMileUI; };
+- CC0000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = CC0000000000000000000011; buildPhases = (CC000000000000000000000B,CC000000000000000000000C,CC0000000000000000000032,CC00000000000000000191AD,); buildRules = (); dependencies = (); name = RepMile; packageProductDependencies = (CC000000000000000000000D,); productName = RepMile; productReference = CC0000000000000000000009; productType = "com.apple.product-type.application"; };
++ CC0000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = CC0000000000000000000011; buildPhases = (CC000000000000000000000B,CC000000000000000000000C,CC0000000000000000000032,); buildRules = (); dependencies = (); name = RepMile; packageProductDependencies = (CC000000000000000000000D,); productName = RepMile; productReference = CC0000000000000000000009; productType = "com.apple.product-type.application"; };
+  CC0000000000000000000006 = {isa = PBXNativeTarget; buildConfigurationList = CC0000000000000000000012; buildPhases = (CC000000000000000000000E,); buildRules = (); dependencies = (CC0000000000000000000015,); name = RepMileUITests; productName = RepMileUITests; productReference = CC000000000000000000000A; productType = "com.apple.product-type.bundle.ui-testing"; };
+  CC0000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepMile/Sources/RepMileApp.swift; sourceTree = "<group>"; };
+  CC0000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepMile/UITests/NavigationTests.swift; sourceTree = "<group>"; };
+@@ -27,8 +27,8 @@
+  CC0000000000000000000019 = {isa = PBXBuildFile; fileRef = CC0000000000000000000008; };
+  CC0000000000000000000020 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; REP_MILE_BUNDLE_SUFFIX = simulator; ONLY_ACTIVE_ARCH = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; name = Debug; };
+  CC0000000000000000000021 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; REP_MILE_BUNDLE_SUFFIX = simulator;}; name = Release; };
+- CC0000000000000000000022 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = RepMile/Info.plist; INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "O RepMile usa a localização durante uma corrida para mostrar distância e ritmo no iPhone. Essas medidas ficam no aparelho e não são usadas pelo plano."; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_KEY_CFBundleDisplayName = RepMile; INFOPLIST_KEY_UILaunchScreen_Generation = YES; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "fit.vilumo.repmile.dev.app.$(REP_MILE_BUNDLE_SUFFIX)"; "REP_MILE_BUNDLE_SUFFIX[sdk=iphoneos*]" = "$(DEVELOPMENT_TEAM)";}; name = Debug; };
+- CC0000000000000000000023 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = RepMile/Info.plist; INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "O RepMile usa a localização durante uma corrida para mostrar distância e ritmo no iPhone. Essas medidas ficam no aparelho e não são usadas pelo plano."; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_KEY_CFBundleDisplayName = RepMile; INFOPLIST_KEY_UILaunchScreen_Generation = YES; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "fit.vilumo.repmile.dev.app.$(REP_MILE_BUNDLE_SUFFIX)"; "REP_MILE_BUNDLE_SUFFIX[sdk=iphoneos*]" = "$(DEVELOPMENT_TEAM)";}; name = Release; };
++ CC0000000000000000000022 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "O RepMile usa a localização durante uma corrida para mostrar distância e ritmo no iPhone. Essas medidas ficam no aparelho e não são usadas pelo plano."; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_KEY_CFBundleDisplayName = RepMile; INFOPLIST_KEY_UILaunchScreen_Generation = YES; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "fit.vilumo.repmile.dev.app.$(REP_MILE_BUNDLE_SUFFIX)"; "REP_MILE_BUNDLE_SUFFIX[sdk=iphoneos*]" = "$(DEVELOPMENT_TEAM)";}; name = Debug; };
++ CC0000000000000000000023 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "O RepMile usa a localização durante uma corrida para mostrar distância e ritmo no iPhone. Essas medidas ficam no aparelho e não são usadas pelo plano."; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_KEY_CFBundleDisplayName = RepMile; INFOPLIST_KEY_UILaunchScreen_Generation = YES; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "fit.vilumo.repmile.dev.app.$(REP_MILE_BUNDLE_SUFFIX)"; "REP_MILE_BUNDLE_SUFFIX[sdk=iphoneos*]" = "$(DEVELOPMENT_TEAM)";}; name = Release; };
+  CC0000000000000000000024 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = fit.vilumo.repmile.dev.uitests; TEST_TARGET_NAME = RepMile;}; name = Debug; };
+  CC0000000000000000000025 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = fit.vilumo.repmile.dev.uitests; TEST_TARGET_NAME = RepMile;}; name = Release; };
+  CC0000000000000000000030 = {isa = PBXFileReference; lastKnownFileType = folder; name = Fixtures; path = ../Packages/CoachingPresentation/Tests/CoachingPresentationTests/Fixtures; sourceTree = "<group>"; };
+diff --git a/ios/Packages/RunRecorder/Sources/RunRecorder/CoreLocationSource.swift b/ios/Packages/RunRecorder/Sources/RunRecorder/CoreLocationSource.swift
+index 42149ecc..59cd1a88 100644
+--- a/ios/Packages/RunRecorder/Sources/RunRecorder/CoreLocationSource.swift
++++ b/ios/Packages/RunRecorder/Sources/RunRecorder/CoreLocationSource.swift
+@@ -73,7 +73,7 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
+         let message = "UIBackgroundModes lacks location: GPS stops when the screen locks and the run's distance is cut (#191)"
+         Logger(subsystem: "fit.vilumo.repmile", category: "RunRecorder").fault("\(message, privacy: .public)")
+         #if DEBUG
+-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { assertionFailure(message) }
++        // NEGATIVE CONTROL (local only): no assert
+         #endif
+     }
+ 
