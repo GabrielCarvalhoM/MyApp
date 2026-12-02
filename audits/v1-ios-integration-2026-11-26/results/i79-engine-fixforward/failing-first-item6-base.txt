@@ -1,0 +1,46 @@
+# CCP-79 item 6 failing-first: test/v1ccp79-special-population.test.mjs (unedited) on the frozen runtime 6bc43620, node v24.19.0. The two negative tests fail (PROPOSED, enrolled); the regression test passes (it is the frozen runtime's own answers).
+✖ CCP-79 item 6: an unrecognised or combined special-population code is UNSUPPORTED at enrolment, with no plan and nothing stored (142.13475ms)
+✖ CCP-79 item 6: a restart stating an unrecognised code is UNSUPPORTED and the plan in force is kept unchanged (168.049375ms)
+✔ CCP-79 item 6 regression: known codes, an empty list, an absent key and an unrecognised code beside an earlier scope or a clinical flag answer byte for byte as the frozen runtime (316.966542ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 819.359709
+
+✖ failing tests:
+
+test at test/v1ccp79-special-population.test.mjs:31:1
+✖ CCP-79 item 6: an unrecognised or combined special-population code is UNSUPPORTED at enrolment, with no plan and nothing stored (142.13475ms)
+  AssertionError [ERR_ASSERTION]: combined
+  + actual - expected
+  
+  + 'PROPOSED'
+  - 'UNSUPPORTED'
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'PROPOSED',
+    expected: 'UNSUPPORTED',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/v1ccp79-special-population.test.mjs:37:1
+✖ CCP-79 item 6: a restart stating an unrecognised code is UNSUPPORTED and the plan in force is kept unchanged (168.049375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'PROPOSED'
+  - 'UNSUPPORTED'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'PROPOSED',
+    expected: 'UNSUPPORTED',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

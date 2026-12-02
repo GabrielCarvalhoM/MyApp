@@ -89,6 +89,10 @@ export function canonicalizeIntake(input,{repertoire=DEFAULT_REPERTOIRE,restartF
  if(present(a.ageYears)&&!number(a.ageYears,18,80))scope='POPULATION_OUTSIDE_V1_AGE_RANGE';
  if(a.ageEligible!==true&&a.ageEligibilitySatisfied!==true&&!number(a.ageYears,18,80)&&!scope)missing.push('athlete.ageEligibility');
  const special=(Array.isArray(a.specialPopulation)?a.specialPopulation:a.specialPopulation==null?[]:[a.specialPopulation]).map(upper);if(special.some(x=>['PREGNANCY','POSTPARTUM','ELITE','ADOLESCENT'].includes(x)))scope='SPECIAL_POPULATION_OUTSIDE_V1';
+ // CCP-79 item 6 (#123, Founder decision option B, 2026-11-28): a special-population code the engine does not recognise (a combined code such as
+ // PREGNANCY_OR_POSTPARTUM, an unspecified one, anything outside the four above) fails closed, UNSUPPORTED with no plan, instead of being ignored.
+ // A list holding one of the four, an empty list and an absent key keep their answers byte for byte; an earlier scope (age) is kept.
+ else if(special.some(x=>!['PREGNANCY','POSTPARTUM','ELITE','ADOLESCENT'].includes(x)))scope=scope??'SPECIAL_POPULATION_UNRECOGNIZED';
  const el=eligibility(a,asOf);
  if(el.status==='UNASSESSED'){missing.push('athlete.eligibility.currentNonclinicalAssessment');uncertainty.push(unknown('eligibility','ASK_REQUIRED','Unknown limitation is not clearance and not illness; ask the current limitation question'));}
  if(el.status==='CLINICAL')uncertainty.push(unknown('eligibility','CLINICAL_OUT_OF_SCOPE','Pain, injury, illness or functional limitation routes to qualified human assessment; no substitute training dose'));
