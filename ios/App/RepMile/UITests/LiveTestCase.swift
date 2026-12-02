@@ -113,8 +113,13 @@ class LiveTestCase: XCTestCase {
     @MainActor
     func backToTabs(_ app: XCUIApplication) {
         var tries = 0
-        while !app.buttons["tab-today"].isHittable && app.navigationBars.buttons.firstMatch.exists && tries < 4 {
-            app.navigationBars.buttons.firstMatch.tap(); tries += 1
+        // Front C's Perfil and Dados e privacidade hide the navigation bar: their own controls (`privacy-back`, `profile-close`) lead back.
+        func back() -> XCUIElement? {
+            for id in ["privacy-back", "profile-close"] where app.buttons[id].exists { return app.buttons[id] }
+            return app.navigationBars.buttons.firstMatch.exists ? app.navigationBars.buttons.firstMatch : nil
+        }
+        while !app.buttons["tab-today"].isHittable, let b = back(), tries < 4 {
+            b.tap(); tries += 1
             _ = app.buttons["tab-today"].waitForExistence(timeout: 2)
         }
         XCTAssertTrue(app.buttons["tab-today"].waitForExistence(timeout: 10), "back at the tab bar")
