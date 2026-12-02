@@ -77,7 +77,9 @@ export const exactPattern=title=>'^'+title.replace(/[\\^$.|?*+()[\]{}/]/g,'\\$&'
 // CCP-PLAN-2 phase A (#151): and with REPMILE-COACHINGCORE-V1-CCPPLAN2-AMENDMENT-6: SANITIZATION-6; -5 is kept as history.
 // CCP-PLAN-2 recheck fix (#151): and with REPMILE-COACHINGCORE-V1-CCPPLAN2-RECHECK-AMENDMENT-7: SANITIZATION-7; -6 is kept as history.
 // #161: and with REPMILE-COACHINGCORE-V1-I161-REDFLAG-AMENDMENT-8: SANITIZATION-8; -7 is kept as history.
-export const LAYER_RECORD='audits/v1-ios-integration-2026-11-26/results/i161-exit/HISTORICAL_LAYER_RECORD_8.json';
+// Engine stack brought up to the integration (2026-12-02): and with REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-3 (no runtime byte; the
+// bundle relinked): SANITIZATION-8R; -8 (and -5R, -4R, written on #150 and #117) are kept as history.
+export const LAYER_RECORD='audits/v1-ios-integration-2026-11-26/results/engine-stack-sync/HISTORICAL_LAYER_RECORD_8R.json';
 export const RECORD_TEST={file:'v1san-record.test.mjs',title:'the historical-layer record: written once, never modified, and the layer is the bytes it binds'};
 export const LAYER_CORE=Object.freeze(['CoachingCore/test/HISTORICAL_TESTS.json','CoachingCore/package.json','CoachingCore/scripts/suite-active.mjs','CoachingCore/scripts/suite-historical.mjs','CoachingCore/scripts/suite-manifest.mjs','CoachingCore/test/'+RECORD_TEST.file]);
 const shaFile=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');
