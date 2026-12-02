@@ -28,6 +28,8 @@ struct SessionDetailView: View {
     private var stopped: LoggedEntry? { entry?.completed == false && (entry?.minutes ?? 0) > 0 ? entry : nil }
     /// A clinical hold (`645:749`): the exit is the readiness declaration. Other persistent gates keep their own banner.
     private var held: Bool { model.plan?.hold != nil }
+    /// #175 A: before the plan's first day no session of it can start, whatever its date (the host's startability is not asked to say so).
+    private var notStartedFrom: String? { PlanStart.notStarted(model.plan) }
 
     var body: some View {
         ScrollView {
@@ -47,7 +49,8 @@ struct SessionDetailView: View {
                                 message: L.t(model.planUnverified ? "reason.RECORD_UNAVAILABLE" : "today.hero.paused.rest"))
                         .padding(.top, 20)
                 }
-                if !paused, session.executable, entry == nil {
+                // QRE #187 P2-2: before the plan's first day nothing of it moves either (the reason sits by the start button).
+                if !paused, notStartedFrom == nil, session.executable, entry == nil {
                     SecondaryPillButton(L.t("session.cantThisDay"), icon: .relogio) { onCantThisDay(session) }
                         .padding(.top, 24).accessibilityIdentifier("session-cant-this-day")
                 }
@@ -138,9 +141,14 @@ struct SessionDetailView: View {
         VStack(spacing: 6) {
             if entry == nil, !paused {
                 PrimaryActionButton(L.f("today.start", TodayContent.title(session).lowercased(with: Fmt.locale)), fill: sport.action, textColor: sport.actionText,
-                                    enabled: model.canStart(session)) { onStart(session) }
+                                    enabled: notStartedFrom == nil && model.canStart(session)) { if notStartedFrom == nil { onStart(session) } }
                     .accessibilityIdentifier("session-start")
-                if case .notStartable(let r) = startability {
+                if let start = notStartedFrom, let today = model.plan?.today {
+                    Text(PlanStart.sentence(start: start, today: today)).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .rmGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .accessibilityIdentifier("session-start-reason")
+                } else if case .notStartable(let r) = startability {
                     // #145: the caption sits on its own native glass, never on a full-width opaque footer.
                     Text(L.t("reason." + r.rawValue)).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
                         .padding(.horizontal, 12).padding(.vertical, 6)

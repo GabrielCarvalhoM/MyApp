@@ -43,13 +43,18 @@ final class NotFeeling100ViewModel {
     private let reader: CoachingReading
     private let writer: CoachingWriting
     private let planToday: () -> String?
+    /// #175 A: the plan's first day while the plan has not started (`PlanStart.notStarted`), nil once it has.
+    private let planStart: () -> String?
+    /// The first day of a plan not started yet when the engine held this declaration (read at the answer, not later).
+    private(set) var heldBeforeStart: String?
     /// The level of the hold the app holds now (`PlanView.clinicalGuidance`, the engine's): the floor of an answer without a view (#73).
     private let holdGuidance: () -> ClinicalGuidance?
     /// The condition last tapped whose set is still loading.
     @ObservationIgnored private var pendingCondition: WellbeingCondition?
 
-    init(reader: CoachingReading, writer: CoachingWriting, planToday: @escaping () -> String?, holdGuidance: @escaping () -> ClinicalGuidance?) {
-        self.reader = reader; self.writer = writer; self.planToday = planToday; self.holdGuidance = holdGuidance
+    init(reader: CoachingReading, writer: CoachingWriting, planToday: @escaping () -> String?, holdGuidance: @escaping () -> ClinicalGuidance?,
+         planStart: @escaping () -> String? = { nil }) {
+        self.reader = reader; self.writer = writer; self.planToday = planToday; self.holdGuidance = holdGuidance; self.planStart = planStart
     }
 
     var questionSet: WarningSignQuestionSet? {
@@ -98,16 +103,32 @@ final class NotFeeling100ViewModel {
         guard let set = lastSet else { return false }
         return !set.warningSigns.isEmpty && set.warningSigns.allSatisfy { answers[$0] == false }
     }
+    /// QRE #187 P1-1: no warning at all — every asked sign "não", the screen answered in full with no flag and the nonclinical statement
+    /// confirmed. Only then may a screen say "nenhuma das suas respostas é sinal de alerta".
+    var noWarningAnswered: Bool {
+        let e = eligibility
+        let flags = [e.pain, e.persistentPain, e.injury, e.illness, e.functionalLimitation, e.clinicalConcern]
+        return allAnsweredNo && e.status == .nonclinicalConfirmed && flags.allSatisfy { $0 == false }
+    }
     /// The set of the last condition read (kept after the outcome for the kept screen's count).
     private(set) var lastSet: WarningSignQuestionSet?
 
     /// Sends the declaration once. `apply` wraps the change to the outcome (the view's animation; plain in tests).
     func send(applying apply: (_ change: () -> Void) -> Void = { $0() }) async {
         guard case .answering(let condition, let set) = phase, let request = request() else { return }
+        await send(request, condition: condition, set: set, applying: apply)
+    }
+
+    /// The plan's today (the not-saved screen's eyebrow).
+    var planDay: String? { planToday() }
+
+    private func send(_ request: ReviewRequest, condition: WellbeingCondition, set: WarningSignQuestionSet, applying apply: (_ change: () -> Void) -> Void) async {
         phase = .submitting(condition, set)
+        let before = planStart()
         let out = await writer.submit(request)
         apply {
             let o = Self.outcome(out.answer, floor: holdGuidance())
+            heldBeforeStart = o == .held ? before : nil
             phase = o == .needsAnswers ? .needsAnswers(condition, set) : .outcome(o)
         }
     }

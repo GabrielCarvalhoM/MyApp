@@ -7,9 +7,9 @@ final class EligibilityRestUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     @MainActor
-    private func launch(_ scenario: String) -> XCUIApplication {
+    private func launch(_ scenario: String, _ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        app.launchArguments = ["-scenario", scenario, "-simulatedLocation", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"] + extra
         app.launch()
         return app
     }
@@ -95,13 +95,20 @@ final class EligibilityRestUITests: XCTestCase {
     }
 
     /// #160: before week 1 the engine holds the declaration (HOLD, ok, nothing recorded; `Captures/nf-hold-before-week1*`). The athlete
-    /// reads the plan state the engine returned (view NEEDS_INPUT, "Falta uma resposta sua"), never the operational error; the same for a
-    /// red flag, which the engine routes nowhere before week 1 (reported on #160).
+    /// reads that the report was not saved (#175 A `1791:7728`), never "Falta uma resposta sua" and never the operational error; the same
+    /// for a red flag, which the engine routes nowhere before week 1 (#161, engine), without the no-sign sentence.
     @MainActor
     func testBeforeWeek1TheEnginesHoldIsShownNotAnError() {
-        // The condition of the captures (`nf-hold-before-week1*`, MINOR_DISCOMFORT), with and without the red flag.
+        // The path before the start is closed until #161 (`PreStartSafetyGate`, QRE #187 P1-2): without the gate Hoje has no entry.
+        let closed = launch("first-week")
+        XCTAssertTrue(el(closed, "today-headline").waitForExistence(timeout: 10))
+        closed.swipeUp()
+        XCTAssertFalse(el(closed, "today-changed").exists, "no \"Algo mudou antes de começar?\" while the gate is closed")
+        closed.terminate()
+        // Behind the gate (Debug `-preStartSafetyGate`): the condition of the captures (`nf-hold-before-week1*`, MINOR_DISCOMFORT), with and
+        // without the red flag.
         for (condition, yes) in [("MINOR_DISCOMFORT", nil), ("MINOR_DISCOMFORT", "chestPainPressureOrTightness")] as [(String, String?)] {
-            let app = launch("first-week")
+            let app = launch("first-week", ["-preStartSafetyGate"])
             openNotFeeling(app, condition)
             XCTAssertTrue(app.buttons["sign-feverOrChills-no"].waitForExistence(timeout: 5))
             let ids = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sign-' AND identifier ENDSWITH '-no'")).allElementsBoundByIndex.map(\.identifier)
@@ -111,12 +118,46 @@ final class EligibilityRestUITests: XCTestCase {
             scrollToReach(app, send)
             send.tap()
             XCTAssertTrue(el(app, "nf-held").waitForExistence(timeout: 5), "the engine's HOLD")
-            XCTAssertTrue(app.staticTexts["Falta uma resposta sua"].exists)
+            // #175 A (`1791:7728`): the plan has not started and the report was not kept, with the plan's real first day; never "Falta uma
+            // resposta sua" (`598:2601`), no retry (the HOLD before week 1 is deterministic, QRE #187 P2-1).
+            XCTAssertFalse(app.staticTexts["Falta uma resposta sua"].exists)
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Seu plano ainda não começou, e este relato não foi guardado'")).firstMatch.exists)
+            XCTAssertTrue(app.staticTexts["Seu plano começa segunda, 16 nov."].exists)
+            XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Nenhuma das suas respostas é sinal de alerta'")).firstMatch.exists, yes == nil,
+                           "the no-sign sentence only when every sign was answered não")
+            XCTAssertFalse(app.buttons["nf-not-saved-retry"].exists)
+            XCTAssertFalse(anyText(app, "sinal de alerta antes disso"), "no promise about alert signs before #161")
             XCTAssertFalse(app.staticTexts["Não deu certo agora"].exists, "an answer of the engine is never the operational error")
             XCTAssertFalse(el(app, "nf-kept").exists, "a HOLD is not \"plano mantido\"")
             attach(app, "160 nf-held 843-1631 antes da semana 1 · \(yes ?? "todos não")")
             app.terminate()
         }
+    }
+
+    /// QRE #187 P1-1: every sign "não" but a screen flag (injury) "sim" before the start: never "nenhuma das suas respostas é sinal de alerta".
+    /// FIXTURE: front C's fixture answers a clinical flag with the clinical route (`actions-E2-break-clinical`), which the real engine does
+    /// not give before week 1 (#161). Before the gate opens, this case is captured from the real engine and must be `nf-held` (QRE #187 P3-A).
+    @MainActor
+    func testBeforeWeek1AnInjuryFlagIsNeverNoSign() {
+        let app = launch("first-week", ["-preStartSafetyGate"])
+        openNotFeeling(app, "MINOR_DISCOMFORT")
+        XCTAssertTrue(app.buttons["sign-feverOrChills-no"].waitForExistence(timeout: 5))
+        let ids = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sign-' AND identifier ENDSWITH '-no'")).allElementsBoundByIndex.map(\.identifier)
+        for id in ids { let b = app.buttons[id]; scrollToReach(app, b); b.tap() }
+        answerReportScreen(app, yes: "injury")
+        let send = app.buttons["nf-send"]
+        scrollToReach(app, send)
+        XCTAssertTrue(send.isEnabled)
+        send.tap()
+        XCTAssertTrue(el(app, "nf-blocked").waitForExistence(timeout: 5) || el(app, "nf-held").waitForExistence(timeout: 5), "an answer is shown")
+        XCTAssertFalse(anyText(app, "Nenhuma das suas respostas é sinal de alerta"))
+        XCTAssertFalse(anyText(app, "a primeira semana não muda"))
+        attach(app, "175 1791-7728 antes da semana 1 · lesão sim · FIXTURE (rota clínica da fixture, não do motor)")
+    }
+
+    @MainActor
+    private func anyText(_ app: XCUIApplication, _ s: String) -> Bool {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", s)).firstMatch.exists
     }
 
     @MainActor

@@ -128,5 +128,28 @@ for(const [name,yes] of [['nf-hold-before-week1',null],['nf-hold-before-week1-ch
  const r=t.it.read({actor:t.actor});
  save('race29-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#159: nothing logged yet');}
 
+// 9. #178: Lucas starting on the day the athlete picks on 11b, the schedule sent as the app sends it (`OnboardingDraft.engineDay`: the athlete's
+// weekdays counted from the start, since the engine dates a session startDate + week×7 + day). "Hoje" on Tuesday 1 Dec 2026 (plan in force
+// from today) and a Thursday 3 Dec start picked on the same Tuesday (before week 1). Replay: results/i178-start-date/scratch.
+{const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
+ const mon0=d=>(new Date(d+'T12:00:00Z').getUTCDay()+6)%7,rot=(xs,s)=>xs.map(x=>(x-mon0(s)+7)%7).sort((a,b)=>a-b);
+ for(const [name,start] of [['i178-today','2026-12-01'],['i178-thu','2026-12-03']]){
+  const asOf='2026-12-01',sch=golden.schedule,athleteIntake={...golden.athlete,eligibility:{...golden.athlete.eligibility,assessedAt:asOf},
+   goals:{...golden.athlete.goals,run:{kind:'RACE',event:{kind:'10K',date:'2027-02-14'}}}};
+  const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf,startDate:start,weeks:12,timezoneOffsetMinutes:-180,learningConsent:false,
+   athlete:athleteIntake,schedule:{...sch,runDays:rot(sch.runDays,start),strengthDays:rot(sch.strengthDays,start),longRunDay:rot([sch.longRunDay],start)[0]}};
+  const t=athlete({newId,id:golden.athlete.id,weeks:12,start:asOf+'T12:00:00-03:00'});
+  const o=t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c178-'+name});
+  if(o.status!=='PROPOSED')throw new Error(name+' '+o.status);
+  const plan=save(name+'-plan',t.api.plan({actor:t.actor}),`#178 Lucas, plan starting ${start} (picked on Tuesday 1 Dec), schedule counted from the start: plan view week 0`);
+  if(plan.view.week.startDate!==start)throw new Error(name+': week 1 does not start on the chosen day');
+  const wrong=plan.view.week.sessions.filter(x=>x.status!=='REST'&&![...sch.runDays,...sch.strengthDays].includes(mon0(x.date)));
+  if(wrong.length)throw new Error(name+': a session off the athlete\'s weekdays');
+  save(name+'-week-plan',{ok:true,projections:PROJECTIONS_VERSION,...weekPlan(t.doc(),{today:plan.view.today})},`#178 Lucas, plan starting ${start}: projection weekPlan`);
+  save(name+'-sessions',t.api.sessions({actor:t.actor}),`#178 Lucas, plan starting ${start}: every week`);
+  save(name+'-presentation',t.it.presentation({actor:t.actor}),`#178 Lucas, plan starting ${start}: presentation`);
+  const r=t.it.read({actor:t.actor});
+  save(name+'-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#178: nothing logged yet');}}
+
 fs.writeFileSync(path.join(OUT,'INDEX.json'),JSON.stringify({generator:'ios/Packages/RepMileUI/Tools/capture-engine.mjs',files:index},null,1)+'\n');
 console.log(`${index.length} captures → ${path.relative(process.cwd(),OUT)||'.'}`);
