@@ -14,7 +14,8 @@ struct TodayContent: Equatable {
         let minutes: Double?
         let title: String
         let details: [String]
-        /// The card's state word ("Próxima", "Previsto", "Feito"…). No ordinal and no time of day: Day-Based Training (#147).
+        /// The card's state word: "Hoje" for every session of today not yet done, "Previsto", "Feito"… No ordinal, no "next" and no time of
+        /// day: Day-Based Training (#147 B, SSCTR line 3; `572:203`, `508:69`): on a double day both cards read "Hoje" until one is done.
         let label: String
         let session: PlannedSession
     }
@@ -110,7 +111,7 @@ struct TodayContent: Equatable {
                 }
             }
             return Mark(id: s.id + s.date, sport: sport, status: status, minutes: minutes, title: Self.title(s), details: details,
-                        label: WeekPanels.statusText(status), session: s)
+                        label: s.date == today && status == .planned ? L.t("today.card.today") : WeekPanels.statusText(status), session: s)
         }
 
         // Seven plan-local days of the plan's current week.

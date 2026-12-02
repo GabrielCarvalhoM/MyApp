@@ -44,8 +44,8 @@ struct OnboardingFlow: View {
             case .ready:
                 OnboardingPlanReadyView(preview: preview(vm), save: { vm.saveThePlan() }, seePlan: finished)
                     .sheet(item: Binding(get: { vm.sheet == .account ? vm.sheet : nil }, set: { if $0 == nil { vm.sheet = nil } })) { _ in
-                        // D18 conta B: the alpha-local sheet while no account exists (#28); the canonical `837:1323` when it does.
-                        if OBBuild.accountAvailable { OnboardingAccountSheet() } else { OnboardingAlphaAccountSheet { withAnimation { vm.continueOnThisIPhone() } } }
+                        // #174 A: one working way on, "Continuar neste iPhone" (`837:1323`); no account exists in V1 (#28).
+                        OnboardingLocalPlanSheet { withAnimation { vm.continueOnThisIPhone() } }
                     }
                     .overlay { if vm.sheet == .account { OBSheetDim() } }
             case .subscribe: OnboardingTestSubscriptionView(preview: preview(vm), race: vm.draft.runAim?.race) { withAnimation { vm.subscriptionDone() } }

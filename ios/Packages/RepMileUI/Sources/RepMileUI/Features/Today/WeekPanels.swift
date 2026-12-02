@@ -202,7 +202,7 @@ struct WeekPanels: View {
         let name = (day.isToday ? L.t("today.week.label") + ", " : "") + Fmt.weekdayName(day.date)
         guard !day.isRest else { return name + ", " + L.t("today.hero.rest") }
         return name + ", " + day.marks.map { m in
-            [m.title, m.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }, Self.statusText(m.status)]
+            [m.title, m.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }, m.label]
                 .compactMap { $0 }.joined(separator: " ")
         }.joined(separator: "; ")
     }
@@ -212,7 +212,7 @@ struct WeekPanels: View {
         case .done: L.t("today.card.done")
         case .missed: L.t("today.card.missed")
         case .held: L.t("today.card.paused")
-        case .next: L.t("today.card.next")
+        case .next: L.t("today.card.today")   // only today has a next session; never "Próxima" beside another of today (#147 B)
         case .planned: L.t("today.card.planned")
         }
     }
