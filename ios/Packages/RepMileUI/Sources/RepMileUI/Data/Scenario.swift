@@ -16,6 +16,8 @@ public struct Scenario: Sendable, Identifiable, Hashable {
     public enum HostGate: Sendable, Hashable {
         case none
         case notStartable(NotStartableReason)
+        /// One sport's sessions only (QRE #188 P2-1: a double day where one session cannot start).
+        case notStartableSport(String, NotStartableReason)
     }
 
     public let id: String
@@ -41,6 +43,7 @@ public struct Scenario: Sendable, Identifiable, Hashable {
         switch hostGate {
         case .none: return .startable
         case .notStartable(let r): return .notStartable(reason: r)
+        case .notStartableSport(let sport, let r): return session.sport.raw == sport ? .notStartable(reason: r) : .startable
         }
     }
 }
@@ -78,6 +81,24 @@ public extension Scenario {
     static let race29Onboarded = Scenario(id: "race29-onboarded", title: "Cadastro · prova 29 dias depois do início", plan: .file("race29-plan"),
                                           allWeeks: .file("race29-sessions"), presentation: .file("race29-presentation"), history: base.history,
                                           logged: .file("race29-logged"), weekPlan: .file("race29-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// #147 B: Lucas on his double day (Thu 29 Oct, run and strength) as the engine plans him without a shift (`Captures/double-day-*`), before
+    /// anything is done and after the strength was reported at 07:00 (`Captures/double-day-strength-done-*`): no shift, no order on Hoje/Plano.
+    static let doubleDay = Scenario(id: "double-day", title: "Dia duplo · corrida e força, sem turno", plan: .file("double-day-plan"),
+                                    allWeeks: .file("double-day-sessions"), presentation: .file("double-day-presentation"), history: base.history,
+                                    logged: .file("double-day-logged"), weekPlan: .file("double-day-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// QRE #188 P2-1: the double day under a host gate that starts nothing (clinical human required), and with the strength not startable.
+    static let doubleDayHeld = Scenario(id: "double-day-held", title: "Dia duplo · retido", plan: .file("double-day-plan"),
+                                        allWeeks: .file("double-day-sessions"), presentation: .file("double-day-presentation"), history: base.history,
+                                        logged: .file("double-day-logged"), weekPlan: .file("double-day-week-plan"),
+                                        hostGate: .notStartable(.clinicalHumanRequired), pendingReports: 0, healthQueued: 0)
+    static let doubleDayUnavailable = Scenario(id: "double-day-unavailable", title: "Dia duplo · força indisponível", plan: .file("double-day-plan"),
+                                               allWeeks: .file("double-day-sessions"), presentation: .file("double-day-presentation"), history: base.history,
+                                               logged: .file("double-day-logged"), weekPlan: .file("double-day-week-plan"),
+                                               hostGate: .notStartableSport("STRENGTH", .notExecutable), pendingReports: 0, healthQueued: 0)
+    static let doubleDayStrengthDone = Scenario(id: "double-day-strength-done", title: "Dia duplo · força feita às 7h00", plan: .file("double-day-strength-done-plan"),
+                                                allWeeks: .file("double-day-strength-done-sessions"), presentation: .file("double-day-strength-done-presentation"),
+                                                history: base.history, logged: .file("double-day-strength-done-logged"),
+                                                weekPlan: .file("double-day-strength-done-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
     /// #178: Lucas starting on the day picked on 11b (`Captures/i178-*`, real engine, schedule counted from the start): "Hoje" on Tuesday
     /// 1 Dec (week 1 from today) and Thursday 3 Dec picked on that Tuesday (before week 1, #175 A).
     static let startToday = Scenario(id: "i178-today-onboarded", title: "Cadastro · plano começa hoje", plan: .file("i178-today-plan"),
@@ -152,7 +173,7 @@ public extension Scenario {
     }
     static let zoneVariants = ["age30", "declared", "custom", "strap-above", "strap-below", "lab", "conflict", "noage", "hold", "optical", "after-erase"]
 
-    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .startToday, .startThursday, .weekOneUnderWay, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
+    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .startToday, .startThursday, .weekOneUnderWay, .doubleDay, .doubleDayStrengthDone, .doubleDayHeld, .doubleDayUnavailable, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
                                   .clockUntrusted, .notEnrolled, .accountErased, .staleVersion, .integrityFailure, .recordLost]
 
     static func named(_ id: String?) -> Scenario { all.first { $0.id == id } ?? .today }

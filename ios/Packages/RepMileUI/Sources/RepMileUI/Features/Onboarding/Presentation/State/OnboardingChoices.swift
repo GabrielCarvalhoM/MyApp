@@ -41,12 +41,6 @@ enum StrengthAim: String, Codable, CaseIterable, Sendable {
     case hypertrophy = "HYPERTROPHY", strength = "STRENGTH", general = "GENERAL", maintenance = "MAINTAIN"
 }
 
-/// 09 turn chips "Manhã / Tarde / Noite" (`862:2271`). The contract has AM/PM per sport (D10 interim, engineering decision 27/11).
-enum DayTurn: String, Codable, CaseIterable, Sendable {
-    case morning, afternoon, night
-    var engineTurn: String { self == .morning ? "AM" : "PM" }
-}
-
 /// 12 "Onde você treina força?" (`836:624`, `867:2289`).
 enum StrengthPlace: String, Codable, CaseIterable, Sendable {
     case fullGym, buildingGym, home, bodyweightOnly

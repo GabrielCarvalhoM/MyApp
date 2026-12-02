@@ -10,7 +10,7 @@
      "date": "2026-10-26",
      "sport": "STRENGTH",
      "role": "STRENGTH_LOWER",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -220,7 +220,7 @@
      "date": "2026-10-27",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -250,7 +250,7 @@
      "date": "2026-10-28",
      "sport": "STRENGTH",
      "role": "STRENGTH_UPPER",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -459,41 +459,11 @@
      "explanation": null
     },
     {
-     "id": "w0-run-d3",
-     "date": "2026-10-29",
-     "sport": "RUN",
-     "role": "EASY",
-     "turn": "PM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "RUN",
-      "family": "EASY",
-      "durationMinutes": 40,
-      "warmupMinutes": 5,
-      "cooldownMinutes": 5,
-      "effortDomain": "EASY_CONVERSATIONAL",
-      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
-      "equipment": [],
-      "calibration": {
-       "basis": "CURRENT_EASY_EFFORT"
-      },
-      "instructions": [
-       "Keep a conversational effort; slow down or walk briefly when needed",
-       "Shorten the run if easy effort cannot be maintained",
-       "Record actual minutes and effort"
-      ]
-     },
-     "explanation": null
-    },
-    {
      "id": "w0-str-d3",
      "date": "2026-10-29",
      "sport": "STRENGTH",
      "role": "STRENGTH_FULL_B",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -699,11 +669,41 @@
      "explanation": null
     },
     {
+     "id": "w0-run-d3",
+     "date": "2026-10-29",
+     "sport": "RUN",
+     "role": "EASY",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "RUN",
+      "family": "EASY",
+      "durationMinutes": 40,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 5,
+      "effortDomain": "EASY_CONVERSATIONAL",
+      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "equipment": [],
+      "calibration": {
+       "basis": "CURRENT_EASY_EFFORT"
+      },
+      "instructions": [
+       "Keep a conversational effort; slow down or walk briefly when needed",
+       "Shorten the run if easy effort cannot be maintained",
+       "Record actual minutes and effort"
+      ]
+     },
+     "explanation": null
+    },
+    {
      "id": "w0-run-d5",
      "date": "2026-10-31",
      "sport": "RUN",
      "role": "LONG",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -734,7 +734,7 @@
      "date": "2026-11-01",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -769,8 +769,251 @@
      "id": "w1-str-d0",
      "date": "2026-11-02",
      "sport": "STRENGTH",
+     "role": "STRENGTH_UPPER",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "STRENGTH",
+      "family": "UPPER",
+      "durationMinutes": 34,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 3,
+      "secondsPerRep": 4,
+      "equipment": [
+       "BENCH",
+       "DUMBBELLS"
+      ],
+      "exercises": [
+       {
+        "id": "db-bench-press",
+        "pattern": "PUSH",
+        "subpattern": "HORIZONTAL_PUSH",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        },
+        "equipment": [
+         "DUMBBELLS",
+         "BENCH"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "BUILD",
+         "phaseBasis": 3,
+         "phasedSets": 3,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "db-row",
+        "pattern": "PULL",
+        "subpattern": "HORIZONTAL_PULL",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "BUILD",
+         "phaseBasis": 3,
+         "phasedSets": 3,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "db-floor-press",
+        "pattern": "PUSH",
+        "subpattern": "HORIZONTAL_PUSH",
+        "region": "UPPER",
+        "role": "ACCESSORY",
+        "laterality": "BILATERAL",
+        "sets": 2,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "BUILD",
+         "phaseBasis": 2,
+         "phasedSets": 2,
+         "baseSets": 2,
+         "normalSets": 2
+        }
+       },
+       {
+        "id": "one-arm-db-row",
+        "pattern": "PULL",
+        "subpattern": "HORIZONTAL_PULL",
+        "region": "UPPER",
+        "role": "ACCESSORY",
+        "laterality": "UNILATERAL",
+        "sets": 2,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "SINGLE_IMPLEMENT",
+         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        },
+        "equipment": [
+         "DUMBBELLS",
+         "BENCH"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat",
+         "One dumbbell or kettlebell: the load is the mass of that one implement",
+         "Repetitions are per side: do each set on both sides; sides are never added together"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "BUILD",
+         "phaseBasis": 2,
+         "phasedSets": 2,
+         "baseSets": 2,
+         "normalSets": 2
+        }
+       },
+       {
+        "id": "dead-bug",
+        "pattern": "TRUNK",
+        "subpattern": "ANTI_EXTENSION",
+        "region": "CORE",
+        "role": "ACCESSORY",
+        "laterality": "BILATERAL",
+        "sets": 2,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "BODYWEIGHT",
+         "unit": "BODYWEIGHT",
+         "convention": "BODYWEIGHT"
+        },
+        "equipment": [],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Bodyweight: keep the reps in reserve shown"
+        ],
+        "exposure": {
+         "kind": "BODYWEIGHT",
+         "phase": "BUILD",
+         "phaseBasis": 2,
+         "phasedSets": 2,
+         "baseSets": 2,
+         "normalSets": 2
+        }
+       }
+      ],
+      "goalMode": "LOAD",
+      "establishment": false,
+      "instructions": [
+       "Warm up with easy movement and lighter ramp-up sets",
+       "Stop a set when technique slips; reps in reserve are approximate and technique governs",
+       "Log actual sets, reps, load and convention; missing effort does not mean a poor response"
+      ]
+     },
+     "explanation": null
+    },
+    {
+     "id": "w1-run-d1",
+     "date": "2026-11-03",
+     "sport": "RUN",
+     "role": "EASY",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "RUN",
+      "family": "EASY",
+      "durationMinutes": 40,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 5,
+      "effortDomain": "EASY_CONVERSATIONAL",
+      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "equipment": [],
+      "calibration": {
+       "basis": "CURRENT_EASY_EFFORT"
+      },
+      "instructions": [
+       "Keep a conversational effort; slow down or walk briefly when needed",
+       "Shorten the run if easy effort cannot be maintained",
+       "Record actual minutes and effort"
+      ]
+     },
+     "explanation": null
+    },
+    {
+     "id": "w1-str-d2",
+     "date": "2026-11-04",
+     "sport": "STRENGTH",
      "role": "STRENGTH_LOWER",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -976,62 +1219,32 @@
      "explanation": null
     },
     {
-     "id": "w1-run-d1",
-     "date": "2026-11-03",
-     "sport": "RUN",
-     "role": "EASY",
-     "turn": "PM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "RUN",
-      "family": "EASY",
-      "durationMinutes": 40,
-      "warmupMinutes": 5,
-      "cooldownMinutes": 5,
-      "effortDomain": "EASY_CONVERSATIONAL",
-      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
-      "equipment": [],
-      "calibration": {
-       "basis": "CURRENT_EASY_EFFORT"
-      },
-      "instructions": [
-       "Keep a conversational effort; slow down or walk briefly when needed",
-       "Shorten the run if easy effort cannot be maintained",
-       "Record actual minutes and effort"
-      ]
-     },
-     "explanation": null
-    },
-    {
-     "id": "w1-str-d2",
-     "date": "2026-11-04",
+     "id": "w1-str-d3",
+     "date": "2026-11-05",
      "sport": "STRENGTH",
-     "role": "STRENGTH_UPPER",
-     "turn": "AM",
+     "role": "STRENGTH_FULL_B",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
      "projected": false,
      "prescription": {
       "modality": "STRENGTH",
-      "family": "UPPER",
-      "durationMinutes": 34,
+      "family": "FULL_BODY",
+      "durationMinutes": 39,
       "warmupMinutes": 5,
       "cooldownMinutes": 3,
       "secondsPerRep": 4,
       "equipment": [
-       "BENCH",
-       "DUMBBELLS"
+       "DUMBBELLS",
+       "MACHINES"
       ],
       "exercises": [
        {
-        "id": "db-bench-press",
-        "pattern": "PUSH",
-        "subpattern": "HORIZONTAL_PUSH",
-        "region": "UPPER",
+        "id": "db-rdl",
+        "pattern": "HINGE",
+        "subpattern": "HIP_HINGE",
+        "region": "LOWER",
         "role": "MAIN",
         "laterality": "BILATERAL",
         "sets": 3,
@@ -1046,8 +1259,43 @@
          "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
         },
         "equipment": [
-         "DUMBBELLS",
-         "BENCH"
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "BUILD",
+         "phaseBasis": 3,
+         "phasedSets": 3,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "lat-pulldown",
+        "pattern": "PULL",
+        "subpattern": "VERTICAL_PULL",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "MACHINE_STACK",
+         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        },
+        "equipment": [
+         "MACHINES"
         ],
         "lowerDemand": "NONE",
         "establishment": false,
@@ -1065,9 +1313,9 @@
         }
        },
        {
-        "id": "db-row",
-        "pattern": "PULL",
-        "subpattern": "HORIZONTAL_PULL",
+        "id": "db-overhead-press",
+        "pattern": "PUSH",
+        "subpattern": "VERTICAL_PUSH",
         "region": "UPPER",
         "role": "MAIN",
         "laterality": "BILATERAL",
@@ -1101,46 +1349,10 @@
         }
        },
        {
-        "id": "db-floor-press",
-        "pattern": "PUSH",
-        "subpattern": "HORIZONTAL_PUSH",
-        "region": "UPPER",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "BUILD",
-         "phaseBasis": 2,
-         "phasedSets": 2,
-         "baseSets": 2,
-         "normalSets": 2
-        }
-       },
-       {
-        "id": "one-arm-db-row",
-        "pattern": "PULL",
-        "subpattern": "HORIZONTAL_PULL",
-        "region": "UPPER",
+        "id": "db-split-squat",
+        "pattern": "LUNGE",
+        "subpattern": "SPLIT_STANCE",
+        "region": "LOWER",
         "role": "ACCESSORY",
         "laterality": "UNILATERAL",
         "sets": 2,
@@ -1151,19 +1363,17 @@
         "load": {
          "mode": "FROM_LOG",
          "unit": "KG",
-         "convention": "SINGLE_IMPLEMENT",
+         "convention": "PER_HAND",
          "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
         },
         "equipment": [
-         "DUMBBELLS",
-         "BENCH"
+         "DUMBBELLS"
         ],
-        "lowerDemand": "NONE",
+        "lowerDemand": "MODERATE",
         "establishment": false,
         "instructions": [
          "Use the load you logged last time for this exercise",
          "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat",
-         "One dumbbell or kettlebell: the load is the mass of that one implement",
          "Repetitions are per side: do each set on both sides; sides are never added together"
         ],
         "exposure": {
@@ -1223,7 +1433,7 @@
      "date": "2026-11-05",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -1249,103 +1459,135 @@
      "explanation": null
     },
     {
-     "id": "w1-str-d3",
-     "date": "2026-11-05",
+     "id": "w1-run-d5",
+     "date": "2026-11-07",
+     "sport": "RUN",
+     "role": "LONG",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "RUN",
+      "family": "LONG",
+      "durationMinutes": 80,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 5,
+      "effortDomain": "EASY_CONVERSATIONAL",
+      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "equipment": [],
+      "calibration": {
+       "basis": "CURRENT_EASY_EFFORT"
+      },
+      "instructions": [
+       "Longer easy run: time on feet, not speed",
+       "Keep a conversational effort; slow down or walk briefly when needed",
+       "Shorten the run if easy effort cannot be maintained",
+       "Record actual minutes and effort"
+      ]
+     },
+     "explanation": null
+    },
+    {
+     "id": "w1-run-d6",
+     "date": "2026-11-08",
+     "sport": "RUN",
+     "role": "EASY",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "RUN",
+      "family": "EASY",
+      "durationMinutes": 40,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 5,
+      "effortDomain": "EASY_CONVERSATIONAL",
+      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "equipment": [],
+      "calibration": {
+       "basis": "CURRENT_EASY_EFFORT"
+      },
+      "instructions": [
+       "Keep a conversational effort; slow down or walk briefly when needed",
+       "Shorten the run if easy effort cannot be maintained",
+       "Record actual minutes and effort"
+      ]
+     },
+     "explanation": null
+    }
+   ]
+  },
+  {
+   "index": 2,
+   "startDate": "2026-11-09",
+   "sessions": [
+    {
+     "id": "w2-str-d0",
+     "date": "2026-11-09",
      "sport": "STRENGTH",
-     "role": "STRENGTH_FULL_B",
-     "turn": "AM",
+     "role": "STRENGTH_UPPER",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
      "projected": false,
      "prescription": {
       "modality": "STRENGTH",
-      "family": "FULL_BODY",
-      "durationMinutes": 39,
+      "family": "UPPER",
+      "durationMinutes": 34,
       "warmupMinutes": 5,
       "cooldownMinutes": 3,
       "secondsPerRep": 4,
       "equipment": [
-       "DUMBBELLS",
-       "MACHINES"
+       "BENCH",
+       "DUMBBELLS"
       ],
       "exercises": [
        {
-        "id": "db-rdl",
-        "pattern": "HINGE",
-        "subpattern": "HIP_HINGE",
-        "region": "LOWER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "BUILD",
-         "phaseBasis": 3,
-         "phasedSets": 3,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "lat-pulldown",
-        "pattern": "PULL",
-        "subpattern": "VERTICAL_PULL",
-        "region": "UPPER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "MACHINE_STACK",
-         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        },
-        "equipment": [
-         "MACHINES"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "BUILD",
-         "phaseBasis": 3,
-         "phasedSets": 3,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "db-overhead-press",
+        "id": "db-bench-press",
         "pattern": "PUSH",
-        "subpattern": "VERTICAL_PUSH",
+        "subpattern": "HORIZONTAL_PUSH",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        },
+        "equipment": [
+         "DUMBBELLS",
+         "BENCH"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "BUILD",
+         "phaseBasis": 3,
+         "phasedSets": 3,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "db-row",
+        "pattern": "PULL",
+        "subpattern": "HORIZONTAL_PULL",
         "region": "UPPER",
         "role": "MAIN",
         "laterality": "BILATERAL",
@@ -1379,12 +1621,12 @@
         }
        },
        {
-        "id": "db-split-squat",
-        "pattern": "LUNGE",
-        "subpattern": "SPLIT_STANCE",
-        "region": "LOWER",
+        "id": "db-floor-press",
+        "pattern": "PUSH",
+        "subpattern": "HORIZONTAL_PUSH",
+        "region": "UPPER",
         "role": "ACCESSORY",
-        "laterality": "UNILATERAL",
+        "laterality": "BILATERAL",
         "sets": 2,
         "reps": 7,
         "rir": 3,
@@ -1399,11 +1641,49 @@
         "equipment": [
          "DUMBBELLS"
         ],
-        "lowerDemand": "MODERATE",
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "BUILD",
+         "phaseBasis": 2,
+         "phasedSets": 2,
+         "baseSets": 2,
+         "normalSets": 2
+        }
+       },
+       {
+        "id": "one-arm-db-row",
+        "pattern": "PULL",
+        "subpattern": "HORIZONTAL_PULL",
+        "region": "UPPER",
+        "role": "ACCESSORY",
+        "laterality": "UNILATERAL",
+        "sets": 2,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "SINGLE_IMPLEMENT",
+         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        },
+        "equipment": [
+         "DUMBBELLS",
+         "BENCH"
+        ],
+        "lowerDemand": "NONE",
         "establishment": false,
         "instructions": [
          "Use the load you logged last time for this exercise",
          "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat",
+         "One dumbbell or kettlebell: the load is the mass of that one implement",
          "Repetitions are per side: do each set on both sides; sides are never added together"
         ],
         "exposure": {
@@ -1423,7 +1703,7 @@
         "role": "ACCESSORY",
         "laterality": "BILATERAL",
         "sets": 2,
-        "reps": 7,
+        "reps": 9,
         "rir": 3,
         "restSeconds": 75,
         "preparationMinutes": 1,
@@ -1459,42 +1739,11 @@
      "explanation": null
     },
     {
-     "id": "w1-run-d5",
-     "date": "2026-11-07",
-     "sport": "RUN",
-     "role": "LONG",
-     "turn": "PM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "RUN",
-      "family": "LONG",
-      "durationMinutes": 80,
-      "warmupMinutes": 5,
-      "cooldownMinutes": 5,
-      "effortDomain": "EASY_CONVERSATIONAL",
-      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
-      "equipment": [],
-      "calibration": {
-       "basis": "CURRENT_EASY_EFFORT"
-      },
-      "instructions": [
-       "Longer easy run: time on feet, not speed",
-       "Keep a conversational effort; slow down or walk briefly when needed",
-       "Shorten the run if easy effort cannot be maintained",
-       "Record actual minutes and effort"
-      ]
-     },
-     "explanation": null
-    },
-    {
-     "id": "w1-run-d6",
-     "date": "2026-11-08",
+     "id": "w2-run-d1",
+     "date": "2026-11-10",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -1518,19 +1767,13 @@
       ]
      },
      "explanation": null
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "startDate": "2026-11-09",
-   "sessions": [
+    },
     {
-     "id": "w2-str-d0",
-     "date": "2026-11-09",
+     "id": "w2-str-d2",
+     "date": "2026-11-11",
      "sport": "STRENGTH",
      "role": "STRENGTH_LOWER",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -1736,62 +1979,32 @@
      "explanation": null
     },
     {
-     "id": "w2-run-d1",
-     "date": "2026-11-10",
-     "sport": "RUN",
-     "role": "EASY",
-     "turn": "PM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "RUN",
-      "family": "EASY",
-      "durationMinutes": 40,
-      "warmupMinutes": 5,
-      "cooldownMinutes": 5,
-      "effortDomain": "EASY_CONVERSATIONAL",
-      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
-      "equipment": [],
-      "calibration": {
-       "basis": "CURRENT_EASY_EFFORT"
-      },
-      "instructions": [
-       "Keep a conversational effort; slow down or walk briefly when needed",
-       "Shorten the run if easy effort cannot be maintained",
-       "Record actual minutes and effort"
-      ]
-     },
-     "explanation": null
-    },
-    {
-     "id": "w2-str-d2",
-     "date": "2026-11-11",
+     "id": "w2-str-d3",
+     "date": "2026-11-12",
      "sport": "STRENGTH",
-     "role": "STRENGTH_UPPER",
-     "turn": "AM",
+     "role": "STRENGTH_FULL_B",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
      "projected": false,
      "prescription": {
       "modality": "STRENGTH",
-      "family": "UPPER",
-      "durationMinutes": 34,
+      "family": "FULL_BODY",
+      "durationMinutes": 39,
       "warmupMinutes": 5,
       "cooldownMinutes": 3,
       "secondsPerRep": 4,
       "equipment": [
-       "BENCH",
-       "DUMBBELLS"
+       "DUMBBELLS",
+       "MACHINES"
       ],
       "exercises": [
        {
-        "id": "db-bench-press",
-        "pattern": "PUSH",
-        "subpattern": "HORIZONTAL_PUSH",
-        "region": "UPPER",
+        "id": "db-rdl",
+        "pattern": "HINGE",
+        "subpattern": "HIP_HINGE",
+        "region": "LOWER",
         "role": "MAIN",
         "laterality": "BILATERAL",
         "sets": 3,
@@ -1806,8 +2019,43 @@
          "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
         },
         "equipment": [
-         "DUMBBELLS",
-         "BENCH"
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "BUILD",
+         "phaseBasis": 3,
+         "phasedSets": 3,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "lat-pulldown",
+        "pattern": "PULL",
+        "subpattern": "VERTICAL_PULL",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "MACHINE_STACK",
+         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
+        },
+        "equipment": [
+         "MACHINES"
         ],
         "lowerDemand": "NONE",
         "establishment": false,
@@ -1825,9 +2073,9 @@
         }
        },
        {
-        "id": "db-row",
-        "pattern": "PULL",
-        "subpattern": "HORIZONTAL_PULL",
+        "id": "db-overhead-press",
+        "pattern": "PUSH",
+        "subpattern": "VERTICAL_PUSH",
         "region": "UPPER",
         "role": "MAIN",
         "laterality": "BILATERAL",
@@ -1861,46 +2109,10 @@
         }
        },
        {
-        "id": "db-floor-press",
-        "pattern": "PUSH",
-        "subpattern": "HORIZONTAL_PUSH",
-        "region": "UPPER",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "BUILD",
-         "phaseBasis": 2,
-         "phasedSets": 2,
-         "baseSets": 2,
-         "normalSets": 2
-        }
-       },
-       {
-        "id": "one-arm-db-row",
-        "pattern": "PULL",
-        "subpattern": "HORIZONTAL_PULL",
-        "region": "UPPER",
+        "id": "db-split-squat",
+        "pattern": "LUNGE",
+        "subpattern": "SPLIT_STANCE",
+        "region": "LOWER",
         "role": "ACCESSORY",
         "laterality": "UNILATERAL",
         "sets": 2,
@@ -1911,19 +2123,17 @@
         "load": {
          "mode": "FROM_LOG",
          "unit": "KG",
-         "convention": "SINGLE_IMPLEMENT",
+         "convention": "PER_HAND",
          "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
         },
         "equipment": [
-         "DUMBBELLS",
-         "BENCH"
+         "DUMBBELLS"
         ],
-        "lowerDemand": "NONE",
+        "lowerDemand": "MODERATE",
         "establishment": false,
         "instructions": [
          "Use the load you logged last time for this exercise",
          "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat",
-         "One dumbbell or kettlebell: the load is the mass of that one implement",
          "Repetitions are per side: do each set on both sides; sides are never added together"
         ],
         "exposure": {
@@ -1983,7 +2193,7 @@
      "date": "2026-11-12",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -2009,221 +2219,11 @@
      "explanation": null
     },
     {
-     "id": "w2-str-d3",
-     "date": "2026-11-12",
-     "sport": "STRENGTH",
-     "role": "STRENGTH_FULL_B",
-     "turn": "AM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "STRENGTH",
-      "family": "FULL_BODY",
-      "durationMinutes": 39,
-      "warmupMinutes": 5,
-      "cooldownMinutes": 3,
-      "secondsPerRep": 4,
-      "equipment": [
-       "DUMBBELLS",
-       "MACHINES"
-      ],
-      "exercises": [
-       {
-        "id": "db-rdl",
-        "pattern": "HINGE",
-        "subpattern": "HIP_HINGE",
-        "region": "LOWER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "BUILD",
-         "phaseBasis": 3,
-         "phasedSets": 3,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "lat-pulldown",
-        "pattern": "PULL",
-        "subpattern": "VERTICAL_PULL",
-        "region": "UPPER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "MACHINE_STACK",
-         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        },
-        "equipment": [
-         "MACHINES"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "BUILD",
-         "phaseBasis": 3,
-         "phasedSets": 3,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "db-overhead-press",
-        "pattern": "PUSH",
-        "subpattern": "VERTICAL_PUSH",
-        "region": "UPPER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "BUILD",
-         "phaseBasis": 3,
-         "phasedSets": 3,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "db-split-squat",
-        "pattern": "LUNGE",
-        "subpattern": "SPLIT_STANCE",
-        "region": "LOWER",
-        "role": "ACCESSORY",
-        "laterality": "UNILATERAL",
-        "sets": 2,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "If every set reached 5 reps with at least 2 in reserve, add the smallest available increment; otherwise repeat",
-         "Repetitions are per side: do each set on both sides; sides are never added together"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "BUILD",
-         "phaseBasis": 2,
-         "phasedSets": 2,
-         "baseSets": 2,
-         "normalSets": 2
-        }
-       },
-       {
-        "id": "dead-bug",
-        "pattern": "TRUNK",
-        "subpattern": "ANTI_EXTENSION",
-        "region": "CORE",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 9,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "BODYWEIGHT",
-         "unit": "BODYWEIGHT",
-         "convention": "BODYWEIGHT"
-        },
-        "equipment": [],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Bodyweight: keep the reps in reserve shown"
-        ],
-        "exposure": {
-         "kind": "BODYWEIGHT",
-         "phase": "BUILD",
-         "phaseBasis": 2,
-         "phasedSets": 2,
-         "baseSets": 2,
-         "normalSets": 2
-        }
-       }
-      ],
-      "goalMode": "LOAD",
-      "establishment": false,
-      "instructions": [
-       "Warm up with easy movement and lighter ramp-up sets",
-       "Stop a set when technique slips; reps in reserve are approximate and technique governs",
-       "Log actual sets, reps, load and convention; missing effort does not mean a poor response"
-      ]
-     },
-     "explanation": null
-    },
-    {
      "id": "w2-run-d5",
      "date": "2026-11-14",
      "sport": "RUN",
      "role": "LONG",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -2254,7 +2254,7 @@
      "date": "2026-11-15",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -2289,8 +2289,262 @@
      "id": "w3-str-d0",
      "date": "2026-11-16",
      "sport": "STRENGTH",
+     "role": "STRENGTH_UPPER",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "STRENGTH",
+      "family": "UPPER",
+      "durationMinutes": 34,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 3,
+      "secondsPerRep": 4,
+      "equipment": [
+       "BENCH",
+       "DUMBBELLS"
+      ],
+      "exercises": [
+       {
+        "id": "db-bench-press",
+        "pattern": "PUSH",
+        "subpattern": "HORIZONTAL_PUSH",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS",
+         "BENCH"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 4,
+         "phasedSets": 3,
+         "baseSets": 4,
+         "normalSets": 4
+        }
+       },
+       {
+        "id": "db-row",
+        "pattern": "PULL",
+        "subpattern": "HORIZONTAL_PULL",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 4,
+         "phasedSets": 3,
+         "baseSets": 4,
+         "normalSets": 4
+        }
+       },
+       {
+        "id": "db-floor-press",
+        "pattern": "PUSH",
+        "subpattern": "HORIZONTAL_PUSH",
+        "region": "UPPER",
+        "role": "ACCESSORY",
+        "laterality": "BILATERAL",
+        "sets": 2,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 3,
+         "phasedSets": 2,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "one-arm-db-row",
+        "pattern": "PULL",
+        "subpattern": "HORIZONTAL_PULL",
+        "region": "UPPER",
+        "role": "ACCESSORY",
+        "laterality": "UNILATERAL",
+        "sets": 2,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "SINGLE_IMPLEMENT",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS",
+         "BENCH"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase",
+         "One dumbbell or kettlebell: the load is the mass of that one implement",
+         "Repetitions are per side: do each set on both sides; sides are never added together"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 3,
+         "phasedSets": 2,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "dead-bug",
+        "pattern": "TRUNK",
+        "subpattern": "ANTI_EXTENSION",
+        "region": "CORE",
+        "role": "ACCESSORY",
+        "laterality": "BILATERAL",
+        "sets": 2,
+        "reps": 10,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "BODYWEIGHT",
+         "unit": "BODYWEIGHT",
+         "convention": "BODYWEIGHT"
+        },
+        "equipment": [],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Bodyweight: keep the reps in reserve shown"
+        ],
+        "exposure": {
+         "kind": "BODYWEIGHT",
+         "phase": "SPECIFIC",
+         "phaseBasis": 3,
+         "phasedSets": 2,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       }
+      ],
+      "goalMode": "LOAD",
+      "establishment": false,
+      "instructions": [
+       "Warm up with easy movement and lighter ramp-up sets",
+       "Stop a set when technique slips; reps in reserve are approximate and technique governs",
+       "Log actual sets, reps, load and convention; missing effort does not mean a poor response"
+      ]
+     },
+     "explanation": null
+    },
+    {
+     "id": "w3-run-d1",
+     "date": "2026-11-17",
+     "sport": "RUN",
+     "role": "QUALITY",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "RUN",
+      "family": "THRESHOLD",
+      "durationMinutes": 34,
+      "warmupMinutes": 10,
+      "cooldownMinutes": 5,
+      "effortDomain": "THRESHOLD_CONTROLLED",
+      "effort": "Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition",
+      "equipment": [],
+      "work": {
+       "repetitions": 3,
+       "workMinutes": 5,
+       "recoveryMinutes": 2
+      },
+      "calibration": {
+       "basis": "EFFORT_ANCHORED",
+       "firstExposure": true,
+       "paceFromGoalTime": false,
+       "paceFromEasyRuns": false
+      },
+      "instructions": [
+       "Warm up 10 minutes easy",
+       "3 × 5 min — Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition; 2 min easy jog or walk between",
+       "Cool down 5 minutes easy",
+       "First exposure: let effort set the pace and note the pace you observe; there is no pace target",
+       "Hold form and effort; if effort climbs above the cue, end the hard part early — an easy finish is fine",
+       "Record repetitions completed, effort and next-day function"
+      ]
+     },
+     "explanation": null
+    },
+    {
+     "id": "w3-str-d2",
+     "date": "2026-11-18",
+     "sport": "STRENGTH",
      "role": "STRENGTH_LOWER",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -2496,73 +2750,32 @@
      "explanation": null
     },
     {
-     "id": "w3-run-d1",
-     "date": "2026-11-17",
-     "sport": "RUN",
-     "role": "QUALITY",
-     "turn": "PM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "RUN",
-      "family": "THRESHOLD",
-      "durationMinutes": 34,
-      "warmupMinutes": 10,
-      "cooldownMinutes": 5,
-      "effortDomain": "THRESHOLD_CONTROLLED",
-      "effort": "Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition",
-      "equipment": [],
-      "work": {
-       "repetitions": 3,
-       "workMinutes": 5,
-       "recoveryMinutes": 2
-      },
-      "calibration": {
-       "basis": "EFFORT_ANCHORED",
-       "firstExposure": true,
-       "paceFromGoalTime": false,
-       "paceFromEasyRuns": false
-      },
-      "instructions": [
-       "Warm up 10 minutes easy",
-       "3 × 5 min — Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition; 2 min easy jog or walk between",
-       "Cool down 5 minutes easy",
-       "First exposure: let effort set the pace and note the pace you observe; there is no pace target",
-       "Hold form and effort; if effort climbs above the cue, end the hard part early — an easy finish is fine",
-       "Record repetitions completed, effort and next-day function"
-      ]
-     },
-     "explanation": null
-    },
-    {
-     "id": "w3-str-d2",
-     "date": "2026-11-18",
+     "id": "w3-str-d3",
+     "date": "2026-11-19",
      "sport": "STRENGTH",
-     "role": "STRENGTH_UPPER",
-     "turn": "AM",
+     "role": "STRENGTH_FULL_B",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
      "projected": false,
      "prescription": {
       "modality": "STRENGTH",
-      "family": "UPPER",
-      "durationMinutes": 34,
+      "family": "FULL_BODY",
+      "durationMinutes": 39,
       "warmupMinutes": 5,
       "cooldownMinutes": 3,
       "secondsPerRep": 4,
       "equipment": [
-       "BENCH",
-       "DUMBBELLS"
+       "DUMBBELLS",
+       "MACHINES"
       ],
       "exercises": [
        {
-        "id": "db-bench-press",
-        "pattern": "PUSH",
-        "subpattern": "HORIZONTAL_PUSH",
-        "region": "UPPER",
+        "id": "db-rdl",
+        "pattern": "HINGE",
+        "subpattern": "HIP_HINGE",
+        "region": "LOWER",
         "role": "MAIN",
         "laterality": "BILATERAL",
         "sets": 3,
@@ -2577,8 +2790,43 @@
          "rule": "Use the last logged load; no increase in this phase"
         },
         "equipment": [
-         "DUMBBELLS",
-         "BENCH"
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 4,
+         "phasedSets": 3,
+         "baseSets": 4,
+         "normalSets": 4
+        }
+       },
+       {
+        "id": "lat-pulldown",
+        "pattern": "PULL",
+        "subpattern": "VERTICAL_PULL",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "MACHINE_STACK",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "MACHINES"
         ],
         "lowerDemand": "NONE",
         "establishment": false,
@@ -2596,9 +2844,9 @@
         }
        },
        {
-        "id": "db-row",
-        "pattern": "PULL",
-        "subpattern": "HORIZONTAL_PULL",
+        "id": "db-overhead-press",
+        "pattern": "PUSH",
+        "subpattern": "VERTICAL_PUSH",
         "region": "UPPER",
         "role": "MAIN",
         "laterality": "BILATERAL",
@@ -2632,46 +2880,10 @@
         }
        },
        {
-        "id": "db-floor-press",
-        "pattern": "PUSH",
-        "subpattern": "HORIZONTAL_PUSH",
-        "region": "UPPER",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 3,
-         "phasedSets": 2,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "one-arm-db-row",
-        "pattern": "PULL",
-        "subpattern": "HORIZONTAL_PULL",
-        "region": "UPPER",
+        "id": "db-split-squat",
+        "pattern": "LUNGE",
+        "subpattern": "SPLIT_STANCE",
+        "region": "LOWER",
         "role": "ACCESSORY",
         "laterality": "UNILATERAL",
         "sets": 2,
@@ -2682,19 +2894,17 @@
         "load": {
          "mode": "FROM_LOG",
          "unit": "KG",
-         "convention": "SINGLE_IMPLEMENT",
+         "convention": "PER_HAND",
          "rule": "Use the last logged load; no increase in this phase"
         },
         "equipment": [
-         "DUMBBELLS",
-         "BENCH"
+         "DUMBBELLS"
         ],
-        "lowerDemand": "NONE",
+        "lowerDemand": "MODERATE",
         "establishment": false,
         "instructions": [
          "Use the load you logged last time for this exercise",
          "Use the last logged load; no increase in this phase",
-         "One dumbbell or kettlebell: the load is the mass of that one implement",
          "Repetitions are per side: do each set on both sides; sides are never added together"
         ],
         "exposure": {
@@ -2754,7 +2964,7 @@
      "date": "2026-11-19",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -2786,103 +2996,135 @@
      "explanation": null
     },
     {
-     "id": "w3-str-d3",
-     "date": "2026-11-19",
+     "id": "w3-run-d5",
+     "date": "2026-11-21",
+     "sport": "RUN",
+     "role": "LONG",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "RUN",
+      "family": "LONG",
+      "durationMinutes": 80,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 5,
+      "effortDomain": "EASY_CONVERSATIONAL",
+      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "equipment": [],
+      "calibration": {
+       "basis": "CURRENT_EASY_EFFORT"
+      },
+      "instructions": [
+       "Longer easy run: time on feet, not speed",
+       "Keep a conversational effort; slow down or walk briefly when needed",
+       "Shorten the run if easy effort cannot be maintained",
+       "Record actual minutes and effort"
+      ]
+     },
+     "explanation": null
+    },
+    {
+     "id": "w3-run-d6",
+     "date": "2026-11-22",
+     "sport": "RUN",
+     "role": "EASY",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "RUN",
+      "family": "EASY",
+      "durationMinutes": 40,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 5,
+      "effortDomain": "EASY_CONVERSATIONAL",
+      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "equipment": [],
+      "calibration": {
+       "basis": "CURRENT_EASY_EFFORT"
+      },
+      "instructions": [
+       "Keep a conversational effort; slow down or walk briefly when needed",
+       "Shorten the run if easy effort cannot be maintained",
+       "Record actual minutes and effort"
+      ]
+     },
+     "explanation": null
+    }
+   ]
+  },
+  {
+   "index": 4,
+   "startDate": "2026-11-23",
+   "sessions": [
+    {
+     "id": "w4-str-d0",
+     "date": "2026-11-23",
      "sport": "STRENGTH",
-     "role": "STRENGTH_FULL_B",
-     "turn": "AM",
+     "role": "STRENGTH_UPPER",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
      "projected": false,
      "prescription": {
       "modality": "STRENGTH",
-      "family": "FULL_BODY",
-      "durationMinutes": 39,
+      "family": "UPPER",
+      "durationMinutes": 34,
       "warmupMinutes": 5,
       "cooldownMinutes": 3,
       "secondsPerRep": 4,
       "equipment": [
-       "DUMBBELLS",
-       "MACHINES"
+       "BENCH",
+       "DUMBBELLS"
       ],
       "exercises": [
        {
-        "id": "db-rdl",
-        "pattern": "HINGE",
-        "subpattern": "HIP_HINGE",
-        "region": "LOWER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 4,
-         "phasedSets": 3,
-         "baseSets": 4,
-         "normalSets": 4
-        }
-       },
-       {
-        "id": "lat-pulldown",
-        "pattern": "PULL",
-        "subpattern": "VERTICAL_PULL",
-        "region": "UPPER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "MACHINE_STACK",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "MACHINES"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 4,
-         "phasedSets": 3,
-         "baseSets": 4,
-         "normalSets": 4
-        }
-       },
-       {
-        "id": "db-overhead-press",
+        "id": "db-bench-press",
         "pattern": "PUSH",
-        "subpattern": "VERTICAL_PUSH",
+        "subpattern": "HORIZONTAL_PUSH",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS",
+         "BENCH"
+        ],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 4,
+         "phasedSets": 3,
+         "baseSets": 4,
+         "normalSets": 4
+        }
+       },
+       {
+        "id": "db-row",
+        "pattern": "PULL",
+        "subpattern": "HORIZONTAL_PULL",
         "region": "UPPER",
         "role": "MAIN",
         "laterality": "BILATERAL",
@@ -2916,12 +3158,12 @@
         }
        },
        {
-        "id": "db-split-squat",
-        "pattern": "LUNGE",
-        "subpattern": "SPLIT_STANCE",
-        "region": "LOWER",
+        "id": "db-floor-press",
+        "pattern": "PUSH",
+        "subpattern": "HORIZONTAL_PUSH",
+        "region": "UPPER",
         "role": "ACCESSORY",
-        "laterality": "UNILATERAL",
+        "laterality": "BILATERAL",
         "sets": 2,
         "reps": 7,
         "rir": 3,
@@ -2936,11 +3178,49 @@
         "equipment": [
          "DUMBBELLS"
         ],
-        "lowerDemand": "MODERATE",
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 3,
+         "phasedSets": 2,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "one-arm-db-row",
+        "pattern": "PULL",
+        "subpattern": "HORIZONTAL_PULL",
+        "region": "UPPER",
+        "role": "ACCESSORY",
+        "laterality": "UNILATERAL",
+        "sets": 2,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "SINGLE_IMPLEMENT",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS",
+         "BENCH"
+        ],
+        "lowerDemand": "NONE",
         "establishment": false,
         "instructions": [
          "Use the load you logged last time for this exercise",
          "Use the last logged load; no increase in this phase",
+         "One dumbbell or kettlebell: the load is the mass of that one implement",
          "Repetitions are per side: do each set on both sides; sides are never added together"
         ],
         "exposure": {
@@ -2996,78 +3276,51 @@
      "explanation": null
     },
     {
-     "id": "w3-run-d5",
-     "date": "2026-11-21",
+     "id": "w4-run-d1",
+     "date": "2026-11-24",
      "sport": "RUN",
-     "role": "LONG",
-     "turn": "PM",
+     "role": "QUALITY",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
      "projected": false,
      "prescription": {
       "modality": "RUN",
-      "family": "LONG",
-      "durationMinutes": 80,
-      "warmupMinutes": 5,
+      "family": "THRESHOLD",
+      "durationMinutes": 41,
+      "warmupMinutes": 10,
       "cooldownMinutes": 5,
-      "effortDomain": "EASY_CONVERSATIONAL",
-      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "effortDomain": "THRESHOLD_CONTROLLED",
+      "effort": "Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition",
       "equipment": [],
+      "work": {
+       "repetitions": 4,
+       "workMinutes": 5,
+       "recoveryMinutes": 2
+      },
       "calibration": {
-       "basis": "CURRENT_EASY_EFFORT"
+       "basis": "EFFORT_ANCHORED",
+       "firstExposure": false,
+       "paceFromGoalTime": false,
+       "paceFromEasyRuns": false
       },
       "instructions": [
-       "Longer easy run: time on feet, not speed",
-       "Keep a conversational effort; slow down or walk briefly when needed",
-       "Shorten the run if easy effort cannot be maintained",
-       "Record actual minutes and effort"
+       "Warm up 10 minutes easy",
+       "4 × 5 min — Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition; 2 min easy jog or walk between",
+       "Cool down 5 minutes easy",
+       "Hold form and effort; if effort climbs above the cue, end the hard part early — an easy finish is fine",
+       "Record repetitions completed, effort and next-day function"
       ]
      },
      "explanation": null
     },
     {
-     "id": "w3-run-d6",
-     "date": "2026-11-22",
-     "sport": "RUN",
-     "role": "EASY",
-     "turn": "PM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "RUN",
-      "family": "EASY",
-      "durationMinutes": 40,
-      "warmupMinutes": 5,
-      "cooldownMinutes": 5,
-      "effortDomain": "EASY_CONVERSATIONAL",
-      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
-      "equipment": [],
-      "calibration": {
-       "basis": "CURRENT_EASY_EFFORT"
-      },
-      "instructions": [
-       "Keep a conversational effort; slow down or walk briefly when needed",
-       "Shorten the run if easy effort cannot be maintained",
-       "Record actual minutes and effort"
-      ]
-     },
-     "explanation": null
-    }
-   ]
-  },
-  {
-   "index": 4,
-   "startDate": "2026-11-23",
-   "sessions": [
-    {
-     "id": "w4-str-d0",
-     "date": "2026-11-23",
+     "id": "w4-str-d2",
+     "date": "2026-11-25",
      "sport": "STRENGTH",
      "role": "STRENGTH_LOWER",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -3273,72 +3526,32 @@
      "explanation": null
     },
     {
-     "id": "w4-run-d1",
-     "date": "2026-11-24",
-     "sport": "RUN",
-     "role": "QUALITY",
-     "turn": "PM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "RUN",
-      "family": "THRESHOLD",
-      "durationMinutes": 41,
-      "warmupMinutes": 10,
-      "cooldownMinutes": 5,
-      "effortDomain": "THRESHOLD_CONTROLLED",
-      "effort": "Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition",
-      "equipment": [],
-      "work": {
-       "repetitions": 4,
-       "workMinutes": 5,
-       "recoveryMinutes": 2
-      },
-      "calibration": {
-       "basis": "EFFORT_ANCHORED",
-       "firstExposure": false,
-       "paceFromGoalTime": false,
-       "paceFromEasyRuns": false
-      },
-      "instructions": [
-       "Warm up 10 minutes easy",
-       "4 × 5 min — Comfortably hard and controlled (about 6-7 of 10): short phrases only; you could hold it much longer than the repetition; 2 min easy jog or walk between",
-       "Cool down 5 minutes easy",
-       "Hold form and effort; if effort climbs above the cue, end the hard part early — an easy finish is fine",
-       "Record repetitions completed, effort and next-day function"
-      ]
-     },
-     "explanation": null
-    },
-    {
-     "id": "w4-str-d2",
-     "date": "2026-11-25",
+     "id": "w4-str-d3",
+     "date": "2026-11-26",
      "sport": "STRENGTH",
-     "role": "STRENGTH_UPPER",
-     "turn": "AM",
+     "role": "STRENGTH_FULL_B",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
      "projected": false,
      "prescription": {
       "modality": "STRENGTH",
-      "family": "UPPER",
-      "durationMinutes": 34,
+      "family": "FULL_BODY",
+      "durationMinutes": 39,
       "warmupMinutes": 5,
       "cooldownMinutes": 3,
       "secondsPerRep": 4,
       "equipment": [
-       "BENCH",
-       "DUMBBELLS"
+       "DUMBBELLS",
+       "MACHINES"
       ],
       "exercises": [
        {
-        "id": "db-bench-press",
-        "pattern": "PUSH",
-        "subpattern": "HORIZONTAL_PUSH",
-        "region": "UPPER",
+        "id": "db-rdl",
+        "pattern": "HINGE",
+        "subpattern": "HIP_HINGE",
+        "region": "LOWER",
         "role": "MAIN",
         "laterality": "BILATERAL",
         "sets": 3,
@@ -3353,8 +3566,43 @@
          "rule": "Use the last logged load; no increase in this phase"
         },
         "equipment": [
-         "DUMBBELLS",
-         "BENCH"
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 4,
+         "phasedSets": 3,
+         "baseSets": 4,
+         "normalSets": 4
+        }
+       },
+       {
+        "id": "lat-pulldown",
+        "pattern": "PULL",
+        "subpattern": "VERTICAL_PULL",
+        "region": "UPPER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "MACHINE_STACK",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "MACHINES"
         ],
         "lowerDemand": "NONE",
         "establishment": false,
@@ -3372,9 +3620,9 @@
         }
        },
        {
-        "id": "db-row",
-        "pattern": "PULL",
-        "subpattern": "HORIZONTAL_PULL",
+        "id": "db-overhead-press",
+        "pattern": "PUSH",
+        "subpattern": "VERTICAL_PUSH",
         "region": "UPPER",
         "role": "MAIN",
         "laterality": "BILATERAL",
@@ -3408,46 +3656,10 @@
         }
        },
        {
-        "id": "db-floor-press",
-        "pattern": "PUSH",
-        "subpattern": "HORIZONTAL_PUSH",
-        "region": "UPPER",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 3,
-         "phasedSets": 2,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "one-arm-db-row",
-        "pattern": "PULL",
-        "subpattern": "HORIZONTAL_PULL",
-        "region": "UPPER",
+        "id": "db-split-squat",
+        "pattern": "LUNGE",
+        "subpattern": "SPLIT_STANCE",
+        "region": "LOWER",
         "role": "ACCESSORY",
         "laterality": "UNILATERAL",
         "sets": 2,
@@ -3458,19 +3670,17 @@
         "load": {
          "mode": "FROM_LOG",
          "unit": "KG",
-         "convention": "SINGLE_IMPLEMENT",
+         "convention": "PER_HAND",
          "rule": "Use the last logged load; no increase in this phase"
         },
         "equipment": [
-         "DUMBBELLS",
-         "BENCH"
+         "DUMBBELLS"
         ],
-        "lowerDemand": "NONE",
+        "lowerDemand": "MODERATE",
         "establishment": false,
         "instructions": [
          "Use the load you logged last time for this exercise",
          "Use the last logged load; no increase in this phase",
-         "One dumbbell or kettlebell: the load is the mass of that one implement",
          "Repetitions are per side: do each set on both sides; sides are never added together"
         ],
         "exposure": {
@@ -3530,7 +3740,7 @@
      "date": "2026-11-26",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -3562,221 +3772,11 @@
      "explanation": null
     },
     {
-     "id": "w4-str-d3",
-     "date": "2026-11-26",
-     "sport": "STRENGTH",
-     "role": "STRENGTH_FULL_B",
-     "turn": "AM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "STRENGTH",
-      "family": "FULL_BODY",
-      "durationMinutes": 39,
-      "warmupMinutes": 5,
-      "cooldownMinutes": 3,
-      "secondsPerRep": 4,
-      "equipment": [
-       "DUMBBELLS",
-       "MACHINES"
-      ],
-      "exercises": [
-       {
-        "id": "db-rdl",
-        "pattern": "HINGE",
-        "subpattern": "HIP_HINGE",
-        "region": "LOWER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 4,
-         "phasedSets": 3,
-         "baseSets": 4,
-         "normalSets": 4
-        }
-       },
-       {
-        "id": "lat-pulldown",
-        "pattern": "PULL",
-        "subpattern": "VERTICAL_PULL",
-        "region": "UPPER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "MACHINE_STACK",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "MACHINES"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 4,
-         "phasedSets": 3,
-         "baseSets": 4,
-         "normalSets": 4
-        }
-       },
-       {
-        "id": "db-overhead-press",
-        "pattern": "PUSH",
-        "subpattern": "VERTICAL_PUSH",
-        "region": "UPPER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 4,
-         "phasedSets": 3,
-         "baseSets": 4,
-         "normalSets": 4
-        }
-       },
-       {
-        "id": "db-split-squat",
-        "pattern": "LUNGE",
-        "subpattern": "SPLIT_STANCE",
-        "region": "LOWER",
-        "role": "ACCESSORY",
-        "laterality": "UNILATERAL",
-        "sets": 2,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase",
-         "Repetitions are per side: do each set on both sides; sides are never added together"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 3,
-         "phasedSets": 2,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "dead-bug",
-        "pattern": "TRUNK",
-        "subpattern": "ANTI_EXTENSION",
-        "region": "CORE",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 10,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "BODYWEIGHT",
-         "unit": "BODYWEIGHT",
-         "convention": "BODYWEIGHT"
-        },
-        "equipment": [],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Bodyweight: keep the reps in reserve shown"
-        ],
-        "exposure": {
-         "kind": "BODYWEIGHT",
-         "phase": "SPECIFIC",
-         "phaseBasis": 3,
-         "phasedSets": 2,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       }
-      ],
-      "goalMode": "LOAD",
-      "establishment": false,
-      "instructions": [
-       "Warm up with easy movement and lighter ramp-up sets",
-       "Stop a set when technique slips; reps in reserve are approximate and technique governs",
-       "Log actual sets, reps, load and convention; missing effort does not mean a poor response"
-      ]
-     },
-     "explanation": null
-    },
-    {
      "id": "w4-run-d5",
      "date": "2026-11-28",
      "sport": "RUN",
      "role": "LONG",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -3807,7 +3807,7 @@
      "date": "2026-11-29",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -3842,259 +3842,8 @@
      "id": "w5-str-d0",
      "date": "2026-11-30",
      "sport": "STRENGTH",
-     "role": "STRENGTH_LOWER",
-     "turn": "AM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "STRENGTH",
-      "family": "LOWER",
-      "durationMinutes": 34,
-      "warmupMinutes": 5,
-      "cooldownMinutes": 3,
-      "secondsPerRep": 4,
-      "equipment": [
-       "DUMBBELLS"
-      ],
-      "exercises": [
-       {
-        "id": "goblet-squat",
-        "pattern": "SQUAT",
-        "subpattern": "BILATERAL_SQUAT",
-        "region": "LOWER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "SINGLE_IMPLEMENT",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase",
-         "One dumbbell or kettlebell: the load is the mass of that one implement"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 4,
-         "phasedSets": 3,
-         "baseSets": 4,
-         "normalSets": 4
-        }
-       },
-       {
-        "id": "db-rdl",
-        "pattern": "HINGE",
-        "subpattern": "HIP_HINGE",
-        "region": "LOWER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 3,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 4,
-         "phasedSets": 3,
-         "baseSets": 4,
-         "normalSets": 4
-        }
-       },
-       {
-        "id": "db-split-squat",
-        "pattern": "LUNGE",
-        "subpattern": "SPLIT_STANCE",
-        "region": "LOWER",
-        "role": "ACCESSORY",
-        "laterality": "UNILATERAL",
-        "sets": 2,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase",
-         "Repetitions are per side: do each set on both sides; sides are never added together"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 3,
-         "phasedSets": 2,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "db-calf-raise",
-        "pattern": "CALF",
-        "subpattern": "STRAIGHT_KNEE",
-        "region": "LOWER",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "LIGHT",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "SPECIFIC",
-         "phaseBasis": 3,
-         "phasedSets": 2,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "dead-bug",
-        "pattern": "TRUNK",
-        "subpattern": "ANTI_EXTENSION",
-        "region": "CORE",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 10,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "BODYWEIGHT",
-         "unit": "BODYWEIGHT",
-         "convention": "BODYWEIGHT"
-        },
-        "equipment": [],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Bodyweight: keep the reps in reserve shown"
-        ],
-        "exposure": {
-         "kind": "BODYWEIGHT",
-         "phase": "SPECIFIC",
-         "phaseBasis": 3,
-         "phasedSets": 2,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       }
-      ],
-      "goalMode": "LOAD",
-      "establishment": false,
-      "instructions": [
-       "Warm up with easy movement and lighter ramp-up sets",
-       "Stop a set when technique slips; reps in reserve are approximate and technique governs",
-       "Log actual sets, reps, load and convention; missing effort does not mean a poor response"
-      ]
-     },
-     "explanation": null
-    },
-    {
-     "id": "w5-run-d1",
-     "date": "2026-12-01",
-     "sport": "RUN",
-     "role": "QUALITY",
-     "turn": "PM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "RUN",
-      "family": "TEN_K_SPECIFIC",
-      "durationMinutes": 38,
-      "warmupMinutes": 10,
-      "cooldownMinutes": 5,
-      "effortDomain": "TEN_K_EFFORT",
-      "effort": "Hard but controlled (about 7-8 of 10): a few words at a time; finish every repetition with form intact",
-      "equipment": [],
-      "work": {
-       "repetitions": 5,
-       "workMinutes": 3,
-       "recoveryMinutes": 2
-      },
-      "calibration": {
-       "basis": "EFFORT_ANCHORED",
-       "firstExposure": true,
-       "paceFromGoalTime": false,
-       "paceFromEasyRuns": false
-      },
-      "instructions": [
-       "Warm up 10 minutes easy",
-       "5 × 3 min — Hard but controlled (about 7-8 of 10): a few words at a time; finish every repetition with form intact; 2 min easy jog or walk between",
-       "Cool down 5 minutes easy",
-       "First exposure: let effort set the pace and note the pace you observe; there is no pace target",
-       "Hold form and effort; if effort climbs above the cue, end the hard part early — an easy finish is fine",
-       "Record repetitions completed, effort and next-day function"
-      ]
-     },
-     "explanation": null
-    },
-    {
-     "id": "w5-str-d2",
-     "date": "2026-12-02",
-     "sport": "STRENGTH",
      "role": "STRENGTH_UPPER",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -4303,38 +4052,253 @@
      "explanation": null
     },
     {
-     "id": "w5-run-d3",
-     "date": "2026-12-03",
+     "id": "w5-run-d1",
+     "date": "2026-12-01",
      "sport": "RUN",
-     "role": "EASY",
-     "turn": "PM",
+     "role": "QUALITY",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
      "projected": false,
      "prescription": {
       "modality": "RUN",
-      "family": "EASY",
-      "durationMinutes": 45,
-      "warmupMinutes": 5,
+      "family": "TEN_K_SPECIFIC",
+      "durationMinutes": 38,
+      "warmupMinutes": 10,
       "cooldownMinutes": 5,
-      "effortDomain": "EASY_CONVERSATIONAL",
-      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "effortDomain": "TEN_K_EFFORT",
+      "effort": "Hard but controlled (about 7-8 of 10): a few words at a time; finish every repetition with form intact",
       "equipment": [],
+      "work": {
+       "repetitions": 5,
+       "workMinutes": 3,
+       "recoveryMinutes": 2
+      },
       "calibration": {
-       "basis": "CURRENT_EASY_EFFORT"
+       "basis": "EFFORT_ANCHORED",
+       "firstExposure": true,
+       "paceFromGoalTime": false,
+       "paceFromEasyRuns": false
       },
       "instructions": [
-       "Keep a conversational effort; slow down or walk briefly when needed",
-       "Shorten the run if easy effort cannot be maintained",
-       "Record actual minutes and effort",
-       "In the last part, 5 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
+       "Warm up 10 minutes easy",
+       "5 × 3 min — Hard but controlled (about 7-8 of 10): a few words at a time; finish every repetition with form intact; 2 min easy jog or walk between",
+       "Cool down 5 minutes easy",
+       "First exposure: let effort set the pace and note the pace you observe; there is no pace target",
+       "Hold form and effort; if effort climbs above the cue, end the hard part early — an easy finish is fine",
+       "Record repetitions completed, effort and next-day function"
+      ]
+     },
+     "explanation": null
+    },
+    {
+     "id": "w5-str-d2",
+     "date": "2026-12-02",
+     "sport": "STRENGTH",
+     "role": "STRENGTH_LOWER",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "STRENGTH",
+      "family": "LOWER",
+      "durationMinutes": 34,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 3,
+      "secondsPerRep": 4,
+      "equipment": [
+       "DUMBBELLS"
       ],
-      "strides": {
-       "repetitions": 5,
-       "workSeconds": 20,
-       "recoverySeconds": 90
-      }
+      "exercises": [
+       {
+        "id": "goblet-squat",
+        "pattern": "SQUAT",
+        "subpattern": "BILATERAL_SQUAT",
+        "region": "LOWER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "SINGLE_IMPLEMENT",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase",
+         "One dumbbell or kettlebell: the load is the mass of that one implement"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 4,
+         "phasedSets": 3,
+         "baseSets": 4,
+         "normalSets": 4
+        }
+       },
+       {
+        "id": "db-rdl",
+        "pattern": "HINGE",
+        "subpattern": "HIP_HINGE",
+        "region": "LOWER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 3,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 4,
+         "phasedSets": 3,
+         "baseSets": 4,
+         "normalSets": 4
+        }
+       },
+       {
+        "id": "db-split-squat",
+        "pattern": "LUNGE",
+        "subpattern": "SPLIT_STANCE",
+        "region": "LOWER",
+        "role": "ACCESSORY",
+        "laterality": "UNILATERAL",
+        "sets": 2,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase",
+         "Repetitions are per side: do each set on both sides; sides are never added together"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 3,
+         "phasedSets": 2,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "db-calf-raise",
+        "pattern": "CALF",
+        "subpattern": "STRAIGHT_KNEE",
+        "region": "LOWER",
+        "role": "ACCESSORY",
+        "laterality": "BILATERAL",
+        "sets": 2,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "LIGHT",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "SPECIFIC",
+         "phaseBasis": 3,
+         "phasedSets": 2,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "dead-bug",
+        "pattern": "TRUNK",
+        "subpattern": "ANTI_EXTENSION",
+        "region": "CORE",
+        "role": "ACCESSORY",
+        "laterality": "BILATERAL",
+        "sets": 2,
+        "reps": 10,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "BODYWEIGHT",
+         "unit": "BODYWEIGHT",
+         "convention": "BODYWEIGHT"
+        },
+        "equipment": [],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Bodyweight: keep the reps in reserve shown"
+        ],
+        "exposure": {
+         "kind": "BODYWEIGHT",
+         "phase": "SPECIFIC",
+         "phaseBasis": 3,
+         "phasedSets": 2,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       }
+      ],
+      "goalMode": "LOAD",
+      "establishment": false,
+      "instructions": [
+       "Warm up with easy movement and lighter ramp-up sets",
+       "Stop a set when technique slips; reps in reserve are approximate and technique governs",
+       "Log actual sets, reps, load and convention; missing effort does not mean a poor response"
+      ]
      },
      "explanation": null
     },
@@ -4343,7 +4307,7 @@
      "date": "2026-12-03",
      "sport": "STRENGTH",
      "role": "STRENGTH_FULL_B",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -4549,11 +4513,47 @@
      "explanation": null
     },
     {
+     "id": "w5-run-d3",
+     "date": "2026-12-03",
+     "sport": "RUN",
+     "role": "EASY",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "RUN",
+      "family": "EASY",
+      "durationMinutes": 45,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 5,
+      "effortDomain": "EASY_CONVERSATIONAL",
+      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "equipment": [],
+      "calibration": {
+       "basis": "CURRENT_EASY_EFFORT"
+      },
+      "instructions": [
+       "Keep a conversational effort; slow down or walk briefly when needed",
+       "Shorten the run if easy effort cannot be maintained",
+       "Record actual minutes and effort",
+       "In the last part, 5 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
+      ],
+      "strides": {
+       "repetitions": 5,
+       "workSeconds": 20,
+       "recoverySeconds": 90
+      }
+     },
+     "explanation": null
+    },
+    {
      "id": "w5-run-d5",
      "date": "2026-12-05",
      "sport": "RUN",
      "role": "LONG",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -4584,7 +4584,7 @@
      "date": "2026-12-06",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -4619,259 +4619,8 @@
      "id": "w6-str-d0",
      "date": "2026-12-07",
      "sport": "STRENGTH",
-     "role": "STRENGTH_LOWER",
-     "turn": "AM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "STRENGTH",
-      "family": "MAINTENANCE",
-      "durationMinutes": 23,
-      "warmupMinutes": 5,
-      "cooldownMinutes": 3,
-      "secondsPerRep": 4,
-      "equipment": [
-       "DUMBBELLS"
-      ],
-      "exercises": [
-       {
-        "id": "goblet-squat",
-        "pattern": "SQUAT",
-        "subpattern": "BILATERAL_SQUAT",
-        "region": "LOWER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "SINGLE_IMPLEMENT",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase",
-         "One dumbbell or kettlebell: the load is the mass of that one implement"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "TAPER",
-         "phaseBasis": 4,
-         "phasedSets": 2,
-         "baseSets": 4,
-         "normalSets": 4
-        }
-       },
-       {
-        "id": "db-rdl",
-        "pattern": "HINGE",
-        "subpattern": "HIP_HINGE",
-        "region": "LOWER",
-        "role": "MAIN",
-        "laterality": "BILATERAL",
-        "sets": 2,
-        "reps": 5,
-        "rir": 3,
-        "restSeconds": 150,
-        "preparationMinutes": 2,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "TAPER",
-         "phaseBasis": 4,
-         "phasedSets": 2,
-         "baseSets": 4,
-         "normalSets": 4
-        }
-       },
-       {
-        "id": "db-split-squat",
-        "pattern": "LUNGE",
-        "subpattern": "SPLIT_STANCE",
-        "region": "LOWER",
-        "role": "ACCESSORY",
-        "laterality": "UNILATERAL",
-        "sets": 1,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "MODERATE",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase",
-         "Repetitions are per side: do each set on both sides; sides are never added together"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "TAPER",
-         "phaseBasis": 3,
-         "phasedSets": 1,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "db-calf-raise",
-        "pattern": "CALF",
-        "subpattern": "STRAIGHT_KNEE",
-        "region": "LOWER",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 1,
-        "reps": 7,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "FROM_LOG",
-         "unit": "KG",
-         "convention": "PER_HAND",
-         "rule": "Use the last logged load; no increase in this phase"
-        },
-        "equipment": [
-         "DUMBBELLS"
-        ],
-        "lowerDemand": "LIGHT",
-        "establishment": false,
-        "instructions": [
-         "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase"
-        ],
-        "exposure": {
-         "kind": "FROM_LOG",
-         "phase": "TAPER",
-         "phaseBasis": 3,
-         "phasedSets": 1,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       },
-       {
-        "id": "dead-bug",
-        "pattern": "TRUNK",
-        "subpattern": "ANTI_EXTENSION",
-        "region": "CORE",
-        "role": "ACCESSORY",
-        "laterality": "BILATERAL",
-        "sets": 1,
-        "reps": 10,
-        "rir": 3,
-        "restSeconds": 75,
-        "preparationMinutes": 1,
-        "load": {
-         "mode": "BODYWEIGHT",
-         "unit": "BODYWEIGHT",
-         "convention": "BODYWEIGHT"
-        },
-        "equipment": [],
-        "lowerDemand": "NONE",
-        "establishment": false,
-        "instructions": [
-         "Bodyweight: keep the reps in reserve shown"
-        ],
-        "exposure": {
-         "kind": "BODYWEIGHT",
-         "phase": "TAPER",
-         "phaseBasis": 3,
-         "phasedSets": 1,
-         "baseSets": 3,
-         "normalSets": 3
-        }
-       }
-      ],
-      "goalMode": "LOAD",
-      "establishment": false,
-      "instructions": [
-       "Warm up with easy movement and lighter ramp-up sets",
-       "Taper: fewer sets at familiar loads; no new exercises or heavier loads",
-       "Stop a set when technique slips; reps in reserve are approximate and technique governs",
-       "Log actual sets, reps, load and convention; missing effort does not mean a poor response"
-      ]
-     },
-     "explanation": null
-    },
-    {
-     "id": "w6-run-d1",
-     "date": "2026-12-08",
-     "sport": "RUN",
-     "role": "QUALITY",
-     "turn": "PM",
-     "optional": false,
-     "status": "PLANNED",
-     "executable": true,
-     "projected": false,
-     "prescription": {
-      "modality": "RUN",
-      "family": "TEN_K_SPECIFIC",
-      "durationMinutes": 28,
-      "warmupMinutes": 10,
-      "cooldownMinutes": 5,
-      "effortDomain": "TEN_K_EFFORT",
-      "effort": "Hard but controlled (about 7-8 of 10): a few words at a time; finish every repetition with form intact",
-      "equipment": [],
-      "work": {
-       "repetitions": 3,
-       "workMinutes": 3,
-       "recoveryMinutes": 2
-      },
-      "calibration": {
-       "basis": "EFFORT_ANCHORED",
-       "firstExposure": false,
-       "paceFromGoalTime": false,
-       "paceFromEasyRuns": false
-      },
-      "instructions": [
-       "Warm up 10 minutes easy",
-       "3 × 3 min — Hard but controlled (about 7-8 of 10): a few words at a time; finish every repetition with form intact; 2 min easy jog or walk between",
-       "Cool down 5 minutes easy",
-       "Hold form and effort; if effort climbs above the cue, end the hard part early — an easy finish is fine",
-       "Record repetitions completed, effort and next-day function"
-      ]
-     },
-     "explanation": "Taper: same effort, less work than the achieved peak session"
-    },
-    {
-     "id": "w6-str-d2",
-     "date": "2026-12-09",
-     "sport": "STRENGTH",
      "role": "STRENGTH_UPPER",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -5081,38 +4830,253 @@
      "explanation": null
     },
     {
-     "id": "w6-run-d3",
-     "date": "2026-12-10",
+     "id": "w6-run-d1",
+     "date": "2026-12-08",
      "sport": "RUN",
-     "role": "EASY",
-     "turn": "PM",
+     "role": "QUALITY",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
      "projected": false,
      "prescription": {
       "modality": "RUN",
-      "family": "EASY",
-      "durationMinutes": 35,
-      "warmupMinutes": 5,
+      "family": "TEN_K_SPECIFIC",
+      "durationMinutes": 28,
+      "warmupMinutes": 10,
       "cooldownMinutes": 5,
-      "effortDomain": "EASY_CONVERSATIONAL",
-      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "effortDomain": "TEN_K_EFFORT",
+      "effort": "Hard but controlled (about 7-8 of 10): a few words at a time; finish every repetition with form intact",
       "equipment": [],
+      "work": {
+       "repetitions": 3,
+       "workMinutes": 3,
+       "recoveryMinutes": 2
+      },
       "calibration": {
-       "basis": "CURRENT_EASY_EFFORT"
+       "basis": "EFFORT_ANCHORED",
+       "firstExposure": false,
+       "paceFromGoalTime": false,
+       "paceFromEasyRuns": false
       },
       "instructions": [
-       "Keep a conversational effort; slow down or walk briefly when needed",
-       "Shorten the run if easy effort cannot be maintained",
-       "Record actual minutes and effort",
-       "In the last part, 4 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
+       "Warm up 10 minutes easy",
+       "3 × 3 min — Hard but controlled (about 7-8 of 10): a few words at a time; finish every repetition with form intact; 2 min easy jog or walk between",
+       "Cool down 5 minutes easy",
+       "Hold form and effort; if effort climbs above the cue, end the hard part early — an easy finish is fine",
+       "Record repetitions completed, effort and next-day function"
+      ]
+     },
+     "explanation": "Taper: same effort, less work than the achieved peak session"
+    },
+    {
+     "id": "w6-str-d2",
+     "date": "2026-12-09",
+     "sport": "STRENGTH",
+     "role": "STRENGTH_LOWER",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "STRENGTH",
+      "family": "MAINTENANCE",
+      "durationMinutes": 23,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 3,
+      "secondsPerRep": 4,
+      "equipment": [
+       "DUMBBELLS"
       ],
-      "strides": {
-       "repetitions": 4,
-       "workSeconds": 20,
-       "recoverySeconds": 90
-      }
+      "exercises": [
+       {
+        "id": "goblet-squat",
+        "pattern": "SQUAT",
+        "subpattern": "BILATERAL_SQUAT",
+        "region": "LOWER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 2,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "SINGLE_IMPLEMENT",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase",
+         "One dumbbell or kettlebell: the load is the mass of that one implement"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "TAPER",
+         "phaseBasis": 4,
+         "phasedSets": 2,
+         "baseSets": 4,
+         "normalSets": 4
+        }
+       },
+       {
+        "id": "db-rdl",
+        "pattern": "HINGE",
+        "subpattern": "HIP_HINGE",
+        "region": "LOWER",
+        "role": "MAIN",
+        "laterality": "BILATERAL",
+        "sets": 2,
+        "reps": 5,
+        "rir": 3,
+        "restSeconds": 150,
+        "preparationMinutes": 2,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "TAPER",
+         "phaseBasis": 4,
+         "phasedSets": 2,
+         "baseSets": 4,
+         "normalSets": 4
+        }
+       },
+       {
+        "id": "db-split-squat",
+        "pattern": "LUNGE",
+        "subpattern": "SPLIT_STANCE",
+        "region": "LOWER",
+        "role": "ACCESSORY",
+        "laterality": "UNILATERAL",
+        "sets": 1,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "MODERATE",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase",
+         "Repetitions are per side: do each set on both sides; sides are never added together"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "TAPER",
+         "phaseBasis": 3,
+         "phasedSets": 1,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "db-calf-raise",
+        "pattern": "CALF",
+        "subpattern": "STRAIGHT_KNEE",
+        "region": "LOWER",
+        "role": "ACCESSORY",
+        "laterality": "BILATERAL",
+        "sets": 1,
+        "reps": 7,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "FROM_LOG",
+         "unit": "KG",
+         "convention": "PER_HAND",
+         "rule": "Use the last logged load; no increase in this phase"
+        },
+        "equipment": [
+         "DUMBBELLS"
+        ],
+        "lowerDemand": "LIGHT",
+        "establishment": false,
+        "instructions": [
+         "Use the load you logged last time for this exercise",
+         "Use the last logged load; no increase in this phase"
+        ],
+        "exposure": {
+         "kind": "FROM_LOG",
+         "phase": "TAPER",
+         "phaseBasis": 3,
+         "phasedSets": 1,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       },
+       {
+        "id": "dead-bug",
+        "pattern": "TRUNK",
+        "subpattern": "ANTI_EXTENSION",
+        "region": "CORE",
+        "role": "ACCESSORY",
+        "laterality": "BILATERAL",
+        "sets": 1,
+        "reps": 10,
+        "rir": 3,
+        "restSeconds": 75,
+        "preparationMinutes": 1,
+        "load": {
+         "mode": "BODYWEIGHT",
+         "unit": "BODYWEIGHT",
+         "convention": "BODYWEIGHT"
+        },
+        "equipment": [],
+        "lowerDemand": "NONE",
+        "establishment": false,
+        "instructions": [
+         "Bodyweight: keep the reps in reserve shown"
+        ],
+        "exposure": {
+         "kind": "BODYWEIGHT",
+         "phase": "TAPER",
+         "phaseBasis": 3,
+         "phasedSets": 1,
+         "baseSets": 3,
+         "normalSets": 3
+        }
+       }
+      ],
+      "goalMode": "LOAD",
+      "establishment": false,
+      "instructions": [
+       "Warm up with easy movement and lighter ramp-up sets",
+       "Taper: fewer sets at familiar loads; no new exercises or heavier loads",
+       "Stop a set when technique slips; reps in reserve are approximate and technique governs",
+       "Log actual sets, reps, load and convention; missing effort does not mean a poor response"
+      ]
      },
      "explanation": null
     },
@@ -5121,7 +5085,7 @@
      "date": "2026-12-10",
      "sport": "STRENGTH",
      "role": "STRENGTH_FULL_B",
-     "turn": "AM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -5328,11 +5292,47 @@
      "explanation": null
     },
     {
+     "id": "w6-run-d3",
+     "date": "2026-12-10",
+     "sport": "RUN",
+     "role": "EASY",
+     "turn": null,
+     "optional": false,
+     "status": "PLANNED",
+     "executable": true,
+     "projected": false,
+     "prescription": {
+      "modality": "RUN",
+      "family": "EASY",
+      "durationMinutes": 35,
+      "warmupMinutes": 5,
+      "cooldownMinutes": 5,
+      "effortDomain": "EASY_CONVERSATIONAL",
+      "effort": "Conversational effort (about 2-4 of 10): full sentences are possible; walk breaks are allowed",
+      "equipment": [],
+      "calibration": {
+       "basis": "CURRENT_EASY_EFFORT"
+      },
+      "instructions": [
+       "Keep a conversational effort; slow down or walk briefly when needed",
+       "Shorten the run if easy effort cannot be maintained",
+       "Record actual minutes and effort",
+       "In the last part, 4 × 20 s relaxed fast strides with 90 s easy walk/jog between; smooth, never a sprint"
+      ],
+      "strides": {
+       "repetitions": 4,
+       "workSeconds": 20,
+       "recoverySeconds": 90
+      }
+     },
+     "explanation": null
+    },
+    {
      "id": "w6-run-d5",
      "date": "2026-12-12",
      "sport": "RUN",
      "role": "LONG",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -5363,7 +5363,7 @@
      "date": "2026-12-13",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -5404,8 +5404,8 @@
      "id": "w7-str-d0",
      "date": "2026-12-14",
      "sport": "STRENGTH",
-     "role": "STRENGTH_LOWER",
-     "turn": "AM",
+     "role": "STRENGTH_UPPER",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -5418,14 +5418,15 @@
       "cooldownMinutes": 3,
       "secondsPerRep": 4,
       "equipment": [
+       "BENCH",
        "DUMBBELLS"
       ],
       "exercises": [
        {
-        "id": "goblet-squat",
-        "pattern": "SQUAT",
-        "subpattern": "BILATERAL_SQUAT",
-        "region": "LOWER",
+        "id": "db-bench-press",
+        "pattern": "PUSH",
+        "subpattern": "HORIZONTAL_PUSH",
+        "region": "UPPER",
         "role": "MAIN",
         "laterality": "BILATERAL",
         "sets": 1,
@@ -5436,18 +5437,18 @@
         "load": {
          "mode": "FROM_LOG",
          "unit": "KG",
-         "convention": "SINGLE_IMPLEMENT",
+         "convention": "PER_HAND",
          "rule": "Use the last logged load; no increase in this phase"
         },
         "equipment": [
-         "DUMBBELLS"
+         "DUMBBELLS",
+         "BENCH"
         ],
-        "lowerDemand": "MODERATE",
+        "lowerDemand": "NONE",
         "establishment": false,
         "instructions": [
          "Use the load you logged last time for this exercise",
-         "Use the last logged load; no increase in this phase",
-         "One dumbbell or kettlebell: the load is the mass of that one implement"
+         "Use the last logged load; no increase in this phase"
         ],
         "exposure": {
          "kind": "FROM_LOG",
@@ -5459,10 +5460,10 @@
         }
        },
        {
-        "id": "db-rdl",
-        "pattern": "HINGE",
-        "subpattern": "HIP_HINGE",
-        "region": "LOWER",
+        "id": "db-row",
+        "pattern": "PULL",
+        "subpattern": "HORIZONTAL_PULL",
+        "region": "UPPER",
         "role": "MAIN",
         "laterality": "BILATERAL",
         "sets": 1,
@@ -5479,7 +5480,7 @@
         "equipment": [
          "DUMBBELLS"
         ],
-        "lowerDemand": "MODERATE",
+        "lowerDemand": "NONE",
         "establishment": false,
         "instructions": [
          "Use the load you logged last time for this exercise",
@@ -5511,7 +5512,7 @@
      "date": "2026-12-15",
      "sport": "RUN",
      "role": "EASY",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -5541,7 +5542,20 @@
      "date": "2026-12-16",
      "sport": "STRENGTH",
      "role": "REST_BY_DESIGN",
-     "turn": "AM",
+     "turn": null,
+     "optional": true,
+     "status": "PLANNED",
+     "executable": false,
+     "projected": false,
+     "prescription": null,
+     "explanation": "Final days before the race: no strength in the last 3 days, and one short light session at most before that"
+    },
+    {
+     "id": "w7-str-d3",
+     "date": "2026-12-17",
+     "sport": "STRENGTH",
+     "role": "REST_BY_DESIGN",
+     "turn": null,
      "optional": true,
      "status": "PLANNED",
      "executable": false,
@@ -5554,7 +5568,7 @@
      "date": "2026-12-17",
      "sport": "RUN",
      "role": "RACE_TOUCH",
-     "turn": "PM",
+     "turn": null,
      "optional": false,
      "status": "PLANNED",
      "executable": true,
@@ -5590,24 +5604,11 @@
      "explanation": "Brief race-effort touch to stay sharp; only work already done in the build"
     },
     {
-     "id": "w7-str-d3",
-     "date": "2026-12-17",
-     "sport": "STRENGTH",
-     "role": "REST_BY_DESIGN",
-     "turn": "AM",
-     "optional": true,
-     "status": "PLANNED",
-     "executable": false,
-     "projected": false,
-     "prescription": null,
-     "explanation": "Final days before the race: no strength in the last 3 days, and one short light session at most before that"
-    },
-    {
      "id": "w7-run-d5",
      "date": "2026-12-19",
      "sport": "RUN",
      "role": "SHAKEOUT",
-     "turn": "PM",
+     "turn": null,
      "optional": true,
      "status": "PLANNED",
      "executable": true,

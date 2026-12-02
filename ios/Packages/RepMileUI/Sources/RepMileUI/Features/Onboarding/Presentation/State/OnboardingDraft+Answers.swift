@@ -4,7 +4,7 @@ import Foundation
 /// A decision still open between the Figma and the shared contract that keeps "Montar meu plano" from sending (spec §6). Nothing is sent
 /// with a value the athlete did not give (CODE_AND_ARCHITECTURE §1, PRODUCT_SCOPE "Três autoridades").
 enum BuildHold: String, CaseIterable, Sendable {
-    /// "Só corrida" / "Só força": the contract requires the other sport's minutes, long-run day and turn.
+    /// "Só corrida" / "Só força": the contract requires the other sport's minutes and long-run day.
     case singleSport = "D05"
     /// No race: the Figma never asks the plan length; the contract requires `weeks`.
     case noRaceWeeks = "D03"
@@ -124,6 +124,12 @@ extension OnboardingDraft {
                                   rpe: Double(effort), tolerated: tolerated)]
     }
 
+    /// #147 B (Founder, Day-Based Training): the athlete is never asked a shift, so none is sent. The frozen contract still requires the two
+    /// strings (`TrainingSchedule.runTurn/strengthTurn`); the engine reads any value other than AM/PM as unknown (`r6-intake.mjs` `turn`), the
+    /// same as an absent field, and plans by day (replay `results/i147-i174-day-based/scratch/i147-turnless-replay.mjs`). Never "AM" or "PM":
+    /// that would invent a shift (SSCTR accepted "" as the interim state until the D2 amendment).
+    static let noShift = ""
+
     /// The shared request, or why it cannot be sent. `today` dates the eligibility answer; `startDate` is the plan's first day, the one the
     /// athlete chose on 11b (#178). The weekdays are sent as the engine counts them, from that day (`engineDay`).
     func build(athleteId: String, today: String, startDate: String) -> IntakeBuild {
@@ -131,7 +137,7 @@ extension OnboardingDraft {
         if !h.isEmpty { return .held(h) }
         // Today only a race reaches here (D03 and D05 hold the rest): the weeks come from the race day.
         guard train == .both, let aim = runAim, let race = aim.race, let raceDay, let weeks = Self.planWeeks(start: startDate, race: raceDay),
-              let strengthAim, let age, let runMinutes, let longRunMinutes, let strengthMinutes, let longRunDay, let runTurn, let strengthTurn,
+              let strengthAim, let age, let runMinutes, let longRunMinutes, let strengthMinutes, let longRunDay,
               let equipment = equipmentCodes, let runMonths = runTrainingMonths, let strengthBand, let recent, let anchors,
               careNone || !care.isEmpty else { return .incomplete }
         var e = eligibility; e.assessedAt = today
@@ -146,7 +152,7 @@ extension OnboardingDraft {
         guard let engineStrength = engine(strengthDays), let engineRun = engine(runDays), let engineLong = Self.engineDay(longRunDay, start: startDate)
         else { return .incomplete }
         let schedule = TrainingSchedule(strengthDays: engineStrength, strengthMinutes: strengthMinutes, runDays: engineRun, runMinutes: runMinutes,
-                                        longRunMinutes: longRunMinutes, longRunDay: engineLong, runTurn: runTurn.engineTurn, strengthTurn: strengthTurn.engineTurn)
+                                        longRunMinutes: longRunMinutes, longRunDay: engineLong, runTurn: Self.noShift, strengthTurn: Self.noShift)
         return .ready(OnboardingAnswers(athlete: athlete, schedule: schedule, weeks: weeks, startDate: startDate))
     }
 

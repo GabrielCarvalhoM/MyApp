@@ -23,7 +23,7 @@ enum OnboardingDebugSeed {
         func day(_ offset: Int, from base: Date) -> String { Fmt.deviceDay(Calendar.current.date(byAdding: .day, value: offset, to: base) ?? base) }
         var d = OnboardingDraft()
         d.train = .both; d.strengthAim = .strength; d.name = "Lucas"; d.age = 32; d.heightCm = 178; d.weightKg = 76; d.appleHealthAnswered = true
-        d.runDays = [1, 3, 5, 6]; d.strengthDays = [0, 2, 3]; d.runTurn = .night; d.strengthTurn = .morning; d.longRunDay = 5
+        d.runDays = [1, 3, 5, 6]; d.strengthDays = [0, 2, 3]; d.longRunDay = 5
         d.runMinutes = 60; d.longRunMinutes = 100; d.strengthMinutes = 55; d.strengthPlace = .fullGym; d.runPlaces = [.street]; d.runDevice = .watch
         d.recentRunDays = 4; d.recentRunMinutes = 200; d.longestRunMinutes = 80; d.runBand = .overTwoYears
         d.hasResult = true; d.resultDistance = .fiveK; d.resultMinutes = 21; d.resultSeconds = 48; d.resultDay = day(-6, from: now)

@@ -16,6 +16,10 @@ struct WeekPanels: View {
     var onSelect: (TodayContent.Mark) -> Void = { _ in }
     /// Focus a day (nil: back to the default). Not offered under a hold: then nothing but the hold is in focus.
     var onFocus: ((String) -> Void)?
+    /// #192 A: today's sessions to do can be picked; VoiceOver says which one is selected and what a tap on each card does.
+    var choosing = false
+    /// The highlighted session cannot start (host startability): its card shows the lock, never ▶; the halo stays (visual #188 r2 P3).
+    var nextBlocked = false
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -160,9 +164,15 @@ struct WeekPanels: View {
             }
             ForEach(day.marks) { m in
                 let top: CGFloat = (m.sport == .run ? 42 : 174) * k
-                Button { onSelect(m) } label: { card(m) }
-                    .buttonStyle(PressableStyle())
+                // QRE #188 r3 P3: a held card ("Pausado") starts and opens nothing (the tap never opened anything under a hold): it is no
+                // button, so VoiceOver does not announce one.
+                Group {
+                    if m.status == .held { card(m) } else { Button { onSelect(m) } label: { card(m) }.buttonStyle(PressableStyle()) }
+                }
                     .offset(x: 8 * k, y: top)
+                    .accessibilityAddTraits(choosing && day.isToday && m.status == .next ? .isSelected : [])
+                    .accessibilityHint(choosing && day.isToday && m.status == .planned ? L.t("today.card.hint.pick")
+                                       : choosing && day.isToday && m.status == .next ? L.t("today.card.hint.open") : "")
                     .accessibilityIdentifier("today-card-\(m.session.id)")
                 if m.status == .next {
                     RoundedRectangle(cornerRadius: 20 * k, style: .continuous).strokeBorder(RM.Palette.agora, lineWidth: 2)
@@ -180,14 +190,30 @@ struct WeekPanels: View {
         let fg = filled ? m.sport.onFilled : RM.Palette.textoPrimario
         let sub = filled ? m.sport.onFilled.opacity(0.9) : RM.Palette.textoSecundario
         let accent = filled ? m.sport.onFilled : held ? RM.Palette.textoSecundario : m.sport.color
+        let done = m.status == .done
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6 * k) {
-                RMIconView(m.status == .done ? .check : held ? .pausa : m.sport.icon, size: 16 * k)
-                Text(m.label).rmText(.micro, accent).lineLimit(1).minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-                if m.status == .next { RMIconView(.play, size: 14 * k) }
+            if done {
+                // `508:149` "Feito": the state in a fundo/app pill (check + label, texto/primário), the sport's icon on the right.
+                HStack(spacing: 6 * k) {
+                    HStack(spacing: 5 * k) {
+                        RMIconView(.check, size: 13 * k)
+                        Text(m.label).rmText(.micro, RM.Palette.textoPrimario).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .foregroundStyle(RM.Palette.textoPrimario)
+                    .padding(.leading, 7 * k).padding(.trailing, 10 * k).padding(.vertical, 4 * k)
+                    .background(RM.Palette.fundoApp, in: Capsule())
+                    Spacer(minLength: 0)
+                    RMIconView(m.sport.icon, size: 16 * k).foregroundStyle(accent)
+                }
+            } else {
+                HStack(spacing: 6 * k) {
+                    RMIconView(held ? .pausa : m.sport.icon, size: 16 * k)
+                    Text(m.label).rmText(.micro, accent).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    if m.status == .next { RMIconView(nextBlocked ? .cadeado : .play, size: 14 * k) }
+                }
+                .foregroundStyle(accent)
             }
-            .foregroundStyle(accent)
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 1) {
                 Text(m.title).rmText(.titulo, fg).lineLimit(1).minimumScaleFactor(0.7)
@@ -201,7 +227,15 @@ struct WeekPanels: View {
             if filled { shape.fill(m.sport.filled) } else if held { HeldPill.fill(shape) } else {
                 shape.fill(m.sport.soft).overlay(shape.strokeBorder(m.sport.color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
             }
+            // Visual #188 P2-B (`508:149`): a done card is muted, never the highlighted one's look: the sport fill at 60 % (below) with the
+            // large check ("Marca de feito", 14 %) behind its text.
+            if done {
+                RMIconView(.check, size: 136 * k).foregroundStyle(m.sport.onFilled).opacity(0.14)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).offset(x: 62 * k, y: 8 * k).accessibilityHidden(true)
+            }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 16 * k, style: .continuous))
+        .opacity(done ? 0.6 : 1)
         .accessibilityElement(children: .combine)
     }
 
@@ -209,7 +243,7 @@ struct WeekPanels: View {
         let name = (day.isToday ? L.t("today.week.label") + ", " : "") + Fmt.weekdayName(day.date)
         guard !day.isRest else { return name + ", " + L.t("today.hero.rest") }
         return name + ", " + day.marks.map { m in
-            [m.title, m.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }, Self.statusText(m.status)]
+            [m.title, m.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }, m.label]
                 .compactMap { $0 }.joined(separator: " ")
         }.joined(separator: "; ")
     }
@@ -219,7 +253,7 @@ struct WeekPanels: View {
         case .done: L.t("today.card.done")
         case .missed: L.t("today.card.missed")
         case .held: L.t("today.card.paused")
-        case .next: L.t("today.card.next")
+        case .next: L.t("today.card.today")   // only today has a next session; never "Próxima" beside another of today (#147 B)
         case .planned: L.t("today.card.planned")
         }
     }

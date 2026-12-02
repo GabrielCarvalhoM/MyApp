@@ -270,7 +270,6 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertNil(m.sheet)
         m.subscriptionDone()
         XCTAssertEqual(m.phase, .firstWeek)
-        XCTAssertFalse(OBBuild.accountAvailable, "no account service in V1 yet (#28)")
     }
 
     /// D21 A (#113): × goes straight to "Retomar o cadastro", the answers kept; no confirmation (nothing is lost).

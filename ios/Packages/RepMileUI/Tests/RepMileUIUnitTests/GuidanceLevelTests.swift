@@ -134,12 +134,13 @@ final class GuidanceLevelTests: XCTestCase {
     func testEveryCaptureOfFrontCDecodes() throws {
         let index = try JSONSerialization.jsonObject(with: Data(contentsOf: Repo.captures.appendingPathComponent("INDEX.json"))) as? [String: Any]
         let files = try XCTUnwrap(index?["files"] as? [[String: Any]]).compactMap { ($0["file"] as? String)?.replacingOccurrences(of: ".json", with: "") }
-        XCTAssertEqual(files.count, 38)
+        XCTAssertEqual(files.count, 49)
         // #101 added `onboard-clinical` (an enrolment refused for a sign: no decision, so no guidance level) and Lucas' record after the
         // onboarding (`lucas-*`, and `lucas10-*` for SSCTR N1: plan, sessions, presentation, projections), like the plan view: not decisions.
         // #159 added `race29-*` (a plan view and its projection); #160 `nf-hold-*` (the engine's HOLD: no route, pinned in HoldAnswerTests);
-        // #178 `i178-*` (plans starting on the day picked on 11b).
-        let unrouted = ["plan-blocked-urgent", "onboard-clinical"], prefixes = ["lucas-", "lucas10-", "race29-", "nf-hold-", "i178-"]
+        // #178 `i178-*` (plans starting on the day picked on 11b); #147 B `double-day-*` (Lucas' onboard answer and record on his double
+        // day, before and after the strength report: no decision).
+        let unrouted = ["plan-blocked-urgent", "onboard-clinical"], prefixes = ["lucas-", "lucas10-", "race29-", "nf-hold-", "i178-", "double-day-"]
         for name in files where !unrouted.contains(name) && !prefixes.contains(where: name.hasPrefix) { XCTAssertNotNil(try capture(name).clinicalGuidance, name) }
         for name in files where name.hasPrefix("nf-hold-") { XCTAssertNil(try capture(name).clinicalGuidance, name) }
     }

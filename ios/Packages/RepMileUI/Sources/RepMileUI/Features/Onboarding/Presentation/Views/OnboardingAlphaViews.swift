@@ -1,36 +1,33 @@
 import SwiftUI
 
-/// What this build can do (#28): no account service exists yet, so the alpha-local variants of the Figma are shown (D18, #113).
-enum OBBuild {
-    static let accountAvailable = false
-}
-
-/// 32 "Salvar o plano · alpha local" (`1491:8743`): the plan stays on this iPhone; every account way in is shown unavailable; the way on is
-/// "Continuar neste iPhone". Nothing simulates a remote account.
-struct OnboardingAlphaAccountSheet: View {
+/// 32 "Seu plano fica neste iPhone" (`837:1323`, sheet `1791:10754`; Founder #174 option A): V1 has no account backend (#28), so the sheet
+/// says where the plan lives and offers the one way on that works, "Continuar neste iPhone". No account button, no "Já tenho conta", no
+/// "Em breve": login, sync/backup and subscription stay tracked in #28 for when a backend exists. The text is true of the composed app: the
+/// record, the run recordings and the onboarding draft live in Application Support (excluded from the device backup) and go with the app;
+/// the Keychain keeps only the record's integrity key and anchor (`ThisDeviceOnly`, no plan or log), which the next install's first launch
+/// removes (CoachingHost `FirstLaunch`). Sized to its content and scrolling at large text, so the legal line is never cut.
+struct OnboardingLocalPlanSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let continueHere: () -> Void
+    /// The content's height: the sheet is as tall as what it says (visual #188 P3), never a fixed guess that leaves a gap.
+    @State private var contentHeight: CGFloat = 330
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L.t("ob.alpha.title")).rmText(.titulo).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                    Text(L.t("ob.alpha.body")).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+                    Text(L.t("ob.local.title")).rmText(.titulo).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text(L.t("ob.local.body")).rmText(.corpo, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L.t("ob.alpha.unavailable")).rmText(.micro, RM.Palette.textoTerciario)
-                    OBPrimaryButton(title: L.t("ob.account.apple"), enabled: false, outlinedWhenDisabled: true, height: 56, id: "ob-account-apple") {}
-                    OBSecondaryButton(title: L.t("ob.account.google"), enabled: false, id: "ob-account-google") {}
-                    OBSecondaryButton(title: L.t("ob.account.email"), enabled: false, id: "ob-account-email") {}
-                }
-                OBPrimaryButton(title: L.t("ob.alpha.continue"), height: 56, id: "ob-continue-here", action: continueHere)
-                Text(L.t("ob.alpha.haveAccount")).rmText(.rotulo, RM.Palette.textoTerciario).multilineTextAlignment(.center)
+                OBPrimaryButton(title: L.t("ob.local.continue"), height: 56, id: "ob-continue-here", action: continueHere)
+                // No terms or privacy document exists yet: the two names are said as the Figma draws them, without a link.
+                Text(L.t("ob.local.terms")).rmText(.detalhe, RM.Palette.textoTerciario).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
             }
             .padding(.horizontal, RM.Space.gutter).padding(.top, 24).padding(.bottom, 8)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(500), .large])
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(contentHeight + 12), .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(RM.Palette.fundoElevado)
         .accessibilityElement(children: .contain).accessibilityIdentifier("ob-account")

@@ -1,0 +1,131 @@
+
+== two sports, shared Thursday
+-- PM/AM: onboard ok=true status=PROPOSED enrolled=true
+{
+ "state": "VALID_PLAN",
+ "negotiation": [],
+ "week0": [
+  "2026-10-26 STRENGTH STRENGTH_LOWER turn=AM b2b=0 LOWER 28min",
+  "2026-10-27 RUN EASY turn=PM b2b=0 EASY 40min",
+  "2026-10-28 STRENGTH STRENGTH_UPPER turn=AM b2b=0 UPPER 28min",
+  "2026-10-29 RUN EASY turn=PM b2b=0 EASY 40min",
+  "2026-10-29 STRENGTH STRENGTH_FULL_B turn=AM b2b=0 FULL_BODY 30min",
+  "2026-10-31 RUN LONG turn=PM b2b=0 LONG 80min",
+  "2026-11-01 RUN EASY turn=PM b2b=0 EASY 40min"
+ ],
+ "weekly": "7,7,7,7,7,7,7,7"
+}
+  PASS two sports, shared Thursday / PM/AM: enrolled, not blocked (state VALID_PLAN)
+  PASS two sports, shared Thursday / PM/AM: no blocking negotiation
+-- empty: onboard ok=true status=PROPOSED enrolled=true
+{
+ "state": "VALID_PLAN",
+ "negotiation": [
+  "SHARED_DAY_TURN_UNKNOWN",
+  "BACK_TO_BACK_CONFIRMATION"
+ ],
+ "week0": [
+  "2026-10-26 STRENGTH STRENGTH_LOWER b2b=0 LOWER 28min",
+  "2026-10-27 RUN EASY b2b=0 EASY 40min",
+  "2026-10-28 STRENGTH STRENGTH_UPPER b2b=0 UPPER 28min",
+  "2026-10-29 STRENGTH STRENGTH_FULL_B b2b=0 FULL_BODY 30min",
+  "2026-10-29 RUN EASY b2b=1 EASY 40min",
+  "2026-10-31 RUN LONG b2b=0 LONG 80min",
+  "2026-11-01 RUN EASY b2b=0 EASY 40min"
+ ],
+ "weekly": "7,7,7,7,7,7,7,7"
+}
+  PASS two sports, shared Thursday / empty: enrolled, not blocked (state VALID_PLAN)
+  PASS two sports, shared Thursday / empty: no blocking negotiation
+  PASS two sports, shared Thursday / empty: no session carries a shift
+  PASS two sports, shared Thursday / empty: no answer the app reads (onboard, plan, sessions, presentation, status) carries a shift negotiation or the back-to-back order
+-- replanning, 2026-10-29 unavailable: ok=true status=MODIFY action=RESCHEDULE_WITHIN_WEEK reason=Sessions on the unavailable date are moved within chosen days when that adds no interference, otherwise skipped without debt error=
+  PASS replanning on the shared day answers without an error
+-- restart with other days, turns "": ok=true 
+  PASS restart with "" turns answers ok
+-- absent: onboard ok=true status=PROPOSED enrolled=true
+{
+ "state": "VALID_PLAN",
+ "negotiation": [
+  "SHARED_DAY_TURN_UNKNOWN",
+  "BACK_TO_BACK_CONFIRMATION"
+ ],
+ "week0": [
+  "2026-10-26 STRENGTH STRENGTH_LOWER b2b=0 LOWER 28min",
+  "2026-10-27 RUN EASY b2b=0 EASY 40min",
+  "2026-10-28 STRENGTH STRENGTH_UPPER b2b=0 UPPER 28min",
+  "2026-10-29 STRENGTH STRENGTH_FULL_B b2b=0 FULL_BODY 30min",
+  "2026-10-29 RUN EASY b2b=1 EASY 40min",
+  "2026-10-31 RUN LONG b2b=0 LONG 80min",
+  "2026-11-01 RUN EASY b2b=0 EASY 40min"
+ ],
+ "weekly": "7,7,7,7,7,7,7,7"
+}
+  PASS two sports, shared Thursday / absent: enrolled, not blocked (state VALID_PLAN)
+  PASS two sports, shared Thursday / absent: no blocking negotiation
+  PASS two sports, shared Thursday / absent: no session carries a shift
+  PASS two sports, shared Thursday / absent: no answer the app reads (onboard, plan, sessions, presentation, status) carries a shift negotiation or the back-to-back order
+  PASS two sports, shared Thursday: "" and absent give the same plan (days, sports, roles, families, minutes)
+  INFO two sports, shared Thursday: PM/AM vs "" plan identical? false
+
+== run only
+-- PM/AM: onboard ok=true status=PROPOSED enrolled=true
+{
+ "state": "VALID_PLAN",
+ "negotiation": [],
+ "week0": [
+  "2026-10-27 RUN EASY turn=PM b2b=0 EASY 40min",
+  "2026-10-29 RUN EASY turn=PM b2b=0 EASY 40min",
+  "2026-10-31 RUN LONG turn=PM b2b=0 LONG 80min",
+  "2026-11-01 RUN EASY turn=PM b2b=0 EASY 40min"
+ ],
+ "weekly": "4,4,4,4,4,4,4,4"
+}
+  PASS run only / PM/AM: enrolled, not blocked (state VALID_PLAN)
+  PASS run only / PM/AM: no blocking negotiation
+-- empty: onboard ok=true status=PROPOSED enrolled=true
+{
+ "state": "VALID_PLAN",
+ "negotiation": [],
+ "week0": [
+  "2026-10-27 RUN EASY b2b=0 EASY 40min",
+  "2026-10-29 RUN EASY b2b=0 EASY 40min",
+  "2026-10-31 RUN LONG b2b=0 LONG 80min",
+  "2026-11-01 RUN EASY b2b=0 EASY 40min"
+ ],
+ "weekly": "4,4,4,4,4,4,4,4"
+}
+  PASS run only / empty: enrolled, not blocked (state VALID_PLAN)
+  PASS run only / empty: no blocking negotiation
+  PASS run only / empty: no session carries a shift
+  PASS run only / empty: no answer the app reads (onboard, plan, sessions, presentation, status) carries a shift negotiation or the back-to-back order
+-- absent: onboard ok=true status=PROPOSED enrolled=true
+{
+ "state": "VALID_PLAN",
+ "negotiation": [],
+ "week0": [
+  "2026-10-27 RUN EASY b2b=0 EASY 40min",
+  "2026-10-29 RUN EASY b2b=0 EASY 40min",
+  "2026-10-31 RUN LONG b2b=0 LONG 80min",
+  "2026-11-01 RUN EASY b2b=0 EASY 40min"
+ ],
+ "weekly": "4,4,4,4,4,4,4,4"
+}
+  PASS run only / absent: enrolled, not blocked (state VALID_PLAN)
+  PASS run only / absent: no blocking negotiation
+  PASS run only / absent: no session carries a shift
+  PASS run only / absent: no answer the app reads (onboard, plan, sessions, presentation, status) carries a shift negotiation or the back-to-back order
+  PASS run only: "" and absent give the same plan (days, sports, roles, families, minutes)
+  INFO run only: PM/AM vs "" plan identical? true
+
+== strength only
+-- PM/AM: onboard ok=true status=INVALID_INPUT enrolled=false {"ok":true,"status":"INVALID_INPUT","missingInputs":[],"errors":["schedule.longRunDay.mustBeChosenRunDay"],"reason":"Input facts are malformed or contradictory","enrolled":false,"warningSignScreen":null,"viewError":{"code":"NOT_ENROLLED","message":"No plan for this athlete"},"state":"NO_DATA"}
+  PASS strength only / PM/AM: refused only for the D05 long-run day, not for the turn
+-- empty: onboard ok=true status=INVALID_INPUT enrolled=false {"ok":true,"status":"INVALID_INPUT","missingInputs":[],"errors":["schedule.longRunDay.mustBeChosenRunDay"],"reason":"Input facts are malformed or contradictory","enrolled":false,"warningSignScreen":null,"viewError":{"code":"NOT_ENROLLED","message":"No plan for this athlete"},"state":"NO_DATA"}
+  PASS strength only / empty: refused only for the D05 long-run day, not for the turn
+-- absent: onboard ok=true status=INVALID_INPUT enrolled=false {"ok":true,"status":"INVALID_INPUT","missingInputs":[],"errors":["schedule.longRunDay.mustBeChosenRunDay"],"reason":"Input facts are malformed or contradictory","enrolled":false,"warningSignScreen":null,"viewError":{"code":"NOT_ENROLLED","message":"No plan for this athlete"},"state":"NO_DATA"}
+  PASS strength only / absent: refused only for the D05 long-run day, not for the turn
+  PASS strength only: "" and absent give the same plan (days, sports, roles, families, minutes)
+  INFO strength only: PM/AM vs "" plan identical? true
+
+ALL PASS

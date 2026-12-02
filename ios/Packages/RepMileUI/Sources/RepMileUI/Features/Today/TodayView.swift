@@ -1,3 +1,4 @@
+import Accessibility
 import CoachingPresentation
 import SwiftUI
 
@@ -18,26 +19,36 @@ struct TodayView: View {
     var scrolled: () -> Void = {}
     /// The day the athlete tapped in the strip (#146); nil = the default (today).
     @State private var focus: String?
+    /// The session of today the athlete tapped on a double day (#147 B): it takes the highlight and the start; nil = the one drawn on top.
+    @State private var selected: String?
+    /// #192 A: "Toque no outro treino para começar por ele" shows, discreetly, until the athlete's first pick of the day (no modal, no
+    /// tutorial).
+    @State private var picked = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let plan = model.plan {
             let content = TodayContent.build(plan: plan, logged: model.logged, presentation: model.presentation, weekPlan: model.weekPlan,
                                              paused: [.outsideV1Scope, .clinicalHumanRequired].contains(model.globalGate),
-                                             focus: focus, startability: model.startability(of:))
+                                             focus: focus, selected: selected, startability: model.startability(of:))
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header(content)
                     hero(content)
                     banner(plan, paused: content.paused)
-                    WeekPanels(days: content.days, label: content.weekLabel, onSelect: { openSession($0.session) },
-                               onFocus: content.paused ? nil : { setFocus($0) })
+                    WeekPanels(days: content.days, label: content.weekLabel, onSelect: { tap($0, content) },
+                               onFocus: content.paused ? nil : { setFocus($0) }, choosing: content.choosing,
+                               nextBlocked: content.next != nil && content.startability != .startable)
                         .padding(.top, 22)
                         .id(TodayAnchor.week)
                     if let s = content.summary {
                         Text(s).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.top, 6).padding(.horizontal, RM.Space.gutter)
+                    }
+                    if content.pickHint && !picked && model.globalGate == nil {
+                        Text(L.t("today.pick.hint")).rmText(.detalhe, RM.Palette.textoTerciario).multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity).padding(.top, 2).padding(.horizontal, RM.Space.gutter).accessibilityIdentifier("today-pick-hint")
                     }
                     actions(content)
                     if let race = content.race { raceCard(race, content: content).padding(.top, 28).padding(.horizontal, RM.Space.gutter).id(TodayAnchor.race) }
@@ -59,9 +70,9 @@ struct TodayView: View {
             .background(alignment: .top) { RMGlow(color: Self.glowColor(content)) }
             .overlay(alignment: .top) { StatusBarShade(glow: Self.glowColor(content)) }
             .accessibilityIdentifier("screen-today")
-            .onChange(of: plan.today) { focus = nil }
+            .onChange(of: plan.today) { focus = nil; selected = nil; picked = false }
             // QRE #167 P3: a hold or a host gate clears the focus, so it never comes back by itself when the hold ends.
-            .onChange(of: content.paused) { _, paused in if paused { focus = nil } }
+            .onChange(of: content.paused) { _, paused in if paused { focus = nil; selected = nil } }
             .task(id: scrollTo) {
                 guard let scrollTo else { return }
                 proxy.scrollTo(scrollTo, anchor: .top)
@@ -76,6 +87,15 @@ struct TodayView: View {
         guard !c.paused else { return RM.Palette.luzNeutra }
         if c.awayFromToday { return c.days.first { $0.isFocused }?.marks.first?.sport.glow ?? RM.Palette.luzNeutra }   // `575:2152`
         return (c.next?.sport ?? c.days.first { $0.isToday }?.marks.first?.sport)?.glow ?? RM.Palette.luzNeutra
+    }
+
+    /// A tap on today's other session still to do moves the highlight and the start to it (#147 B; #192 A, Founder comment 7333135338);
+    /// any other card opens its session, as before. VoiceOver hears the start's new destination.
+    private func tap(_ m: TodayContent.Mark, _ c: TodayContent) {
+        guard c.choosing, m.status == .planned, m.session.date == model.plan?.today else { return openSession(m.session) }
+        let pick = { selected = m.session.id; picked = true }
+        if reduceMotion { pick() } else { withAnimation(.snappy(duration: 0.25), pick) }
+        AccessibilityNotification.Announcement(L.f("today.start", m.title.lowercased(with: Fmt.locale))).post()
     }
 
     /// Today itself, or no day in this week, is the default focus (nil).
