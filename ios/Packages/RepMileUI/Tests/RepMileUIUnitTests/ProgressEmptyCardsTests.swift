@@ -131,9 +131,53 @@ final class ProgressEmptyCardsTests: XCTestCase {
         XCTAssertEqual(s.loads, .empty(ProgressCardStates.emptyNeutral))
         XCTAssertEqual(s.split, .empty(ProgressCardStates.emptyNeutral))
         let m = PlanMonthModel(weeks: w, today: h.today, weekPlan: [], offset: 0)
-        let n = PlanMonthNotes(weeks: w, weekPlan: [], logged: l, today: h.today, currentIndex: h.weekIndex, isInMonth: m.isInMonth, paused: true, gated: true)
+        let n = PlanMonthNotes(weeks: w, weekPlan: [], logged: l, today: h.today, currentIndex: h.weekIndex, isInMonth: m.isInMonth, paused: true)
         XCTAssertEqual(n.card?.title, "Contagem em pausa.")
-        XCTAssertNil(n.card?.body, "no 'Próxima' under a hold")
+        XCTAssertNil(n.card?.body, "paused alone (no gate flag): no 'Próxima', no minutes")
+    }
+
+    /// QRE #213 R2 P1: from the hold's second day sessions are due, and paused still wins in both screens (no "0 de 2", no minutes).
+    func testAHoldKeepsTheCountPausedOnceSessionsAreDue() throws {
+        let h = held, today = "2026-11-19"
+        let w = [try XCTUnwrap(h.week)]
+        let l = logged("i178-today-logged")
+        let d = digest(w, l, w1WeekPlan, today: today, current: h.weekIndex)
+        XCTAssertGreaterThan(d.due, 0, "Tuesday and Wednesday are behind")
+        XCTAssertEqual(d.planCount(paused: true), .paused)
+        XCTAssertEqual(ProgressDigest.weekCount(try XCTUnwrap(d.current), paused: true), .paused)
+        let m = PlanMonthModel(weeks: w, today: today, weekPlan: [], offset: 0)
+        let n = PlanMonthNotes(weeks: w, weekPlan: [], logged: l, today: today, currentIndex: h.weekIndex, isInMonth: m.isInMonth, paused: true)
+        XCTAssertEqual(n.card?.title, "Contagem em pausa.")
+        XCTAssertNil(n.card?.body, "no minutes of the sessions the hold withholds")
+    }
+
+    /// QRE #213 R2 P2: weeks not read are no evidence of a plan without running: neutral, never "not in your plan".
+    func testUnreadWeeksAreNeutralNotAPlanWithoutRunning() {
+        let d = ProgressDigest(weeks: [], logged: nil, weekPlan: nil, today: nil, currentIndex: nil, totalWeeks: nil)
+        let s = ProgressCardStates(digest: d, weeks: [], entries: [], readings: nil, paused: false)
+        XCTAssertNil(s.capacity)
+        XCTAssertEqual(s.estimates, .empty(ProgressCardStates.emptyNeutral))
+        XCTAssertEqual(s.results, .empty(ProgressCardStates.emptyNeutral))
+        let strength = try! Repo.store.decode([Week].self, "i208-strength-only-sessions", at: "weeks")
+        let paused = ProgressCardStates(digest: d, weeks: strength, entries: [], readings: readings("i208-strength-only-presentation"), paused: true)
+        XCTAssertEqual(paused.estimates, .empty(ProgressCardStates.emptyNeutral), "paused: neutral, whatever the plan")
+    }
+
+    /// QRE #213 R2 P3-2: the screens' `paused` is `AppModel.countPaused`, the run-safety gate (hold, block, outside scope, screen required).
+    @MainActor
+    func testCountPausedIsTheRunSafetyGate() async {
+        func loaded(_ scenario: Scenario) async -> AppModel {
+            let m = AppModel(reader: FixtureCoachingReader(scenario: scenario, store: Repo.store), writer: FixtureCoachingWriter(store: Repo.store),
+                             health: FixtureHealthIngestStatus(queued: 0), athleteName: "Teste")
+            await m.load()
+            return m
+        }
+        for (scenario, paused) in [(Scenario.today, false), (.blocked, true), (.screenRequired, true), (.restartOutsideScope, true), (.clockUntrusted, false)] {
+            let m = await loaded(scenario)
+            XCTAssertEqual(m.countPaused, paused, scenario.id)
+        }
+        let clock = await loaded(.clockUntrusted)
+        XCTAssertNotNil(clock.globalGate, "a clock gate drops 'Próxima' (gated) without pausing the count")
     }
 
     func testAHostGateDropsTheNextSession() {

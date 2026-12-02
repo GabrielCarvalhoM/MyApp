@@ -51,7 +51,9 @@ struct ProgressCardStates: Equatable {
         let calibration = readings?.runCalibration
         // A milestone only while the engine computes the reading (QRE #213 P2): off or absent, the empty state names none.
         let status = calibration?.status.raw
-        let noRun = !weeks.contains { $0.sessions.contains { $0.sport.raw == "RUN" } }
+        // "Not in your plan" only from weeks actually read, the engine's NOT_APPLICABLE and no hold (QRE #213 R2 P2): unread weeks are
+        // no evidence of a plan without running.
+        let noRun = !weeks.isEmpty && status == "NOT_APPLICABLE" && !paused && !weeks.contains { $0.sessions.contains { $0.sport.raw == "RUN" } }
         let runEmpty: (String) -> String = { milestone in
             if noRun { return Self.emptyNoRun }
             if paused || status == nil || status == "DISABLED" || status == "NOT_APPLICABLE" { return Self.emptyNeutral }
@@ -73,9 +75,9 @@ struct ProgressCardStates: Equatable {
     }
 }
 
-/// The plan's count, one rule for Progresso (`728:104`, `728:125`) and Plano › Mês (`596:1781`): the sessions due so far once one is due;
-/// before that, paused (a hold, a block or a run-safety gate: no number, QRE #213 P1), else the week's sessions that can still be done
-/// (`countable`: executable and not projected) with nothing done ("0 de 7 previstas"); none: the count has not started.
+/// The plan's count, one rule for Progresso (`728:104`, `728:125`) and Plano › Mês (`596:1781`): paused first, whatever is due (a hold, a
+/// block or a run-safety gate: no number, QRE #213 P1 and R2 P1); then the sessions due so far once one is due; else the week's sessions
+/// that can still be done (`countable`: executable and not projected) with nothing done ("0 de 7 previstas"); none: not started.
 enum PlanCount: Equatable {
     case due(done: Int, of: Int)
     case week(planned: Int)
@@ -87,10 +89,16 @@ enum PlanCount: Equatable {
     }
 
     static func make(due: Int, done: Int, weekPlanned: Int, paused: Bool) -> PlanCount {
-        if due > 0 { return .due(done: done, of: due) }
         if paused { return .paused }
+        if due > 0 { return .due(done: done, of: due) }
         return weekPlanned > 0 ? .week(planned: weekPlanned) : .notStarted
     }
+}
+
+extension AppModel {
+    /// Progresso and Plano › Mês pause their count and promise nothing (QRE #213 P1): a hold, a block or a run-safety gate, and no plan read
+    /// (fail closed), exactly `unplannedRunGate`.
+    var countPaused: Bool { unplannedRunGate != nil }
 }
 
 extension ProgressDigest {

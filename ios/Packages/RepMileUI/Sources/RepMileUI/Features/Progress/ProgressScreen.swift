@@ -27,7 +27,7 @@ struct ProgressScreen: View {
         ProgressCardStates(digest: d, weeks: model.weeks, entries: model.logged?.entries ?? [], readings: model.presentation?.readings, paused: paused)
     }
     /// A hold, a block or a run-safety gate (nil plan included: fail closed): counts and empty states promise nothing (QRE #213 P1).
-    private var paused: Bool { model.unplannedRunGate != nil }
+    private var paused: Bool { model.countPaused }
 
     var body: some View {
         ScrollView {

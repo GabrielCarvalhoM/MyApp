@@ -58,6 +58,8 @@ struct PlanMonthNotes: Equatable {
     /// #208 (Founder, 02/12; the card is always there): nothing due yet (the plan's first day) is a real zero against the week's planned
     /// sessions, "0 de 7 sessões feitas nesta semana"; with no session planned in today's week yet, the count has not started.
     static func toDate(weeks: [Week], logged: LoggedEntries?, today: String, paused: Bool = false, gated: Bool = false) -> Card {
+        // Paused (QRE #213 R2 P1): no count, no minutes of sessions the hold withholds, no next session.
+        if paused { return Card(label: L.t("plan.month.toDate.label"), title: L.t("plan.month.toDate.paused"), body: nil) }
         let entries = (logged?.entries ?? []).filter { !$0.superseded && !$0.unplanned }
         func entry(_ s: PlannedSession) -> LoggedEntry? { entries.first { $0.sessionId == s.id && $0.date == s.date } }
         let sessions = weeks.flatMap(\.sessions).filter { $0.status.raw != "REST" && $0.status.raw != "SKIPPED" }.sorted(by: TodayContent.dayOrder)

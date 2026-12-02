@@ -50,7 +50,7 @@ struct PlanScreen: View {
                         PlanWeekView(weekIndex: $weekIndex, openSession: openSession, cantThisDay: cantThisDay)
                     case .month:
                         PlanMonthView(weeks: allWeeks, today: model.plan?.today ?? "", logged: model.logged, weekPlan: model.weekPlan?.weeks ?? [],
-                                      currentIndex: model.plan?.weekIndex, paused: model.unplannedRunGate != nil, gated: model.globalGate != nil).padding(.top, 20)
+                                      currentIndex: model.plan?.weekIndex, paused: model.countPaused, gated: model.globalGate != nil).padding(.top, 20)
                     case .phases:
                         PlanPhasesTab(model: PlanPhasesModel(weeks: allWeeks, weekPlan: model.weekPlan?.weeks ?? [], logged: model.logged,
                                                              today: model.plan?.today ?? "", currentIndex: model.plan?.weekIndex, totalWeeks: model.plan?.weeks),
