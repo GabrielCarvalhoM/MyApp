@@ -20,7 +20,7 @@ final class DebugRouteTests: XCTestCase {
         let expected: [(String, DebugRoute)] = [
             ("today", .today), ("today/week", .todayWeek), ("today/race", .todayRace),
             ("plan", .plan(.week)), ("plan/week", .plan(.week)), ("plan/month", .plan(.month)), ("plan/phases", .plan(.phases)),
-            ("session/w0-run-d6", .session(id: "w0-run-d6")), ("history", .history), ("progress", .progress), ("profile", .profile),
+            ("session/w0-run-d6", .session(id: "w0-run-d6")), ("history", .history), ("progress", .progress(.general)), ("progress/run", .progress(.run)), ("progress/strength", .progress(.strength)), ("profile", .profile),
             ("profile/zones", .zones), ("profile/data", .dataPrivacy), ("run", .run), ("add", .sheet(.add)), ("changes", .sheet(.changes)), ("not-feeling", .sheet(.notFeeling)),
             ("readiness", .sheet(.readiness)),
         ]
@@ -66,7 +66,8 @@ final class DebugRouteTests: XCTestCase {
         XCTAssertEqual(land(.plan(.month)), .init(tab: .plan, planSegment: .month))
         XCTAssertEqual(land(.plan(.phases)), .init(tab: .plan, planSegment: .phases))
         XCTAssertEqual(land(.history), .init(tab: .history))
-        XCTAssertEqual(land(.progress), .init(tab: .progress))
+        XCTAssertEqual(land(.progress(.general)), .init(tab: .progress))
+        XCTAssertEqual(land(.progress(.strength)), .init(tab: .progress, progressTab: .strength))
         XCTAssertEqual(land(.profile), .init(todayPath: [.profile]))
         XCTAssertEqual(land(.zones), .init(todayPath: [.profile, .hrZones]))
         XCTAssertEqual(land(.dataPrivacy), .init(todayPath: [.profile, .dataPrivacy]))

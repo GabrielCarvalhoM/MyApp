@@ -8,7 +8,7 @@ import Foundation
 /// Without the argument nothing changes; the live composition never reads it; a Release build has none of this file (strings check, #98).
 ///
 /// Destinations (Figma screen map): `today`, `today/week` (Hoje scrolled to the week strip), `today/race` (to the race card), `plan` (`plan/week`), `plan/month`, `plan/phases`, `session/<fixture session id>`, `history`,
-/// `progress`, `profile`, `profile/zones`, `run` (starts today's next session, as "Começar"), `add`, `changes`, `not-feeling`, `readiness`.
+/// `progress` (`progress/run`, `progress/strength`: the Corrida and Força tabs, #208), `profile`, `profile/zones`, `run` (starts today's next session, as "Começar"), `add`, `changes`, `not-feeling`, `readiness`.
 enum DebugRoute: Equatable {
     enum Sheet: String, CaseIterable { case add, changes, notFeeling = "not-feeling", readiness }
 
@@ -18,7 +18,7 @@ enum DebugRoute: Equatable {
     case plan(PlanScreen.Segment)
     case session(id: String)
     case history
-    case progress
+    case progress(ProgressScreen.Tab)
     case profile
     case zones
     case dataPrivacy
@@ -39,7 +39,9 @@ enum DebugRoute: Equatable {
         case "plan/month": return .plan(.month)
         case "plan/phases": return .plan(.phases)
         case "history": return .history
-        case "progress": return .progress
+        case "progress": return .progress(.general)
+        case "progress/run": return .progress(.run)
+        case "progress/strength": return .progress(.strength)
         case "profile": return .profile
         case "profile/zones": return .zones
         case "profile/data": return .dataPrivacy
@@ -83,6 +85,7 @@ enum DebugRoute: Equatable {
         var todayPath: [Route] = []
         var planPath: [Route] = []
         var planSegment: PlanScreen.Segment = .week
+        var progressTab: ProgressScreen.Tab = .general
         var todayScrollTo: TodayAnchor?
     }
 
@@ -93,7 +96,7 @@ enum DebugRoute: Equatable {
         case .todayRace: return Landing(todayScrollTo: .race)
         case .plan(let segment): return Landing(tab: .plan, planSegment: segment)
         case .history: return Landing(tab: .history)
-        case .progress: return Landing(tab: .progress)
+        case .progress(let t): return Landing(tab: .progress, progressTab: t)
         case .profile: return Landing(todayPath: [.profile])
         case .zones: return Landing(todayPath: [.profile, .hrZones])
         case .dataPrivacy: return Landing(todayPath: [.profile, .dataPrivacy])

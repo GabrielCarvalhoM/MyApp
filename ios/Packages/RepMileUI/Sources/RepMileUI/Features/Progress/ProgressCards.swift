@@ -12,12 +12,23 @@ struct ProgressSummaryCards: View {
                        d.runsWithDistance > 0 ? L.f(d.runsWithDistance == 1 ? "progress.summary.km.one" : "progress.summary.km", Fmt.distance(km: d.runKm), "\(d.runsWithDistance)") : nil)
                 column(L.t("progress.tab.strength"), Fmt.minutes(d.strengthMinutes), L.t("progress.unit.min"),
                        L.f("progress.summary.strength", "\(d.strengthSessions)", "\(d.strengthSets)"))
-                column(L.t("progress.summary.plan"), "\(d.done)", L.f("progress.summary.of", "\(d.due)"),
-                       L.t(d.due > 0 && d.done == d.due ? "progress.summary.plan.none" : "progress.summary.plan.some"))
+                plan
             }
         }
         .padding(.top, 20)
         .accessibilityElement(children: .contain).accessibilityIdentifier("progress-summary")
+    }
+    /// #208: due so far ("14 de 15"), else the week's planned sessions with nothing done ("0 de 7"), else the count has not started.
+    @ViewBuilder private var plan: some View {
+        switch d.planCount {
+        case .due(let done, let due):
+            column(L.t("progress.summary.plan"), "\(done)", L.f("progress.summary.of", "\(due)"),
+                   L.t(done == due ? "progress.summary.plan.none" : "progress.summary.plan.some"))
+        case .week(let planned):
+            column(L.t("progress.summary.plan"), "0", L.f("progress.summary.of", "\(planned)"), L.t("progress.summary.plan.week"))
+        case .notStarted:
+            column(L.t("progress.summary.plan"), "0", "", L.t("progress.summary.plan.notStarted"))
+        }
     }
     private func column(_ title: String, _ value: String, _ unit: String, _ note: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -43,7 +54,8 @@ struct ProgressConstancy: View {
             if let c = d.current {
                 Text(L.f("progress.constancy.label", "\(c.index + 1)", "\(d.totalWeeks)")).rmText(.micro, RM.Palette.textoTerciario)
                 (Text(L.f("progress.constancy.week", "\(c.index + 1)", "\(d.totalWeeks)") + " ").foregroundStyle(RM.Palette.textoSecundario)
-                    + Text(L.f("progress.constancy.count", "\(c.done)", "\(c.due ?? 0)")).foregroundStyle(RM.Palette.textoPrimario))
+                    + Text(ProgressDigest.weekCount(c).map { L.f("progress.constancy.count", "\($0.done)", "\($0.of)") } ?? L.t("progress.constancy.none"))
+                        .foregroundStyle(RM.Palette.textoPrimario))
                     .font(RMTextStyle.manchete.font).fixedSize(horizontal: false, vertical: true)
             }
             LazyVGrid(columns: columns, spacing: 10) {
@@ -70,13 +82,18 @@ struct ProgressConstancy: View {
         return s
     }
 
+    /// A past week's due count; the current one's as its line says (#208: "0 de 7" before anything is due).
+    private func count(_ w: ProgressDigest.WeekCell) -> (done: Int, of: Int)? {
+        w.timing == .current ? ProgressDigest.weekCount(w) : w.due.flatMap { $0 > 0 ? (w.done, $0) : nil }
+    }
+
     private func cell(_ w: ProgressDigest.WeekCell) -> some View {
-        let current = w.timing == .current
+        let current = w.timing == .current, n = count(w)
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(L.f("progress.week.short", "\(w.index + 1)")).rmText(.tab, current ? RM.Palette.textoPrimario : RM.Palette.textoSecundario)
                 Spacer(minLength: 2)
-                if let due = w.due, due > 0 { Text(L.f("progress.constancy.cell", "\(w.done)", "\(due)")).rmText(.tab, RM.Palette.textoTerciario) }
+                if let n { Text(L.f("progress.constancy.cell", "\(n.done)", "\(n.of)")).rmText(.tab, RM.Palette.textoTerciario) }
                 else if w.hasRace { Text(L.t("progress.constancy.race")).rmText(.tab, RM.Palette.marco) }
             }
             HStack(alignment: .center, spacing: 3) {
@@ -87,7 +104,7 @@ struct ProgressConstancy: View {
         .padding(6)
         .background(current ? RM.Palette.fundoElevado : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L.f("plan.week.title", "\(w.index + 1)", "\(d.totalWeeks)") + (w.due.map { ", " + L.f("progress.constancy.cell", "\(w.done)", "\($0)") } ?? ""))
+        .accessibilityLabel(L.f("plan.week.title", "\(w.index + 1)", "\(d.totalWeeks)") + (n.map { ", " + L.f("progress.constancy.cell", "\($0.done)", "\($0.of)") } ?? ""))
     }
 
     private func legend(_ t: String, fill: Bool, dashed: Bool, color: Color) -> some View {

@@ -6,6 +6,8 @@ import SwiftUI
 /// progressively (motion priority 4). Strength is in minutes, as the frame: the planned minutes are the sessions' prescribed durations.
 struct ProgressPlannedDone: View {
     let d: ProgressDigest
+    /// #208: "Divisão do tempo" is always under the bars, with the closed weeks' split or its empty state.
+    let split: CardState<ProgressDigest.TimeSplit>
     let drawn: Bool
 
     private let runH: CGFloat = 80, strH: CGFloat = 40
@@ -27,7 +29,17 @@ struct ProgressPlannedDone: View {
                 swatch(L.t("progress.legend.provisional"), RM.Palette.textoSecundario, dashed: true, fill: false)
             }
             if let s = summaryText { Text(s).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
-            if let t = d.timeSplit { RMDivider().padding(.vertical, 4); split(t) }
+            RMDivider().padding(.vertical, 4)
+            switch split {
+            case .value(let t): splitView(t)
+            case .empty(let key):
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L.t("progress.split.title")).rmText(.subtitulo)
+                    ProgressEmptyText(key: key)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("progress-split")
+            }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("progress-volume")
     }
@@ -97,7 +109,7 @@ struct ProgressPlannedDone: View {
         return L.f("progress.plannedDone.summary", items(true), items(false))
     }
 
-    private func split(_ t: ProgressDigest.TimeSplit) -> some View {
+    private func splitView(_ t: ProgressDigest.TimeSplit) -> some View {
         let run = Int((t.runShare * 100).rounded())
         return VStack(alignment: .leading, spacing: 8) {
             Text(L.t("progress.split.title")).rmText(.subtitulo)
