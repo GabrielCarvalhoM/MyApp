@@ -40,6 +40,15 @@ final class PlanI176ReviewTests: XCTestCase {
         XCTAssertEqual(entries.count, 8, "the engine plans three weeks after the race; the chart leaves them out")
     }
 
+    /// The Semana's "Fases até a prova" (`509:351`) ends at the race week too: race29 has no bar after 5 Jan; a plan without a race keeps
+    /// every week.
+    func testTheWeekChartEndsAtTheRaceWeek() {
+        let chart = PlanPhasesModel.toRace(entries, weeks: weeks)
+        XCTAssertEqual(chart.map(\.index), [0, 1, 2, 3, 4])
+        XCTAssertFalse(chart.contains { ($0.startDate ?? "") > "2027-01-05" })
+        XCTAssertEqual(PlanPhasesModel.toRace(entries, weeks: []).count, entries.count, "no race read: nothing is cut")
+    }
+
     private func notes(offset: Int) -> PlanMonthNotes {
         let m = PlanMonthModel(weeks: weeks, today: plan.today, weekPlan: entries, offset: offset)
         return PlanMonthNotes(weeks: weeks, weekPlan: entries, logged: logged, today: plan.today, currentIndex: plan.weekIndex, isInMonth: m.isInMonth)
