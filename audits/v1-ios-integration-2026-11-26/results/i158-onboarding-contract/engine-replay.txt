@@ -1,0 +1,19 @@
+lucas: status=PROPOSED enrolled=true missing=[] weeks=8 sports=RUN:on,STRENGTH:on goal="INSIDE_RANGE"
+  PASS Lucas (time goal 44.5, conditions []): PROPOSED, the goal read back
+strength-only: status=PROPOSED enrolled=true missing=[] weeks=12 sports=RUN:off,STRENGTH:on goal=null
+  PASS Só força: PROPOSED, running not programmed, the engine's 12 weeks
+run-only: status=PROPOSED enrolled=true missing=[] weeks=8 sports=RUN:on,STRENGTH:off goal="INSIDE_RANGE"
+  PASS Só corrida: PROPOSED, strength not programmed
+no-race: status=PROPOSED enrolled=true missing=[] weeks=12 sports=RUN:on,STRENGTH:on goal=null
+  PASS Sem prova (REGULAR): PROPOSED, 12 weeks
+stopped-two-days: status=PROPOSED enrolled=true missing=[] weeks=12 sports=RUN:on,STRENGTH:on goal=null
+  PASS Já corri e parei, 2 dias (minutes omitted): PROPOSED
+strength-only-pain: status=CLINICAL_HUMAN_REQUIRED enrolled=false missing=[] weeks=- sports=- goal=null
+  PASS #158 repro, Só força + Dor hoje: CLINICAL_HUMAN_REQUIRED, not enrolled
+no-race-pain: status=CLINICAL_HUMAN_REQUIRED enrolled=false missing=[] weeks=- sports=- goal=null
+  PASS Sem prova + dor: CLINICAL_HUMAN_REQUIRED
+pregnancy-item-pain: status=CLINICAL_HUMAN_REQUIRED enrolled=false missing=[] weeks=- sports=- goal=null
+  PASS Gestação/parto (not stated, key omitted) + dor: CLINICAL_HUMAN_REQUIRED (screened first)
+clinical-aims-unanswered: status=CLINICAL_HUMAN_REQUIRED enrolled=false missing=[] weeks=- sports=- goal=null
+  PASS Clinical path with the required keys unanswered (NONE / []): CLINICAL_HUMAN_REQUIRED, not enrolled (QRE #169 P3)
+ALL PASS

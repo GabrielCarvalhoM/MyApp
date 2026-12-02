@@ -1,0 +1,71 @@
+C sync 4: frente C bf7bca80 (#98 #99 #101 #102 #113 #120 #122 #126 #127 #129) -> integração a507102e (#121 CCP-ONB-1).
+Merge ee28e0cb; adaptação do teste ao vivo 8a411dc3 (portões rodados neste commit).
+
+Conflitos:
+- project.pbxproj: união do grupo principal, da fase de fontes dos testes de UI e dos ajustes do app (HealthKit/entitlements/
+  exclusão de Fixtures da integração + ASSETCATALOG_COMPILER_APPICON_NAME do #127). IDs novos da C (94A*, 98A*, 99A*, 102A*, 127A*)
+  mantidos, nenhuma colisão. 126 objetos, 0 duplicados, 0 indefinidos, 0 sem referência; plutil OK.
+- RepMileShell / RepMileLaunchScreen: versão da C (já contém os ganchos da composição ao vivo); .preferredColorScheme(.dark) sai,
+  como a C quis (#94, LaunchAppearanceTests proíbe aparência fixa).
+- FixtureCoachingWriter.onboard: primeiro o hold do CCP-ONB-1 (INVALID_REQUEST, como o host), depois a captura onboard-clinical do #101;
+  restart mantém hold -> indisponível.
+
+LiveCompositionTests: enroll(_:_:) com o mesmo nome e assinatura; percorre 01 -> 29 do onboarding #101 tocando cada tela (rodas e
+contadores como um dedo, sem -onboardingSeed), 31 montado pela resposta do motor real, 32 -> 33 -> 34 -> Hoje. Nenhuma asserção
+relaxada; cada passo confirmado pelo título e cada resposta lida de volta do controle. tapNext ganhou `button:` com padrão.
+
+Portões em 8a411dc3:
+- sim.sh all --sim RepMile-C-2 (app desinstalado antes): 151/151, 0 falhas, 0 pulados
+  (ios/.build/sim-runs/20261201T134959Z/manifest.json, target=simulator result=ok); os 4 testes LiveCompositionTests passaram.
+- RepMileUI unit (xcodebuild test -scheme RepMileUI, RepMile-C-2): 299 testes, 0 falhas.
+- swift-packages.sh --fronts=test: CoachingPresentation 40, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14 PASS;
+  CoachingHost 72 com 1 pulado (MacKeychainIntegrationTests, opt-in CH_REAL_KEYCHAIN=1, conhecido); RepMileUI IOS_BUILD_OK.
+- CoachingCore npm ci && npm test: 1952/1952.
+- guard.mjs: base tag v1-abc-ready-2026-11-26 -> 43 APPROVAL, todos já presentes na integração a507102e (governança e CCP-ONB-1);
+  --base a507102e -> 1329 caminhos OK, 0 aprovação.
+- swift-size: CORREÇÃO (QRE #157) - a linha anterior "0 acima do limite" era falsa: foi rodada antes do commit 8a411dc3, e
+  LiveCompositionTests.swift tinha 379 linhas (limite 350). Corrigido em 8dab3149 (abaixo).
+
+Telas: live-onboarding/ (primeira conta de testRealOnboardingCreatesAPlanThenEraseMakesTheNextLaunchANewAccount, metade da resolução,
+atleta sintético). Integridade: SHA256SUMS.
+
+Achados (para a frente C; não editados aqui):
+1. CCP-ONB-1 não é usado pelo onboarding da C em bf7bca80: nenhum campo novo é enviado (timeGoalMinutes, temporaryPreference,
+   sameTurnConfirmed, coaching, knownExercises, conditions, specialPopulationNotStated); D02/D03/D05/D12 continuam retidos
+   (OnboardingDraft.holds/build). Consequência: um sinal clínico num rascunho retido (ex.: "Só força" + "Dor hoje") nunca chega ao
+   motor ("Montar meu plano" desabilitado), contra CCP-ONB-1 §X.1 (QRE P1). O que é enviado vai ao motor real sem fixture.
+2. Semanas do plano: 04 e 31 dizem "8 semanas até lá / até os 10 km" para uma prova 29 dias depois do início (seg 7 dez -> ter 5 jan);
+   OnboardingDraft.planWeeks escolhe o menor comprimento que contém a prova, então o plano vai até 31 jan, 3+ semanas depois da prova
+   (04-data-da-prova.png, 31-plano-pronto.png).
+
+Merge não é Verified (AGENTS regra 12).
+
+QRE #157 (CHANGES_NEEDED em d20c169f) -> 8dab3149:
+- P2 tamanho: o driver do onboarding (tapNext, turnWheel, count, chooseRaceDate, enroll) foi para UITests/LiveOnboardingDriver.swift
+  (extensão de LiveCompositionTests, nomes e assinaturas iguais; pbxproj 157A0/157A1; 128 objetos, 0 duplicados/indefinidos; plutil OK).
+  LiveCompositionTests.swift 206 linhas, LiveOnboardingDriver.swift 179. swift-size em 8dab3149: 0 acima do limite fora do baseline.
+- P2 isolamento: o lançamento isolado (-isolatedLiveStores) passa ao shell a pasta do onboarding por RepMileShell.Live.onboardingDirectory
+  (nil = FileOnboardingStore.standardDirectory): LiveStores.onboarding() = <pasta do token>/Onboarding-<pasta do token>, último componente
+  próprio (a chave de apagamento pendente no UserDefaults deriva dele). Teste:
+  LiveStoresTests.testTheOnboardingStoreOfAnIsolatedLaunchIsItsOwnNeverTheStandardOne (e o ramo padrão dá nil).
+- sim.sh all --sim RepMile-C-4 em 8dab3149: 147/152 (ios/.build/sim-runs/20261201T162157Z/manifest.json); os 4 testes ao vivo e os de
+  composição passaram. Falhas:
+  - ExecutionAndSafetyTests.testPlannedStrengthConfirmedAsPrescribed: passou ao rodar de novo no mesmo simulador (instável).
+  - AppearanceUITests (4 testes, escuro: luminância ~244-255): falham também em 8a411dc3 no RepMile-C-4 (controle, mesmo teste), que
+    passou 151/151 no RepMile-C-2. É do simulador novo (XCUIDevice.appearance = .dark não chega ao app), não destas mudanças, que não
+    tocam aparência nem a composição de fixtures. Precisa ser revalidado num simulador onde o escuro funciona.
+- guard (base padrão): 0 proibidos, 43 de aprovação já presentes na integração.
+
+Repetição no RepMile-C-4 (14:08-14:17, código de 8dab3149; head 1bf0377e só acrescenta audits):
+- AppearanceUITests muda a aparência por XCUIDevice.shared.appearance (não por argumento de lançamento). O C-4 foi criado às 13:20 e
+  nunca tinha trocado de aparência. Feito: simctl shutdown + boot + bootstatus, `xcrun simctl ui <C-4> appearance dark`, depois light.
+- xcodebuild test -only-testing:RepMileUITests/AppearanceUITests -only-testing:RepMileUITests/ExecutionAndSafetyTests no C-4: 15/15
+  passaram (Appearance 4/4, ExecutionAndSafety 11/11, incluindo testPlannedStrengthConfirmedAsPrescribed). Rodado direto pelo xcodebuild,
+  sem manifest do sim.sh: ios/.build/sim-runs/appearance-rerun-c4/test.log (local, fora do git). A primeira execução completa fica em
+  ios/.build/sim-runs/20261201T162157Z/manifest.json (147/152).
+- Conclusão: as 4 falhas de aparência eram do simulador novo, não do código. Somando as 147 da execução completa com as 5 que falharam
+  e agora passaram: 152/152 em 8dab3149 no C-4 (em duas execuções, não numa só).
+
+Gate final (QRE): sim.sh all --sim RepMile-C-4 em 1a2a7557 (código de 8dab3149): 152/152, 0 falhas, 0 pulados, numa só execução
+(ios/.build/sim-runs/20261201T175450Z/manifest.json, git.commit 1a2a7557b9be26e12b9f96b73ed8f9e5b1aa3212, target=simulator result=ok).
+testPlannedStrengthConfirmedAsPrescribed passou; não falhou de novo, então não houve o que investigar nesta execução.

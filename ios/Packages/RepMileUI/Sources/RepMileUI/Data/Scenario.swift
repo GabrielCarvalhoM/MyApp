@@ -65,6 +65,15 @@ public extension Scenario {
                                           presentation: .file("12-presentation-after-w0"), history: base.history, logged: .file("P-logged-conflict"),
                                           weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
     /// The eve of the first week (plan created, nothing logged yet).
+    /// #101: Lucas (`837:1144`) right after the onboarding, read from the real engine's record (`Captures/lucas-*`): 8 weeks to the 10 km of
+    /// Sunday 20 Dec, calibrated by the 5 km in 21:48, 3 strength days. Screens 31–34 in the fixture composition.
+    static let lucasOnboarded = Scenario(id: "lucas-onboarded", title: "Cadastro · Lucas, 8 semanas até os 10 km", plan: .file("lucas-plan"), allWeeks: .file("lucas-sessions"),
+                                         presentation: .file("lucas-presentation"), history: base.history, logged: .file("lucas-logged"),
+                                         weekPlan: .file("lucas-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// SSCTR N1: Lucas with 10 strength minutes; the engine leaves every strength slot REST_BY_DESIGN (`Captures/lucas10-*`).
+    static let lucas10Onboarded = Scenario(id: "lucas10-onboarded", title: "Cadastro · Lucas, 10 min de força (sem força prescrita)", plan: .file("lucas10-plan"),
+                                           allWeeks: .file("lucas10-sessions"), presentation: .file("lucas10-presentation"), history: base.history,
+                                           logged: .file("lucas10-logged"), weekPlan: .file("lucas10-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
     static let firstWeek = Scenario(id: "first-week", title: "Plano criado · véspera da semana 1", plan: .file("02-plan-w0"), allWeeks: base.allWeeks,
                                     presentation: .file("04-presentation-after-onboard"), history: base.history, logged: .file("P-logged-two-voices"),
                                     weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
@@ -86,6 +95,11 @@ public extension Scenario {
     static let pending = Scenario(id: "pending", title: "Mudança aguardando você", plan: .file("actions-A2b-plan-after-substitution"), allWeeks: base.allWeeks,
                                   presentation: .file("actions-B1b-presentation-pending"), history: base.history, logged: .file("P-logged-two-voices"),
                                   weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// #102 (Figma 31 `645:1407`): the engine asked a question (`14-setPreferences`: NEEDS_INPUT, eligibility missing); today's long run is
+    /// a projection, shown "provisória" and never startable.
+    static let needsInput = Scenario(id: "needs-input", title: "O treinador precisa de uma resposta", plan: .file("14-setPreferences"), allWeeks: base.allWeeks,
+                                     presentation: .file("12-presentation-after-w0"), history: base.history, logged: .file("P-logged-two-voices"),
+                                     weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
     /// A planned run stopped for a symptom: the plan is valid but A holds every start until the screen is answered.
     static let screenRequired = Scenario(id: "screen-required", title: "Triagem pendente depois de parar", plan: .file("actions-C2-plan-after-symptom-stop"),
                                          allWeeks: base.allWeeks, presentation: .file("04-presentation-after-onboard"), history: base.history,
@@ -122,7 +136,7 @@ public extension Scenario {
     }
     static let zoneVariants = ["age30", "declared", "custom", "strap-above", "strap-below", "lab", "conflict", "noage", "hold", "optical", "after-erase"]
 
-    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .screenRequired, .restartOutsideScope,
+    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
                                   .clockUntrusted, .notEnrolled, .accountErased, .staleVersion, .integrityFailure, .recordLost]
 
     static func named(_ id: String?) -> Scenario { all.first { $0.id == id } ?? .today }

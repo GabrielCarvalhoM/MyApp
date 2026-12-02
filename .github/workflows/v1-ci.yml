@@ -6,14 +6,18 @@ on:
   push:
     branches: ['claude/v1-**']
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    # `edited` only so a base retarget re-runs; a title/body edit runs nothing (job `status` below).
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer run of the same PR cancels the older one; every gate run first sets `CI` to pending (job `status`). An event that runs
+# nothing (another label, a title/body edit) gets a group of its own, so it never cancels a real run. Keep the condition in sync
+# with job `status`.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{ (((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'governance:approved') || (github.event.action == 'edited' && github.event.changes.base == null)) && format('-idle-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 env:
@@ -21,10 +25,42 @@ env:
   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
 
 jobs:
+  # Runs for every event that runs the gates (the rest: other labels, title/body edits). In a PR it first sets `CI` to pending on
+  # the head SHA, so a revoking run that is cancelled, never finishes or fails to post leaves the PR blocked, not on an old success.
+  status:
+    name: CI pending
+    if: ((github.event.action != 'labeled' && github.event.action != 'unlabeled' && github.event.action != 'edited') || github.event.label.name == 'governance:approved' || (github.event.action == 'edited' && github.event.changes.base != null))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      statuses: write
+    steps:
+      - name: Set the CI status to pending
+        env:
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          GH_TOKEN: ${{ github.token }}
+          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then echo "no PR: no CI status"; exit 0; fi
+          # A fork PR's token is read-only: it can post nothing, so its PR never gets `CI` (fails closed).
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then echo "::notice::fork PR: no CI status"; exit 0; fi
+          # Retried: if this POST never lands, no later job runs or posts, and an earlier `CI` value would stay (QRE P3, documented).
+          for i in 1 2 3 4 5; do
+            gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+              -f state=pending -f context=CI -f description="Gates running" -f target_url="$TARGET_URL" >/dev/null && exit 0
+            sleep $((i * 10))
+          done
+          echo "::error::could not set CI to pending"; exit 1
+
   repo:
     name: Repository integrity and ownership
+    needs: status
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      guard: ${{ steps.guard.outputs.verdict }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -52,6 +88,7 @@ jobs:
           node --test tools/orchestration/tests/*.test.mjs
           for s in tools/orchestration/*.sh tools/device-lock/*.sh; do bash -n "$s"; done
       - name: Ownership guard (contract §10)
+        id: guard
         env:
           GUARD_BRANCH: ${{ github.head_ref || github.ref_name }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -75,7 +112,16 @@ jobs:
           # In a PR, anything not proven to come from this repository is a fork (a deleted fork has no head repo).
           GUARD_FORK=0; [ -n "$PR_HEAD_SHA" ] && [ "$HEAD_REPO" != "$THIS_REPO" ] && GUARD_FORK=1
           export GUARD_FORK
-          node "$guard_dir/guard.mjs" --head "$head"
+          set +e; node "$guard_dir/guard.mjs" --head "$head" --json > "$RUNNER_TEMP/guard.json"; rc=$?; set -e
+          gate=tools/orchestration/ci-gate.mjs; [ -f "$guard_dir/ci-gate.mjs" ] && gate="$guard_dir/ci-gate.mjs"
+          verdict="$(node "$gate" guard "$rc" "$RUNNER_TEMP/guard.json")"
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+          # Only a missing approval lets the other gates keep running; the aggregate job turns it into a failed `CI` status.
+          case "$verdict" in
+            clean) ;;
+            approval) echo "::warning::governance:approved is required, applied after this commit (QUALITY_GATES §1)" ;;
+            *) echo "::error::ownership guard: $verdict (exit $rc)"; exit 1 ;;
+          esac
       - name: Swift file size (350 lines; inventoried legacy files reported, not failed)
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -103,6 +149,7 @@ jobs:
 
   coachingcore:
     name: CoachingCore (npm test)
+    needs: status
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -126,6 +173,7 @@ jobs:
 
   swift:
     name: Swift packages (macOS)
+    needs: status
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -151,16 +199,47 @@ jobs:
       - name: Gates left the tree unchanged
         run: test -z "$(git status --porcelain --untracked-files=all)"
 
+  # The required check is the commit status `CI`, not a check run: GitHub requires every check run of that name on the head
+  # commit to pass, so the push/synchronize runs that preceded the approval would block the PR forever. A commit status keeps
+  # only its latest value. Only pull_request runs post it, on the PR head SHA; push and manual runs report through this job.
   ci:
-    name: CI
-    if: always()
-    needs: [repo, coachingcore, swift]
+    name: CI gates
+    if: ${{ !cancelled() && needs.status.result == 'success' }}
+    needs: [status, repo, coachingcore, swift]
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      statuses: write       # the `CI` commit status on the PR head; fork PRs get a read-only token, so they fail closed
+      pull-requests: read   # the approval run re-checks that the label is still on the PR and the head has not moved
     steps:
-      - name: All required gates passed
+      - name: All required gates passed; publish the CI status
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          GUARD: ${{ needs.repo.outputs.guard }}
+          EVENT: ${{ github.event_name }}
+          APPROVAL_RUN: ${{ github.event.action == 'labeled' && github.event.label.name == 'governance:approved' && '1' || '0' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          echo "results: $RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+          echo "results: $RESULTS · guard: ${GUARD:-none} · event: $EVENT"
+          state=success; desc="All required gates passed"
+          for r in $RESULTS; do [ "$r" = success ] || { state=failure; desc="A required gate did not pass ($RESULTS)"; }; done
+          if [ "$state" = success ] && [ "$GUARD" != clean ]; then
+            state=failure
+            if [ "$GUARD" = approval ]; then desc="Needs governance:approved applied after this commit"; else desc="No ownership guard verdict"; fi
+          fi
+          if [ "$state" = success ] && [ "$APPROVAL_RUN" = 1 ]; then
+            # A re-run of an old approval run must not undo a later removal of the label or approve a commit that is no longer the head.
+            pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
+            if ! jq -e --arg sha "$SHA" '.head.sha == $sha and any(.labels[]; .name == "governance:approved")' <<<"$pr" >/dev/null; then
+              state=failure; desc="Approval no longer current (label removed or head moved)"
+            fi
+          fi
+          echo "CI: $state — $desc"
+          if [ "$EVENT" = pull_request ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+              -f state="$state" -f context=CI -f description="$desc" -f target_url="$TARGET_URL" >/dev/null
+          fi
+          [ "$state" = success ]

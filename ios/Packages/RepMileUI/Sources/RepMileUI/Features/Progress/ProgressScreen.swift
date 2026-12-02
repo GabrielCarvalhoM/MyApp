@@ -23,7 +23,6 @@ struct ProgressScreen: View {
                 strength
             }
             .padding(.horizontal, RM.Space.gutter)
-            .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
         .accessibilityIdentifier("screen-progress")

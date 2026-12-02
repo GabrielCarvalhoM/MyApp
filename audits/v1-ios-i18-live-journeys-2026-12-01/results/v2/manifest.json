@@ -1,0 +1,57 @@
+{
+  "target": "simulator",
+  "command": "all",
+  "result": "tests_failed",
+  "label": "i18 live journeys v2",
+  "generatedAt": "2026-12-02T00:19:33.130Z",
+  "git": {
+    "branch": "claude/v1-ios-integration-i18-journeys-v2",
+    "commit": "b59ad0ea1b57ed08afd830fa3fb5905f552d5384",
+    "uncommittedFiles": 0
+  },
+  "project": "ios/App/RepMile.xcodeproj",
+  "scheme": "RepMile",
+  "simulator": {
+    "name": "RepMile-C-4",
+    "runtime": "iOS-27-2",
+    "udid": "AB140F1F-5396-4334-8C12-C0DEE05D98D8"
+  },
+  "xcode": "Xcode 27.2 Build version 27B52",
+  "appearance": "light",
+  "locale": "pt_BR",
+  "contentSize": "default",
+  "launchArgs": [],
+  "bundleId": "fit.vilumo.repmile.dev.app.simulator",
+  "artifacts": [
+    "Tests.xcresult",
+    "app.log",
+    "build.log",
+    "launch.txt",
+    "screenshot-RepMile-C-4-pt_BR-light.png",
+    "test-summary.json",
+    "test-tree.json",
+    "test.log"
+  ],
+  "screenshots": {
+    "screenshot-RepMile-C-4-pt_BR-light.png": "9968072157cc52c90056a8218fd3651919f4b6edfb88054eaa7925ed4af31dd4"
+  },
+  "tests": {
+    "result": "Failed",
+    "total": 167,
+    "passed": 165,
+    "failed": 2,
+    "skipped": 0,
+    "failures": [
+      {
+        "test": "testNotFeeling100WithEverySignNoShowsTheEnginesAnswer()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertNotNil failed - the engine's answer is shown as the engine's answer (kept, changed, paused, held or a question)"
+      },
+      {
+        "test": "testRedFlagShowsTheSafetyStateAndReadinessReachesTheEngine()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertEqual failed: (\"nil\") is not equal to (\"Optional(\"nf-blocked\")\") - #161/#160: the engine's clinical route is shown"
+      }
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+#83 · Testes ao vivo independentes do estado anterior do simulador · evidência (somente simulador, RepMile-C-3)
+
+Commits testados: 28f9d8d3 (correção, runs no C-3) e f7247a5f (revisão, run no C-2) (branch claude/v1-ios-integration-i83-live-isolation, a partir de claude/v1-ios-integration @ 9eb60f05)
+
+ESCOLHA: (c), argumento de lançamento só em Debug, `-isolatedLiveStores <token>`
+  Cada teste do LiveCompositionTests é uma instalação própria. A identidade, o armazenamento do A, a fila do B e as gravações do C ficam
+  em tmp/uitest-live-<token>/ do contêiner do app. Os itens de Keychain do A ficam num serviço próprio,
+  `fit.vilumo.repmile.lab.coachinghost.uitest-isolated`, nunca no serviço de produção. O token é novo em cada setUp, é mantido nos
+  relançamentos do mesmo teste (a mesma instalação) e é trocado de propósito para representar uma reinstalação.
+  Num build Release o enum `LiveStores` só tem o caso `.standard`: o caso isolado, o argumento e o serviço de Keychain não são compilados
+  (release-build-check.txt: 0 ocorrências das strings no binário Release).
+
+POR QUE (c) e não (a) nem (b)
+  (a) desinstalar no sim.sh só limpa os runs feitos pelo sim.sh. Não limpa os runs pelo Xcode, por `xcodebuild test` direto, nem as
+      repetições (retry/iterations), e não deixa um teste independente do outro dentro do mesmo run. Também muda um pipeline usado por
+      todas as frentes (o app deixa de ter estado entre a fase run e a fase test). O sim.sh não foi alterado.
+  (b) apagar a conta no tearDown depende justamente do que pode ter falhado: o app travou, ficou num modal, ainda não terminou a
+      inscrição (nada para apagar pela UI) ou o host não abriu. Um tearDown de UI longo também pode falhar e esconder a falha real.
+  (c) não depende de limpeza: o que um run interrompido deixa fica numa pasta que nenhum teste seguinte lê. A pasta é removida no
+      primeiro lançamento de um token novo, e os itens de Keychain são removidos pela reconciliação de primeira execução do A (#49).
+
+O CAMINHO DE PRIMEIRA EXECUÇÃO / REINSTALAÇÃO (#49) CONTINUA TESTADO, agora em todo run
+  Um token novo é um contêiner novo (sem identidade, sem registro, sem install marker) sobre o mesmo serviço de Keychain, como depois de
+  uma reinstalação: o contêiner some e o Keychain fica. A reconciliação do A roda com sobras reais no Keychain do simulador.
+  Novo teste (renomeado na revisão): testAReinstallRemovesThePreviousInstallsKeychainItemsAndStartsANewAccount. Ver REVISÃO abaixo.
+  No log do A, em cada run: 4 × "host=first-launch-reconciled code=KEYCHAIN_LEFTOVERS_REMOVED" (sim-all-run1.txt, sim-all-run2.txt).
+  (Na primeira versão, a UI não distinguia "a reconciliação removeu as sobras" de "as sobras ficaram". A revisão P2-1 corrige isso; ver
+  REVISÃO.) O caminho padrão (sem o argumento) continua exercitado pela fase run do
+  sim.sh, que lança o app ao vivo nos armazenamentos padrão.
+
+A IDENTIDADE REAL E O KEYCHAIN REAL NÃO SÃO TOCADOS
+  O lançamento isolado nunca lê, lista nem remove o serviço de produção, nem Application Support. Prova: o simulador guardava nos
+  armazenamentos padrão um atleta inscrito pelo run pré-correção interrompido. O sha256 de athlete-identity.json é o mesmo antes e depois
+  de cada run, e o registro do A continua lá (sim-all-run*.txt). Nada disso roda fora do simulador.
+
+PROVA PEDIDA
+  1. Estado sujo (dirty-state.txt):
+     A) o problema como relatado. Os testes ao vivo pré-correção (9eb60f05) foram interrompidos depois da inscrição e deixaram um atleta
+        nos armazenamentos padrão. O run seguinte pré-correção FALHA no primeiro passo ("the real host answers NOT_ENROLLED → onboarding",
+        exit 65), o sintoma do #83.
+     B) uma instalação isolada suja. O teste novo de reinstalação foi interrompido depois da primeira inscrição.
+  2. Com os dois estados sujos, o run 1 passa 93/93, com os 4 testes ao vivo verdes (sim-all-run1.txt).
+  3. `tools/orchestration/sim.sh all --sim RepMile-C-3` duas vezes seguidas: 93/93 e 93/93, 0 falhas e 0 pulados
+     (sim-all-run1.txt, sim-all-run2.txt).
+
+TESTES
+  Alterado: LiveCompositionTests. Os 3 testes existentes agora rodam isolados; 1 teste novo de reinstalação; total de 4.
+  Novos: LiveStoresTests (RepMileCompositionTests), com 4 testes em Debug e 1 teste só para Release (#else).
+  Suite: 88 → 93 casos.
+
+GATES (gates.txt): guard OK (0 proibidos, 0 exigem aprovação); swift-size: 0 acima do limite. O sim.sh não foi alterado, então os testes
+  node de tools/orchestration não são exigidos.
+
+REVISÃO QRE do PR #95 (READY_WITH_CONDITIONS, sem P0/P1), commit f7247a5f
+  P2-1 (a condição): o teste de reinstalação agora falha se a limpeza do Keychain quebrar.
+    - Um lançamento isolado (só Debug) mostra num marcador de 1 ponto (debug-host-reconciliation):
+      "<host.reconciliation.rawValue> leftovers=<itens do serviço isolado antes de o A abrir> remaining=<desses, quantos continuam lá com os
+      mesmos bytes depois>". Uma chave nova que o A escreve depois da limpeza não conta como sobra.
+    - O teste verifica NOT_NEEDED no relançamento da mesma instalação, e FRESH_INSTALL_PURGED com leftovers > 0 e remaining = 0 na
+      reinstalação. No run limpo, a reinstalação leu "FRESH_INSTALL_PURGED leftovers=2 remaining=0".
+    - O nome e o doc do teste afirmam só o que é provado. Não provam que uma sobra prejudicaria a conta nova: as âncoras são por atleta e
+      nunca são lidas por um id novo.
+    - Mutação (review-mutation.txt): com a remoção quebrada, o teste FALHA (remaining 3 ≠ 0).
+  P3-1: o mapeamento A/B/C foi para LiveStoresFronts.swift, que o RepMileCompositionTests compila (o alvo agora linka CoachingHost e
+    HealthKitIngest). Os ramos padrão de recordings(), queue() e host() são afirmados, com CoachingHost.defaultRoot() e
+    CoachingHost.keychainService. Os ramos isolados e a sonda também.
+  P3-2: a prova de Release é estrutural (#if DEBUG) mais as strings (release-build-check.txt, refeito em f7247a5f). O teste #else nunca roda.
+  P3-3: um token que começa com "-" é o próximo argumento, nunca um token; ganha uma pasta nova. Coberto por teste.
+  Suite: 93 → 96 (3 testes de unidade novos em LiveStoresTests).
+  Run: sim.sh all --sim RepMile-C-2, app desinstalado antes, 96/96 (review-sim-all-c2.txt).
+    - Nada mais rodou no RepMile-C-2 durante a fase de teste.
+    - Um run anterior no mesmo commit (também 96/96) teve um xctest de outro agente sobreposto por 13 s; não é contado.
+  Gates em f7247a5f: guard OK; swift-size OK (gates.txt).
+
+Arquivos: evidence-index.txt, dirty-state.txt, sim-all-run1.txt, sim-all-run2.txt (C-3, commit 28f9d8d3), review-sim-all-c2.txt,
+review-mutation.txt, release-build-check.txt, gates.txt (f7247a5f)

@@ -1,0 +1,18 @@
+# Gates on 9b7c1646 (front C 437efd06 + this increment)
+guard (tools/orchestration/guard.mjs of the orchestration worktree):
+guard: branch=claude/v1-ios-swiftui-i122-small-fixes papel=C · SwiftUI base=v1-abc-ready-2026-11-26 head=HEAD
+guard: 686 caminhos alterados · 686 OK · 0 exigem aprovação · 0 proibidos
+exit 0
+
+swift-size:
+swift-size: 139 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline
+exit 0
+
+sim.sh all --sim RepMile-INT (app uninstalled first, clean tree; manifest copied to sim-all-manifest.json):
+sim: tests Passed · 87/87 passed · 0 failed · 0 skipped
+evidence: ios/.build/sim-runs/20261130T154250Z/manifest.json (target=simulator result=ok)
+
+RepMileUI unit tests: Executed 238 tests, with 0 failures (0 unexpected) in 3.036 (3.106) seconds
+
+onboarding and plan files vs front C 437efd06 (must be empty):
+(end)

@@ -1,0 +1,131 @@
+#83 review (QRE P2-1, P3-1, P3-3) · tools/orchestration/sim.sh all --sim RepMile-C-2, app uninstalled first · target=simulator
+commit: f7247a5f0a15e186a8e761a8972d69c1564961f7 branch=claude/v1-ios-integration-i83-live-isolation uncommittedFiles=0 result=ok generatedAt=2026-11-30T13:12:47.481Z
+simulator: RepMile-C-2 iOS-27-2 905BC8AE-E34E-417C-A3F3-7310ACB7A5F5 · Xcode 27.2 Build version 27B52
+tests: {"result":"Passed","total":96,"passed":96,"failed":0,"skipped":0,"failures":[]}
+
+uninstall on RepMile-C-2: exit 0
+sim.sh all exit: 0
+sim: tests Passed · 96/96 passed · 0 failed · 0 skipped
+reconciliation lines:
+   5 host=first-launch-reconciled code=KEYCHAIN_LEFTOVERS_REMOVED
+
+== A's log during the run (simctl log stream, subsystem fit.vilumo.repmile.coachinghost) ==
+Filtering the log data using "subsystem == "fit.vilumo.repmile.coachinghost" AND composedMessage CONTAINS "first-launch-reconciled""
+2026-11-30 09:53:57.223 I  RepMile[43943:30e76] [fit.vilumo.repmile.coachinghost:boundary] host=first-launch-reconciled code=KEYCHAIN_LEFTOVERS_REMOVED
+2026-11-30 10:01:48.013 I  RepMile[98354:45d2d] [fit.vilumo.repmile.coachinghost:boundary] host=first-launch-reconciled code=KEYCHAIN_LEFTOVERS_REMOVED
+2026-11-30 10:01:54.880 I  RepMile[98432:4602f] [fit.vilumo.repmile.coachinghost:boundary] host=first-launch-reconciled code=KEYCHAIN_LEFTOVERS_REMOVED
+2026-11-30 10:02:54.842 I  RepMile[99470:479cc] [fit.vilumo.repmile.coachinghost:boundary] host=first-launch-reconciled code=KEYCHAIN_LEFTOVERS_REMOVED
+2026-11-30 10:03:48.095 I  RepMile[54749:56021] [fit.vilumo.repmile.coachinghost:boundary] host=first-launch-reconciled code=KEYCHAIN_LEFTOVERS_REMOVED
+
+== nothing else on RepMile-C-2 during the test phase (simulator log) ==
+test phase (from test.log): 2026-11-30 09:54:13 .. 2026-11-30 10:12:45
+== xctest / UI runner processes on RepMile-C-2 in that window (pid, first, last) ==
+RepMileUITests-Runner[44057 09:54:13.058 10:12:43.449
+xctest[18126 10:12:44.616 10:12:44.631
+== installs of fit.vilumo.repmile.dev.app.simulator in that window (placeholder installs by the install coordinator) ==
+count: 1
+(the one app install in the window, 09:54:14, is this run's own xcodebuild installing the app right after its runner: sim.sh installed
+ the app at 09:53:55, xcodebuild the runner at 09:54:08 and the app at 09:54:14; no other xctest or runner process ran)
+
+== an earlier run on the same commit is NOT counted ==
+09:21–09:44 the same day, also 96/96, but another agent's RepMileUI unit-test xctest (pid 5282) ran on RepMile-C-2 from 09:23:08 to
+09:23:21, during that run's UI tests. It installed nothing (that run's installs follow the same pattern: 09:21:45 sim.sh, 09:22:16
+runner, 09:23:11 app), but the run was repeated, app uninstalled, as the clean run above.
+
+== every test case ==
+Passed	EligibilityRestUITests/testARedFlagAloneWithTheScreenReachesTheSafetyPause()	21s
+Passed	EligibilityRestUITests/testBlockedReadinessAsksFifteenSignsAndTheScreenAndReturns()	24s
+Passed	EligibilityRestUITests/testCantThisDayWithAYesShowsTheSafetyPauseAndNoProposal()	13s
+Passed	EligibilityRestUITests/testNotFeeling100AsksTheEngineSignsAndTheScreen()	24s
+Passed	ExecutionAndSafetyTests/testPlannedRunRecordReportAndSave()	18s
+Passed	ExecutionAndSafetyTests/testPlannedStrengthConfirmedAsPrescribed()	42s
+Passed	ExecutionAndSafetyTests/testPlannedStrengthPartialLog()	36s
+Passed	ExecutionAndSafetyTests/testRecordingResumesAfterTheProcessIsKilled()	15s
+Passed	ExecutionAndSafetyTests/testReportCanBeLeftWithoutSaving()	13s
+Passed	ExecutionAndSafetyTests/testResumedRunUnderABlockShowsNoPrescriptionAndCanBeReported()	16s
+Passed	ExecutionAndSafetyTests/testSymptomStopAlwaysOffersTheWarningSignScreen()	26s
+Passed	ExecutionAndSafetyTests/testUnplannedRunAsksTheSymptomQuestionAndOpensNotFeeling100()	24s
+Passed	ExecutionAndSafetyTests/testUnplannedRunIsNotStartedOutsideScopeOrWithAScreenPending()	15s
+Passed	ExecutionAndSafetyTests/testUnplannedRunIsNotStartedUnderAHold()	5s
+Passed	ExecutionAndSafetyTests/testUnplannedStrengthSavedOnlyWhenKept()	16s
+Passed	GuidanceLevelUITests/testANonUrgentSignShowsProfessionalAssessment()	21s
+Passed	GuidanceLevelUITests/testAnUrgentSignShowsUrgentCare()	22s
+Passed	GuidanceLevelUITests/testReadinessWithAnUrgentSignKeepsTheHoldAtUrgentCare()	18s
+Passed	GuidanceLevelUITests/testSessionDetailUnderAnUrgentHoldShowsUrgentCare()	9s
+Passed	GuidanceLevelUITests/testTodayUnderAnUrgentHoldShowsUrgentCare()	6s
+Passed	HistoryProgressTests/testConflictedRowShowsEveryVoice()	8s
+Passed	HistoryProgressTests/testEmptyHistory()	6s
+Passed	HistoryProgressTests/testHistoryKeepsMeasuredDeclaredAndContestedApart()	6s
+Passed	HistoryProgressTests/testKeptCorrectionIsSaved()	19s
+Passed	HistoryProgressTests/testProgressRangeFirstAndPlanScenario()	9s
+Passed	LiveCompositionTests/testADamagedIdentityShowsItsOwnStateWithNoRetry()	9s
+Passed	LiveCompositionTests/testAFreshLaunchShowsOnboardingFromTheRealHost()	4s
+Passed	LiveCompositionTests/testAReinstallRemovesThePreviousInstallsKeychainItemsAndStartsANewAccount()	1min 54s
+Passed	LiveCompositionTests/testRealOnboardingCreatesAPlanThenEraseMakesTheNextLaunchANewAccount()	2min 30s
+Passed	NavigationTests/testBlockedShowsSafetyStateAndNoStart()	6s
+Passed	NavigationTests/testLanguages()	12s
+Passed	NavigationTests/testLargeDynamicType()	6s
+Passed	NavigationTests/testOutsideScopeRestartStartsNothing()	6s
+Passed	NavigationTests/testRootStates()	31s
+Passed	NavigationTests/testScreenRequiredDisablesStartWithReason()	5s
+Passed	NavigationTests/testTabsAndProfileRoundTrip()	12s
+Passed	NavigationTests/testTodayStartsOnlyWhenStartable()	9s
+Passed	OnboardingUITests/testNoneOfTheseBuildsAPlan()	53s
+Passed	OnboardingUITests/testPregnancyShowsPlanUnavailable()	50s
+Passed	PlanAndSessionTests/testBlockedSessionDetailShowsNoStepsOrStart()	8s
+Passed	PlanAndSessionTests/testCantThisDayProposesAndConfirms()	17s
+Passed	PlanAndSessionTests/testCantThisDayWithNoVisibleProposalCannotBeConfirmed()	13s
+Passed	PlanAndSessionTests/testPlanWeekNavigationAndSegments()	11s
+Passed	PlanAndSessionTests/testRunSessionDetailShowsEngineStepsAndStarts()	6s
+Passed	PlanAndSessionTests/testStrengthSessionDetailShowsPrescribedLoadsOnly()	8s
+Passed	ProfileZonesTests/testAgeEstimateZonesMatchTheFixture()	9s
+Passed	ProfileZonesTests/testConflictShowsBothValuesAndNoAgeShowsReason()	18s
+Passed	ProfileZonesTests/testCustomLimitsHaveNoPercentages()	9s
+Passed	ProfileZonesTests/testDeclaredMaximumSavedAndInvalidLimitsRefusedByTheEngine()	24s
+Passed	ProfileZonesTests/testEraseAccountReachesTheErasedState()	11s
+Passed	ProfileZonesTests/testRecordedConsentIsShownWithoutError()	9s
+Passed	ProfileZonesTests/testSavedMaximumReadsTheZonesAgain()	15s
+Passed	ReportEligibilityUITests/testRunReportWaitsForTheScreenAndAYesShowsTheSafetyPause()	14s
+Passed	ReportEligibilityUITests/testStrengthLogWaitsForTheScreenAndAYesShowsTheSafetyPause()	14s
+Passed	AthleteIdentityStoreTests/testAMalformedFileIsAnErrorNotANewAccount()	0,0054s
+Passed	AthleteIdentityStoreTests/testANonJSONFileIsDamagedAndKept()	0,0013s
+Passed	AthleteIdentityStoreTests/testAnOverlongOrControlCharacterIdIsInvalid()	0,00042s
+Passed	AthleteIdentityStoreTests/testAnUnreadableFileIsAnErrorAndKept()	0,0041s
+Passed	AthleteIdentityStoreTests/testIdsComeOnlyFromTheRandomSource()	0,002s
+Passed	AthleteIdentityStoreTests/testRotationAfterAnErasureIssuesANewIdForTheNextLaunch()	0,0012s
+Passed	AthleteIdentityStoreTests/testRotationIsIdempotentForTheSameErasure()	0,0013s
+Passed	AthleteIdentityStoreTests/testRotationNeverReissuesTheErasedId()	0,0015s
+Passed	AthleteIdentityStoreTests/testTheFirstIdIsRandomBoundedAndDurable()	0,001s
+Passed	DeviceActivitySinkProxyTests/testACallAfterTheLateBindReachesTheHost()	0,00053s
+Passed	DeviceActivitySinkProxyTests/testAReentrantCallWhileACallIsPendingCompletes()	0,00062s
+Passed	DeviceActivitySinkProxyTests/testASecondBindIsRefused()	0,00041s
+Passed	DeviceActivitySinkProxyTests/testBoundForwardsExactlyOnceToTheHost()	0,00047s
+Passed	DeviceActivitySinkProxyTests/testConcurrentCallsAllReachTheHost()	0,00061s
+Passed	DeviceActivitySinkProxyTests/testTheHostIsHeldWeakly()	0,00051s
+Passed	DeviceActivitySinkProxyTests/testUnboundAnswersHostUnavailableAndNothingIsSent()	0,00071s
+Passed	LaunchOpenerTests/testAnOpenThatFailedBeforeTheFirstUnlockIsTriedAgainOnTheUnlock()	0,016s
+Passed	LaunchOpenerTests/testAnUnlockDuringARunningAttemptTriesAgainAfterIt()	0,016s
+Passed	LaunchOpenerTests/testItKeepsWaitingUntilAnOpenSucceeds()	0,024s
+Passed	LaunchOpenerTests/testLaunchIsIdempotent()	0,016s
+Passed	LaunchOpenerTests/testRootFirstThenLaunchStillOpensOnce()	0,0086s
+Passed	LaunchOpenerTests/testScenarioArgumentSelectsTheFixtureCompositionInDebug()	0,00047s
+Passed	LaunchOpenerTests/testTheFixtureCompositionOpensNothing()	0,00084s
+Passed	LaunchOpenerTests/testTheRootReusesTheCompositionOpenedAtLaunch()	0,00085s
+Passed	LiveStoresTests/testAMissingOrUnsafeTokenGetsANewFolderNeverTheStandardPlaces()	0,00052s
+Passed	LiveStoresTests/testATokenIsOneFolderOfItsOwnInTheTemporaryDirectory()	0,00081s
+Passed	LiveStoresTests/testTheFirstLaunchOfATokenRemovesEarlierTokensAndARelaunchKeepsItsOwn()	0,0022s
+Passed	LiveStoresTests/testTheIsolatedBranchesStayInTheTokensFolderAndService()	0,00051s
+Passed	LiveStoresTests/testTheReconciliationProbeCountsLeftoversAndWhatRemainsOfThem()	0,00043s
+Passed	LiveStoresTests/testTheStandardBranchesAreEachFrontsStandardPlaceAndAsProductionService()	0,00077s
+Passed	LiveStoresTests/testWithoutTheArgumentTheStandardPlaces()	0,00048s
+Passed	PendingErasureTests/testAFailedRemovalThroughCKeepsTheFlagAndBlocksTheOpen()	0,0074s
+Passed	PendingErasureTests/testAFailureAtAnyStepKeepsTheFlagAndTheNextOpenFinishesIt()	0,0038s
+Passed	PendingErasureTests/testAFileWithoutTheFlagStillReads()	0,00086s
+Passed	PendingErasureTests/testARotationLeavesTheErasurePendingUntilItIsDone()	0,002s
+Passed	PendingErasureTests/testCompleteErasesTheOldAccountsRecordingsThroughCThenClearsTheFlag()	0,0041s
+Passed	PendingErasureTests/testCompleteLeavesTheCurrentAccountsRecordingsAlone()	0,0029s
+Passed	PendingErasureTests/testLaunchFailureCodes()	0,00037s
+Passed	PendingErasureTests/testOnlyADamagedIdentityIsShownWithoutRetry()	0,00038s
+Passed	PendingErasureTests/testTheSimulatedDamagedIdentityIsDamagedAndNeverTheRealFolder()	0,00093s
+Passed	SingleOpenTests/testAFailedOpenIsRetried()	0,00092s
+Passed	SingleOpenTests/testConcurrentCallersShareOneOpen()	0,061s
