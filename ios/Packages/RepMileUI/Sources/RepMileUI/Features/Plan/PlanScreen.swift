@@ -38,7 +38,11 @@ struct PlanScreen: View {
                 }
                 .padding(.top, 8)
                 // Under a clinical hold every segment is "Treino pausado por segurança" (`598:2705`): no plan volume anywhere (#131 P2-5).
-                if let plan = model.plan, plan.hold != nil {
+                if model.planUnverified {
+                    // QRE #183 P1: no plan read, so a hold cannot be ruled out; no week, volume or prescription is shown.
+                    StateBanner(tone: .safety, icon: .cadeado, title: L.t("state.opError.title"), message: L.t("reason.RECORD_UNAVAILABLE"))
+                        .padding(.top, 20).accessibilityIdentifier("plan-unverified")
+                } else if let plan = model.plan, plan.hold != nil {
                     PlanPausedView(plan: plan, guidance: plan.clinicalGuidance, openReadiness: openReadiness)
                 } else {
                     switch segment {
