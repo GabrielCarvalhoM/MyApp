@@ -1,0 +1,62 @@
+{
+  "target": "simulator",
+  "command": "all",
+  "result": "tests_failed",
+  "label": "validate-20261201 integration 5235013b",
+  "generatedAt": "2026-12-02T05:19:46.429Z",
+  "git": {
+    "branch": "HEAD",
+    "commit": "5235013b89c28c03078c020674af711e423eda8e",
+    "uncommittedFiles": 0
+  },
+  "project": "ios/App/RepMile.xcodeproj",
+  "scheme": "RepMile",
+  "simulator": {
+    "name": "RepMile-C-4",
+    "runtime": "iOS-27-2",
+    "udid": "AB140F1F-5396-4334-8C12-C0DEE05D98D8"
+  },
+  "xcode": "Xcode 27.2 Build version 27B52",
+  "appearance": "light",
+  "locale": "pt_BR",
+  "contentSize": "default",
+  "launchArgs": [],
+  "bundleId": "fit.vilumo.repmile.dev.app.simulator",
+  "artifacts": [
+    "Tests.xcresult",
+    "app.log",
+    "build.log",
+    "launch.txt",
+    "screenshot-RepMile-C-4-pt_BR-light.png",
+    "test-summary.json",
+    "test-tree.json",
+    "test.log"
+  ],
+  "screenshots": {
+    "screenshot-RepMile-C-4-pt_BR-light.png": "9968072157cc52c90056a8218fd3651919f4b6edfb88054eaa7925ed4af31dd4"
+  },
+  "tests": {
+    "result": "Failed",
+    "total": 167,
+    "passed": 164,
+    "failed": 3,
+    "skipped": 0,
+    "failures": [
+      {
+        "test": "testNotFeeling100WithEverySignNoShowsTheEnginesAnswer()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertNotNil failed - the engine's answer is shown as the engine's answer (kept, changed, held or a question)"
+      },
+      {
+        "test": "testRealOnboardingCreatesAPlanThenEraseMakesTheNextLaunchANewAccount()",
+        "target": "RepMileUITests",
+        "message": "Test exceeded execution time allowance of 5 minutes"
+      },
+      {
+        "test": "testRedFlagShowsTheSafetyStateAndReadinessReachesTheEngine()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertEqual failed: (\"nil\") is not equal to (\"Optional(\"nf-blocked\")\") - #161/#160: the engine's clinical route is shown"
+      }
+    ]
+  }
+}
