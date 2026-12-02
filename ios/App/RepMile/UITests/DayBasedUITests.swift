@@ -215,8 +215,11 @@ final class DayBasedUITests: XCTestCase {
         XCTAssertFalse(strength.isSelected || run.isSelected, "nothing selected under a hold")
         XCTAssertFalse(app.buttons["today-start"].exists, "nothing starts under a hold")
         strength.tap()
-        XCTAssertTrue(el(app, "screen-session").waitForExistence(timeout: 10), "a card opens its detail, it picks nothing")
-        assertDayBased(app, "Treino, dia duplo retido")
+        XCTAssertFalse(app.buttons["today-start"].waitForExistence(timeout: 2), "a tap under a hold picks nothing and starts nothing")
+        XCTAssertFalse(el(app, "screen-run").exists)
+        XCTAssertFalse(el(app, "today-pick-hint").exists)
+        assertDayBased(app, "Hoje, dia duplo retido")
+        attach(app, "i192 572-203 dia duplo retido")
     }
 
     /// QRE #188 P2-1, #192 condition 3: the strength cannot start (host: not executable). No hint invites to start it; the pick never gets
