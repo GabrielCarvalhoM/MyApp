@@ -20,6 +20,8 @@ struct TodayView: View {
     @State private var focus: String?
     /// The session of today the athlete tapped on a double day (#147 B): it takes the highlight and the start; nil = the one drawn on top.
     @State private var selected: String?
+    /// #192 A: "Toque no outro treino para começar por ele" shows, discreetly, until the athlete's first pick (no modal, no tutorial).
+    @State private var picked = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -34,12 +36,16 @@ struct TodayView: View {
                     hero(content)
                     banner(plan, paused: content.paused)
                     WeekPanels(days: content.days, label: content.weekLabel, onSelect: { tap($0, content) },
-                               onFocus: content.paused ? nil : { setFocus($0) })
+                               onFocus: content.paused ? nil : { setFocus($0) }, choosing: content.choosing)
                         .padding(.top, 22)
                         .id(TodayAnchor.week)
                     if let s = content.summary {
                         Text(s).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.top, 6).padding(.horizontal, RM.Space.gutter)
+                    }
+                    if content.choosing && !picked {
+                        Text(L.t("today.pick.hint")).rmText(.detalhe, RM.Palette.textoTerciario).multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity).padding(.top, 2).padding(.horizontal, RM.Space.gutter).accessibilityIdentifier("today-pick-hint")
                     }
                     actions(content)
                     if let race = content.race { raceCard(race, content: content).padding(.top, 28).padding(.horizontal, RM.Space.gutter).id(TodayAnchor.race) }
@@ -77,8 +83,9 @@ struct TodayView: View {
     /// A tap on today's other session still to do moves the highlight and the start to it (#147 B, the athlete picks the order); any other
     /// card opens its session, as before.
     private func tap(_ m: TodayContent.Mark, _ c: TodayContent) {
-        guard !c.paused, m.status == .planned, m.session.date == model.plan?.today, c.next != nil else { return openSession(m.session) }
-        if reduceMotion { selected = m.session.id } else { withAnimation(.snappy(duration: 0.25)) { selected = m.session.id } }
+        guard c.choosing, m.status == .planned, m.session.date == model.plan?.today else { return openSession(m.session) }
+        let pick = { selected = m.session.id; picked = true }
+        if reduceMotion { pick() } else { withAnimation(.snappy(duration: 0.25), pick) }
     }
 
     /// Today itself, or no day in this week, is the default focus (nil).

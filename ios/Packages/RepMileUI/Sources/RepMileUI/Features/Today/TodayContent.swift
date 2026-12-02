@@ -72,6 +72,9 @@ struct TodayContent: Equatable {
     /// The athlete looks at a day other than the default one (#146): "Voltar para hoje" shows and nothing may start from the hero.
     var awayFromToday = false
     var focusAction: FocusAction?
+    /// Today has two or more sessions still to do and nothing holds them (#192 A, Founder): the athlete picks which one the start and
+    /// "Ver o treino" take. A local interface state only: it changes nothing in the plan or the engine.
+    var choosing = false
 
     /// `paused`: a clinical hold, or a persistent host gate that starts nothing (outside V1 scope, clinical human required). Then no session
     /// is "next", the hero never invites training and no start is offered, and no other day takes the focus (the hold's headline stays).
@@ -191,6 +194,7 @@ struct TodayContent: Equatable {
                             phases: (weekPlan?.weeks ?? []).map { Phase(id: $0.index, name: L.code("phase", $0.phase), timing: $0.index < plan.weekIndex ? -1 : $0.index == plan.weekIndex ? 0 : 1,
                                                                            raceWeek: $0.phase?.raw == "RACE_WEEK") })
         content.awayFromToday = away
+        content.choosing = !away && toDo.count >= 2
         content.focusAction = paused ? nil : Self.focusAction(focusedDay, today: today, away: away)
         return content
     }

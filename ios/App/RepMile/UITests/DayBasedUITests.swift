@@ -123,6 +123,70 @@ final class DayBasedUITests: XCTestCase {
         attach(app, "i147 643-45 treino planejado dia duplo")
     }
 
+    /// #192 A (Founder, comment 7333135338): the pick alternates, the start names the exact session, the highlighted card still opens its
+    /// detail, VoiceOver says which one is selected, the hint shows until the first pick, and a tap never starts anything.
+    @MainActor
+    func testThePickAlternatesAndKeepsTheDetailAndVoiceOver() {
+        let app = launch(["-scenario", "double-day"])
+        let strength = app.buttons["today-card-w0-str-d3"], run = app.buttons["today-card-w0-run-d3"], start = app.buttons["today-start"]
+        XCTAssertTrue(strength.waitForExistence(timeout: 15))
+        let hint = el(app, "today-pick-hint")
+        XCTAssertTrue(hint.exists, "the discreet hint before the first pick")
+        XCTAssertEqual(hint.label, "Toque no outro treino para começar por ele.")
+        XCTAssertTrue(run.isSelected, "VoiceOver: the card on top is the selected one by default")
+        XCTAssertFalse(strength.isSelected)
+        func waitStart(_ label: String) -> Bool {
+            app.buttons.matching(NSPredicate(format: "identifier == 'today-start' AND label == %@", label)).firstMatch.waitForExistence(timeout: 5)
+        }
+        strength.tap()
+        XCTAssertTrue(waitStart("Começar corpo inteiro"), start.label)
+        XCTAssertTrue(strength.isSelected); XCTAssertFalse(run.isSelected)
+        XCTAssertFalse(hint.exists, "the hint goes with the first pick")
+        XCTAssertFalse(el(app, "screen-run").exists || el(app, "screen-session").exists, "no accidental start or navigation")
+        run.tap()
+        XCTAssertTrue(waitStart("Começar corrida leve"), start.label)
+        XCTAssertTrue(run.isSelected)
+        for w in ["primeiro", "próxim", "recomend", "manhã", "noite"] { XCTAssertFalse(anyLabel(app, containing: w), "the pick says \(w)") }
+        run.tap()   // the selected card opens its own detail: no navigation is lost
+        XCTAssertTrue(el(app, "screen-session").waitForExistence(timeout: 10))
+        XCTAssertTrue(anyLabel(app, containing: "Corrida leve"))
+        attach(app, "i147 643-45 detalhe pelo cartao escolhido")
+    }
+
+    /// Large text (Figma 83): the pick and the exact start hold at an accessibility size.
+    @MainActor
+    func testThePickAtLargeText() {
+        let app = launch(["-scenario", "double-day", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        let strength = app.buttons["today-card-w0-str-d3"]
+        XCTAssertTrue(strength.waitForExistence(timeout: 15))
+        strength.tap()
+        let start = app.buttons.matching(NSPredicate(format: "identifier == 'today-start' AND label == 'Começar corpo inteiro'")).firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollClearOfTabBar(app, start))
+        attach(app, "i192 572-203 texto grande forca escolhida")
+    }
+
+    /// No pick where there is nothing to choose: one session today, a double day with one done, a hold. The card opens its detail.
+    @MainActor
+    func testNoPickWithOneSessionOneLeftOrAHold() {
+        var app = launch(["-scenario", "today"])
+        XCTAssertTrue(app.buttons["today-start"].waitForExistence(timeout: 15))
+        XCTAssertFalse(el(app, "today-pick-hint").exists, "one session today")
+        app.terminate()
+        app = launch(["-scenario", "double-day-strength-done"])
+        let run = app.buttons["today-card-w0-run-d3"]
+        XCTAssertTrue(run.waitForExistence(timeout: 15))
+        XCTAssertFalse(el(app, "today-pick-hint").exists, "one session left")
+        XCTAssertFalse(run.isSelected, "nothing to choose: no selected state announced")
+        app.buttons["today-card-w0-str-d3"].tap()
+        XCTAssertTrue(el(app, "screen-session").waitForExistence(timeout: 10), "the done card opens its detail")
+        app.terminate()
+        app = launch(["-scenario", "blocked"])
+        XCTAssertTrue(el(app, "hold-how-back").waitForExistence(timeout: 15))
+        XCTAssertFalse(el(app, "today-pick-hint").exists, "a hold: no pick")
+        XCTAssertFalse(app.buttons["today-start"].exists, "a hold: no start")
+    }
+
     /// `508:69`: the strength done at 07:00 reads done; the run still reads "Hoje" and is the one to start.
     @MainActor
     func testTheDoubleDayAfterTheStrength() {

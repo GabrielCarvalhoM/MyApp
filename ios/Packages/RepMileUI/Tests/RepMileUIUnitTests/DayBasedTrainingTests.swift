@@ -104,6 +104,36 @@ final class DayBasedTrainingTests: XCTestCase {
         XCTAssertEqual(afterDone.next?.session.id, "w0-run-d3", "a pick already done gives way to the one left")
     }
 
+    /// #192 A: the choice exists only with two or more sessions of today to do and nothing holding them; it says no order.
+    func testTheChoiceExistsOnlyWhenTwoSessionsOfTodayAreOpen() throws {
+        XCTAssertTrue(try today("double-day").choosing)
+        XCTAssertFalse(try today("double-day-strength-done").choosing, "one left")
+        let plan = try Repo.store.decode(PlanView.self, "double-day-plan", at: "view")
+        let held = TodayContent.build(plan: plan, logged: nil, presentation: nil, weekPlan: nil, paused: true, holdLayout: true) { _ in .startable }
+        XCTAssertFalse(held.choosing, "a hold or a host gate: nothing to pick")
+        XCTAssertNil(held.next)
+        let single = TodayContent.build(plan: try Repo.store.decode(PlanView.self, "13-plan-w1", at: "view"), logged: nil, presentation: nil,
+                                        weekPlan: nil, holdLayout: true) { Scenario.today.startability(of: $0) }
+        XCTAssertFalse(single.choosing, "one session today")
+        let away = TodayContent.build(plan: plan, logged: nil, presentation: nil, weekPlan: nil, holdLayout: true, focus: "2026-10-31") { _ in .startable }
+        XCTAssertFalse(away.choosing, "another day in focus")
+        for key in ["today.pick.hint", "today.card.hint.pick", "today.card.hint.open"] {
+            let t = L.t(key).lowercased()
+            for w in ["primeiro", "próxim", "recomend", "manhã", "noite", "turno"] { XCTAssertFalse(t.contains(w), "\(key) says \(w)") }
+        }
+        XCTAssertEqual(L.t("today.pick.hint"), "Toque no outro treino para começar por ele.")
+    }
+
+    /// The start follows the pick only through the host's startability: a pick never makes a held session startable.
+    func testThePickedSessionCarriesItsOwnStartability() throws {
+        let plan = try Repo.store.decode(PlanView.self, "double-day-plan", at: "view")
+        let c = TodayContent.build(plan: plan, logged: nil, presentation: nil, weekPlan: nil, holdLayout: true, selected: "w0-str-d3") {
+            $0.sport.raw == "STRENGTH" ? .notStartable(reason: .notExecutable) : .startable
+        }
+        XCTAssertEqual(c.next?.session.id, "w0-str-d3")
+        XCTAssertEqual(c.startability, .notStartable(reason: .notExecutable))
+    }
+
     /// QRE #188 P2-1 on Plano (`509:115`): with both sessions of the double day open, neither is "Próxima"; once the strength is done, the
     /// run left is.
     func testPlanoTagsNoSessionOfAnOpenDoubleDayAsNext() throws {

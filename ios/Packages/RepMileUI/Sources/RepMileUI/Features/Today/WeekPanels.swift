@@ -14,6 +14,8 @@ struct WeekPanels: View {
     var onSelect: (TodayContent.Mark) -> Void = { _ in }
     /// Focus a day (nil: back to the default). Not offered under a hold: then nothing but the hold is in focus.
     var onFocus: ((String) -> Void)?
+    /// #192 A: today's sessions to do can be picked; VoiceOver says which one is selected and what a tap on each card does.
+    var choosing = false
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
 
     /// 1 up to Large; the text's own growth above it, up to the Figma's large-text frame (× 1.3).
@@ -156,6 +158,9 @@ struct WeekPanels: View {
                 Button { onSelect(m) } label: { card(m) }
                     .buttonStyle(PressableStyle())
                     .offset(x: 8 * k, y: top)
+                    .accessibilityAddTraits(choosing && day.isToday && m.status == .next ? .isSelected : [])
+                    .accessibilityHint(choosing && day.isToday && m.status == .planned ? L.t("today.card.hint.pick")
+                                       : choosing && day.isToday && m.status == .next ? L.t("today.card.hint.open") : "")
                     .accessibilityIdentifier("today-card-\(m.session.id)")
                 if m.status == .next {
                     RoundedRectangle(cornerRadius: 20 * k, style: .continuous).strokeBorder(RM.Palette.agora, lineWidth: 2)
