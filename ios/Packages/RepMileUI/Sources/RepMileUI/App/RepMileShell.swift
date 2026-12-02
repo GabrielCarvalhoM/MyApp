@@ -15,6 +15,11 @@ public struct RepMileShell: View {
         /// launch (`-isolatedLiveStores`, #83), so a live UI test never reads, writes or erases the athlete's onboarding answers.
         public let onboardingDirectory: URL?
         public let accountErased: @MainActor () -> Void
+        #if DEBUG
+        /// The plan of an onboarding starts today instead of the next Monday. Set only by an isolated Debug launch with `-planStartToday`
+        /// (#18, the composition's `DebugPlanStart`): a live UI journey then meets a session due on the real clock. Not compiled in Release.
+        public var planStartsToday = false
+        #endif
         public init(athleteId: String, onboardingDirectory: URL? = nil, accountErased: @escaping @MainActor () -> Void) {
             self.athleteId = athleteId; self.onboardingDirectory = onboardingDirectory; self.accountErased = accountErased
         }
@@ -132,7 +137,16 @@ public struct RepMileShell: View {
 
     private var onboarding: some View {
         let store = onboardingStore, writer = model.writer, athleteId = live?.athleteId
-        return OnboardingFlow(make: { athleteId.map { OnboardingViewModel(writer: writer, store: store, athleteId: $0) } ?? OnboardingViewModel(writer: writer, store: store) },
+        #if DEBUG
+        let startsToday = live?.planStartsToday ?? false
+        #endif
+        return OnboardingFlow(make: {
+            let m = athleteId.map { OnboardingViewModel(writer: writer, store: store, athleteId: $0) } ?? OnboardingViewModel(writer: writer, store: store)
+            #if DEBUG
+            m.startsToday = startsToday
+            #endif
+            return m
+        },
                               enrolled: {
             onboardingHeld = true
             // Live: the host reads the new record. Never a fixture reader here.

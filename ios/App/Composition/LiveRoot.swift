@@ -19,8 +19,7 @@ struct LiveRoot: View {
         case .opening:
             RepMileLaunchScreen(phase: .opening, retry: {}).task { await open() }
         case .ready(let c):
-            RepMileShell(model: c.model, recorder: c.recorder,
-                         live: RepMileShell.Live(athleteId: c.athleteId, onboardingDirectory: c.onboardingDirectory, accountErased: { c.accountErased() }))
+            RepMileShell(model: c.model, recorder: c.recorder, live: Self.live(c))
             #if DEBUG
                 .overlay(alignment: .bottomLeading) { ReconciliationProbe(text: c.reconciliationProbe) }
             #endif
@@ -33,6 +32,16 @@ struct LiveRoot: View {
                     .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in phase = .opening }
             }
         }
+    }
+
+    /// What the shell gets from the composition. Debug, isolated launches only: `-planStartToday` (#18, `DebugPlanStart`); Release never
+    /// compiles that path (QRE #185 P3-1).
+    private static func live(_ c: LiveComposition) -> RepMileShell.Live {
+        var live = RepMileShell.Live(athleteId: c.athleteId, onboardingDirectory: c.onboardingDirectory, accountErased: { c.accountErased() })
+        #if DEBUG
+        live.planStartsToday = DebugPlanStart.current
+        #endif
+        return live
     }
 
     private func open() async {

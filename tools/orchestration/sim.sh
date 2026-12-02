@@ -186,7 +186,8 @@ test_app() {
   local rc=$?
   if [ -d "$xcr" ]; then
     xcrun xcresulttool get test-results summary --path "$xcr" >"$OUT/test-summary.json" 2>/dev/null || true
-    xcrun xcresulttool get test-results tests --path "$xcr" >"$OUT/test-tree.json" 2>/dev/null || true
+    # The home folder as `~/` (QRE #185 P3-6): evidence carries no user's absolute path.
+    xcrun xcresulttool get test-results tests --path "$xcr" 2>/dev/null | sed "s#$HOME/#~/#g" >"$OUT/test-tree.json" || true
     TEST_SUMMARY="$(node -e '
       const fs=require("fs");let s={};try{s=JSON.parse(fs.readFileSync(process.argv[1],"utf8"))}catch{}
       const out={result:s.result??null,total:s.totalTestCount??null,passed:s.passedTests??null,failed:s.failedTests??null,skipped:s.skippedTests??null,
