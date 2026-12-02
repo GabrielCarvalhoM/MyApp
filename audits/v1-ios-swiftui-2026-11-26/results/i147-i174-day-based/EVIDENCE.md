@@ -49,25 +49,49 @@ that do not exist: not shown, nothing inferred in the UI.
   change, nothing missing; the static scan also covers `CoachingPresentation/Sources`.
 - P3-5: the done card reads "Feito" (the canonical says "Feita · 7h00"): kept as is, noted.
 
+## #192 A (Founder, comment 7333135338) — the double-day pick
+
+- A local interface state (`TodayView.selected`), never the plan, the engine or a stored preference. It exists only with two or more
+  sessions of today still to do and nothing holding them (`TodayContent.choosing`): not under a hold or host gate, not with another day in
+  focus, not with one left, not on a day with one session.
+- Default highlight on the card drawn on top (display position only); no "primeiro", "próximo", "recomendado", hour or shift anywhere.
+- "Toque no outro treino para começar por ele." under the week, discreetly, until the first pick (no modal).
+- VoiceOver: the highlighted card carries the selected trait and the hint "Abre o treino."; the other "Escolhe este treino para o botão
+  Começar."; the start names the exact session ("Começar corrida leve" / "Começar corpo inteiro"). The highlighted card still opens its
+  detail and "Ver o treino" follows the pick: no navigation lost.
+- The start keeps the host's startability of the picked session (unit test with a not-startable pick); after one is done the highlight
+  comes from the real state; nothing starts by itself and no order is confirmed.
+- Proven on the simulator (DayBasedUITests): alternation run ↔ strength with the exact start, selected state, hint until the first pick,
+  detail through the selected card, no accidental start or navigation, large text (AccessibilityL), one session, one left, a hold.
+
+## Merge of #187 (start date)
+
+`1d862813`: #187's `engineDay` mapping kept with "" turns (front C's contract still requires the strings; nil and the removal of
+`noShift` wait for the integration sync, PR checklist P2-2). copy.psv united (only the intentional removals of this PR are missing from
+the base keys) and regenerated with `gen_strings.py`; every capture regenerated from the combined golden (`i178-*` change with "" turns).
+
 ## Gates (HEAD below)
 
-Code HEAD `bb59326d` (branch `claude/v1-ios-swiftui-i147-i174`), simulator RepMile-C-2 (iPhone 18 Pro, iOS 27.2), 01/12:
-- RepMileUI unit tests (`xcodebuild test -scheme RepMileUI`): **364/364** passed (`unit-tests.txt`; new: DayBasedTrainingTests 7,
+Code HEAD `1d862813` (merge of #187 into this branch; branch `claude/v1-ios-swiftui-i147-i174`), simulator RepMile-C-2 (iPhone 18 Pro,
+iOS 27.2), 02/12:
+- RepMileUI unit tests (`xcodebuild test -scheme RepMileUI`): **394/394** passed (`unit-tests.txt`; this PR: DayBasedTrainingTests 12,
   LocalPlanSheetTests 3).
-- `sim.sh all --sim RepMile-C-2`: build + launch + tests, **124/124** passed, 0 skipped (`sim-manifest.json` commit bb59326d,
-  `test-summary.json`, `ui-tests.txt`); includes DayBasedUITests 4 (09 without chips, 16, 32 with only the CTA, Hoje/Plano/session on
-  the double day, after the strength).
-- `guard.mjs`: 1725 caminhos alterados · 1725 OK · 0 exigem aprovação · 0 proibidos.
-- `swift-size.mjs`: 201 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline.
-- Screenshots (`screenshots/`, `captures.sh RepMile-C-2`, DayBasedUITests in light and dark, half resolution, `SHA256SUMS`), Figma node
-  in the name: 862-2271 (09), 836-882 (16), 837-1323 (32), 572-203 (Hoje dia duplo), 508-69 (Hoje, força feita), 509-115 (Plano),
-  643-45 (Treino planejado).
+- `sim.sh all --sim RepMile-C-2` (light, the gate): build + launch + tests, **131/131** passed, 0 skipped (`sim-manifest.json` commit
+  1d862813, `test-summary.json`, `ui-tests.txt`); `sim.sh test --appearance dark`: **131/131** (`sim-manifest-escuro.json`).
+  DayBasedUITests 7: 09 without chips, 16, 32 with only the CTA, Hoje/Plano/session on the double day, after the strength, the #192 pick
+  (alternation, selected state, hint, detail, no accidental start), large text, one session / one left / a hold.
+- Earlier heads: bb59326d 124/124; 3a678031 127/127 light and dark.
+- `guard.mjs`: 1787 caminhos alterados · 1787 OK · 0 exigem aprovação · 0 proibidos.
+- `swift-size.mjs`: 209 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline.
+- Screenshots (`screenshots/`, exported by `captures.sh` from the two sim.sh xcresults, half resolution, `SHA256SUMS`), Figma node in the
+  name, `-claro` / `-escuro`: 862-2271 (09), 836-882 (16), 837-1323 (32), 572-203 (Hoje dia duplo; força escolhida), 508-69 (força
+  feita), 509-115 (Plano), 643-45 (treino planejado; detalhe pelo cartão escolhido), i192 572-203 (texto grande).
 
-Fidelity against the canonical nodes (read with the Figma MCP, file `90oyvXHxxBQAvr1netov7S`): 09 texts, chips hidden in `1793:4566`/
-`1793:4602`, "Leitura" card (radius 22, icon 18) and the representation line match `862:2271`; 32 title/body/CTA/legal line match
-`1791:10754` word for word; Hoje cards both "HOJE" as `572:203`. Out of scope, noted: the done card reads "Feito" without the time
-("FEITA · 7H00" in `508:69`; `observedAt` exists in the record); Plano tags the run "Próxima" before either session of the double day is
-done (`509:115` shows it only after the strength); 34 "Mudar dias" stays held (disabled), as before.
+Fidelity against the canonical nodes (Figma MCP, file `90oyvXHxxBQAvr1netov7S`): 09 texts, chips hidden in `1793:4566`/`1793:4602`,
+"Leitura" card (radius 22, icon 18) and the representation line match `862:2271`; 32 title/body/CTA/legal line match `1791:10754` word
+for word; Hoje: both cards "HOJE", one highlighted with ▶ and halo and one start, as `572:203` (the highlight follows the pick, #192 A).
+Noted, out of scope: the done card reads "Feito" without the time ("FEITA · 7H00" in `508:69`; QRE P3-5: kept); 34 "Mudar dias" stays
+held (disabled), as before.
 
 ## Storage (#174: "se você apagar o app, o plano e os registros vão junto")
 
