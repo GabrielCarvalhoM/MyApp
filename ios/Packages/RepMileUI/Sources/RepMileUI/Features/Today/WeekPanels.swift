@@ -178,14 +178,30 @@ struct WeekPanels: View {
         let fg = filled ? m.sport.onFilled : RM.Palette.textoPrimario
         let sub = filled ? m.sport.onFilled.opacity(0.9) : RM.Palette.textoSecundario
         let accent = filled ? m.sport.onFilled : held ? RM.Palette.textoSecundario : m.sport.color
+        let done = m.status == .done
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6 * k) {
-                RMIconView(m.status == .done ? .check : held ? .pausa : m.sport.icon, size: 16 * k)
-                Text(m.label).rmText(.micro, accent).lineLimit(1).minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-                if m.status == .next { RMIconView(.play, size: 14 * k) }
+            if done {
+                // `508:149` "Feito": the state in a fundo/app pill (check + label, texto/primário), the sport's icon on the right.
+                HStack(spacing: 6 * k) {
+                    HStack(spacing: 5 * k) {
+                        RMIconView(.check, size: 13 * k)
+                        Text(m.label).rmText(.micro, RM.Palette.textoPrimario).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .foregroundStyle(RM.Palette.textoPrimario)
+                    .padding(.leading, 7 * k).padding(.trailing, 10 * k).padding(.vertical, 4 * k)
+                    .background(RM.Palette.fundoApp, in: Capsule())
+                    Spacer(minLength: 0)
+                    RMIconView(m.sport.icon, size: 16 * k).foregroundStyle(accent)
+                }
+            } else {
+                HStack(spacing: 6 * k) {
+                    RMIconView(held ? .pausa : m.sport.icon, size: 16 * k)
+                    Text(m.label).rmText(.micro, accent).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    if m.status == .next { RMIconView(.play, size: 14 * k) }
+                }
+                .foregroundStyle(accent)
             }
-            .foregroundStyle(accent)
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 1) {
                 Text(m.title).rmText(.titulo, fg).lineLimit(1).minimumScaleFactor(0.7)
@@ -199,7 +215,15 @@ struct WeekPanels: View {
             if filled { shape.fill(m.sport.filled) } else if held { HeldPill.fill(shape) } else {
                 shape.fill(m.sport.soft).overlay(shape.strokeBorder(m.sport.color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
             }
+            // Visual #188 P2-B (`508:149`): a done card is muted, never the highlighted one's look: the sport fill at 60 % (below) with the
+            // large check ("Marca de feito", 14 %) behind its text.
+            if done {
+                RMIconView(.check, size: 136 * k).foregroundStyle(m.sport.onFilled).opacity(0.14)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).offset(x: 62 * k, y: 8 * k).accessibilityHidden(true)
+            }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 16 * k, style: .continuous))
+        .opacity(done ? 0.6 : 1)
         .accessibilityElement(children: .combine)
     }
 

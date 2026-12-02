@@ -16,6 +16,8 @@ struct RunReportView: View {
     var close: () -> Void
     @State private var confirmLeave = false
     @State private var showSigns = false
+    /// QRE #188 P1-1: a "sim" before the plan's first day, with the safety path closed: the interim instruction (`PreStartUrgentNotice`).
+    @State private var preStartUrgent = false
 
     init(session: PlannedSession?, viewModel: RunReportViewModel, close: @escaping () -> Void) {
         self.session = session; _viewModel = State(initialValue: viewModel); self.close = close
@@ -80,6 +82,7 @@ struct RunReportView: View {
                 } else {
                     unusualQuestion
                 }
+                if preStartUrgent { PreStartUrgentNotice() }
                 // Hidden under "Não estou 100%" (its own form has the same identifiers); fixed while the report is on its way.
                 if !viewModel.canClose && !showSigns {
                     EligibilityForm(screen: $vm.eligibility).disabled(viewModel.sending)
@@ -106,7 +109,8 @@ struct RunReportView: View {
         // Closing "Não estou 100%" returns to the report (still to save or resend); it never closes the run screen.
         .sheet(isPresented: $showSigns) {
             NotFeeling100Flow(viewModel: NotFeeling100ViewModel(reader: model.reader, writer: model.writer, planToday: { [model] in model.plan?.today },
-                                                                holdGuidance: { [model] in model.plan?.clinicalGuidance }))
+                                                                holdGuidance: { [model] in model.plan?.clinicalGuidance },
+                                                                planStart: { [model] in PlanStart.notStarted(model.plan) }))
         }
         .confirmationDialog(L.t("report.leave.confirm"), isPresented: $confirmLeave, titleVisibility: .visible) {
             Button(L.t("report.leave"), role: .destructive) { recorder.discard(); close() }
@@ -120,7 +124,7 @@ struct RunReportView: View {
             HStack(spacing: 8) {
                 choice(L.t("report.symptomNo"), viewModel.unusual == false, id: "report-unusual-no") { viewModel.unusual = false }
                 // "Sim" opens the flow at once (SSCTR-ABC-S1); the report is saved apart.
-                choice(L.t("report.symptomYes"), viewModel.unusual == true, id: "report-unusual-yes") { viewModel.unusual = true; showSigns = true }
+                choice(L.t("report.symptomYes"), viewModel.unusual == true, id: "report-unusual-yes") { viewModel.unusual = true; openSigns() }
             }
             if viewModel.unusual == nil { Text(L.t("report.symptomRequired")).rmText(.detalhe, RM.Palette.textoSecundario) }
         }
@@ -157,8 +161,14 @@ struct RunReportView: View {
 
     private var screenRequiredBanner: some View {
         StateBanner(tone: .safety, icon: .lista, title: L.t("state.screenRequired.title"), message: L.t("screen.required"),
-                    actionTitle: L.t("state.screenRequired.action")) { showSigns = true }
+                    actionTitle: L.t("state.screenRequired.action")) { openSigns() }
             .accessibilityIdentifier("report-screen-required")
+    }
+
+    /// The one rule (`PlanStart.changesOpen`, QRE #188 P1-1): "Não estou 100%" opens only where it may; before the plan's first day with the
+    /// safety gate closed, the interim instruction shows instead (never a hold with no route, `nf-held`), and the report stays to save.
+    private func openSigns() {
+        if PlanStart.changesOpen(model.plan) { showSigns = true } else { preStartUrgent = true }
     }
 }
 

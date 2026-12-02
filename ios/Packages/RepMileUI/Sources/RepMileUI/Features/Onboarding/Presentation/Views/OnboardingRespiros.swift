@@ -8,7 +8,9 @@ extension OnboardingFormView {
         case .goalDone: goalDone
         case .routineDone:
             VStack(alignment: .leading, spacing: 0) {
-                OBWeekArt(run: vm.draft.runDays, strength: vm.draft.strengthDays, longRun: vm.draft.longRunDay).padding(.top, 40)
+                // `836:882`: the dot on the line marks the one free day ("Sexta livre"), as the body says.
+                OBWeekArt(run: vm.draft.runDays, strength: vm.draft.strengthDays, longRun: vm.draft.longRunDay, todayIndex: OBText.freeDay(vm.draft))
+                    .padding(.top, 40)
                 respiroText(stage: 2, title: L.f("ob.routineDone.title", "\(vm.draft.runDays.count + vm.draft.strengthDays.count)",
                                                  "\(vm.draft.runDays.union(vm.draft.strengthDays).count)"), body: OBText.routineBody(vm.draft))
             }

@@ -16,6 +16,8 @@ public struct Scenario: Sendable, Identifiable, Hashable {
     public enum HostGate: Sendable, Hashable {
         case none
         case notStartable(NotStartableReason)
+        /// One sport's sessions only (QRE #188 P2-1: a double day where one session cannot start).
+        case notStartableSport(String, NotStartableReason)
     }
 
     public let id: String
@@ -41,6 +43,7 @@ public struct Scenario: Sendable, Identifiable, Hashable {
         switch hostGate {
         case .none: return .startable
         case .notStartable(let r): return .notStartable(reason: r)
+        case .notStartableSport(let sport, let r): return session.sport.raw == sport ? .notStartable(reason: r) : .startable
         }
     }
 }
@@ -83,6 +86,15 @@ public extension Scenario {
     static let doubleDay = Scenario(id: "double-day", title: "Dia duplo · corrida e força, sem turno", plan: .file("double-day-plan"),
                                     allWeeks: .file("double-day-sessions"), presentation: .file("double-day-presentation"), history: base.history,
                                     logged: .file("double-day-logged"), weekPlan: .file("double-day-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// QRE #188 P2-1: the double day under a host gate that starts nothing (clinical human required), and with the strength not startable.
+    static let doubleDayHeld = Scenario(id: "double-day-held", title: "Dia duplo · retido", plan: .file("double-day-plan"),
+                                        allWeeks: .file("double-day-sessions"), presentation: .file("double-day-presentation"), history: base.history,
+                                        logged: .file("double-day-logged"), weekPlan: .file("double-day-week-plan"),
+                                        hostGate: .notStartable(.clinicalHumanRequired), pendingReports: 0, healthQueued: 0)
+    static let doubleDayUnavailable = Scenario(id: "double-day-unavailable", title: "Dia duplo · força indisponível", plan: .file("double-day-plan"),
+                                               allWeeks: .file("double-day-sessions"), presentation: .file("double-day-presentation"), history: base.history,
+                                               logged: .file("double-day-logged"), weekPlan: .file("double-day-week-plan"),
+                                               hostGate: .notStartableSport("STRENGTH", .notExecutable), pendingReports: 0, healthQueued: 0)
     static let doubleDayStrengthDone = Scenario(id: "double-day-strength-done", title: "Dia duplo · força feita às 7h00", plan: .file("double-day-strength-done-plan"),
                                                 allWeeks: .file("double-day-strength-done-sessions"), presentation: .file("double-day-strength-done-presentation"),
                                                 history: base.history, logged: .file("double-day-strength-done-logged"),
@@ -161,7 +173,7 @@ public extension Scenario {
     }
     static let zoneVariants = ["age30", "declared", "custom", "strap-above", "strap-below", "lab", "conflict", "noage", "hold", "optical", "after-erase"]
 
-    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .startToday, .startThursday, .weekOneUnderWay, .doubleDay, .doubleDayStrengthDone, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
+    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .startToday, .startThursday, .weekOneUnderWay, .doubleDay, .doubleDayStrengthDone, .doubleDayHeld, .doubleDayUnavailable, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
                                   .clockUntrusted, .notEnrolled, .accountErased, .staleVersion, .integrityFailure, .recordLost]
 
     static func named(_ id: String?) -> Scenario { all.first { $0.id == id } ?? .today }

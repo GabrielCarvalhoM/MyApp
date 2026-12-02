@@ -1,3 +1,4 @@
+import Accessibility
 import CoachingPresentation
 import SwiftUI
 
@@ -20,7 +21,8 @@ struct TodayView: View {
     @State private var focus: String?
     /// The session of today the athlete tapped on a double day (#147 B): it takes the highlight and the start; nil = the one drawn on top.
     @State private var selected: String?
-    /// #192 A: "Toque no outro treino para começar por ele" shows, discreetly, until the athlete's first pick (no modal, no tutorial).
+    /// #192 A: "Toque no outro treino para começar por ele" shows, discreetly, until the athlete's first pick of the day (no modal, no
+    /// tutorial).
     @State private var picked = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -43,7 +45,7 @@ struct TodayView: View {
                         Text(s).rmText(.detalhe, RM.Palette.textoSecundario).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.top, 6).padding(.horizontal, RM.Space.gutter)
                     }
-                    if content.choosing && !picked {
+                    if content.pickHint && !picked && model.globalGate == nil {
                         Text(L.t("today.pick.hint")).rmText(.detalhe, RM.Palette.textoTerciario).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.top, 2).padding(.horizontal, RM.Space.gutter).accessibilityIdentifier("today-pick-hint")
                     }
@@ -67,7 +69,7 @@ struct TodayView: View {
             .background(alignment: .top) { RMGlow(color: Self.glowColor(content)) }
             .overlay(alignment: .top) { StatusBarShade(glow: Self.glowColor(content)) }
             .accessibilityIdentifier("screen-today")
-            .onChange(of: plan.today) { focus = nil; selected = nil }
+            .onChange(of: plan.today) { focus = nil; selected = nil; picked = false }
             // QRE #167 P3: a hold or a host gate clears the focus, so it never comes back by itself when the hold ends.
             .onChange(of: content.paused) { _, paused in if paused { focus = nil; selected = nil } }
             .task(id: scrollTo) {
@@ -86,12 +88,13 @@ struct TodayView: View {
         return (c.next?.sport ?? c.days.first { $0.isToday }?.marks.first?.sport)?.glow ?? RM.Palette.luzNeutra
     }
 
-    /// A tap on today's other session still to do moves the highlight and the start to it (#147 B, the athlete picks the order); any other
-    /// card opens its session, as before.
+    /// A tap on today's other session still to do moves the highlight and the start to it (#147 B; #192 A, Founder comment 7333135338);
+    /// any other card opens its session, as before. VoiceOver hears the start's new destination.
     private func tap(_ m: TodayContent.Mark, _ c: TodayContent) {
         guard c.choosing, m.status == .planned, m.session.date == model.plan?.today else { return openSession(m.session) }
         let pick = { selected = m.session.id; picked = true }
         if reduceMotion { pick() } else { withAnimation(.snappy(duration: 0.25), pick) }
+        AccessibilityNotification.Announcement(L.f("today.start", m.title.lowercased(with: Fmt.locale))).post()
     }
 
     /// Today itself, or no day in this week, is the default focus (nil).

@@ -72,15 +72,18 @@ struct TodayContent: Equatable {
     /// The athlete looks at a day other than the default one (#146): "Voltar para hoje" shows and nothing may start from the hero.
     var awayFromToday = false
     var focusAction: FocusAction?
-    /// Today has two or more sessions still to do and nothing holds them (#192 A, Founder): the athlete picks which one the start and
-    /// "Ver o treino" take. A local interface state only: it changes nothing in the plan or the engine.
+    /// Today has two or more sessions still to do and nothing holds them (#192 A, approved by the Founder, comment 7333135338): the athlete
+    /// picks which one the start and "Ver o treino" take. A local interface state only: it changes nothing in the plan or the engine.
     var choosing = false
+    /// The hint "Toque no outro treino para começar por ele" fits only when every session to choose from can start (QRE #188 P2-1); the view
+    /// also hides it under a host gate.
+    var pickHint = false
 
     /// `paused`: a clinical hold, or a persistent host gate that starts nothing (outside V1 scope, clinical human required). Then no session
     /// is "next", the hero never invites training and no start is offered, and no other day takes the focus (the hold's headline stays).
     /// `focus`: the day the athlete tapped (#146); ignored when it is not a day of this week. Looking at a day replans nothing.
-    /// `selected`: on a double day, the session of today the athlete tapped (#147 B, QRE #188, provisional decision pending a Founder
-    /// Decision): it takes the highlight, the start and "Ver o treino". Without one, the session drawn on top (run above the line) has them:
+    /// `selected`: on a double day, the session of today the athlete tapped (#147 B; #192 A, approved by the Founder, comment 7333135338):
+    /// it takes the highlight, the start and "Ver o treino". Without one, the session drawn on top (run above the line) has them:
     /// a display position, never an order and never an engine criterion. Ignored unless it is a session of today still to do.
     static func build(plan: PlanView, logged: LoggedEntries?, presentation: PresentationSnapshot?, weekPlan: WeekPlanProjection?,
                       paused hostPaused: Bool = false, holdLayout: Bool = HoldPanel.layoutAvailable(), focus: String? = nil,
@@ -152,6 +155,11 @@ struct TodayContent: Equatable {
             lead = L.t("today.hero.paused"); rest = L.t("today.hero.paused.rest")
         } else if away, let focused = days.first(where: { $0.isFocused }) {
             (lead, rest) = Self.focusHero(focused, today: today)
+        } else if todayMarks.count == 2, let done = todayMarks.first(where: { $0.status == .done }),
+                  let left = todayMarks.first(where: { $0.status == .next || $0.status == .planned }) {
+            // `508:69`: "Força feita. Falta a corrida leve." (visual #188 P2-A): what was done, then what is left; never an order.
+            lead = L.t("today.hero.doneSport." + done.sport.rawValue)
+            rest = L.code("today.hero.left", left.session.prescription?.family) ?? L.t("today.hero.left." + left.sport.rawValue)
         } else if todayMarks.count >= 2 {
             lead = todayMarks.allSatisfy { $0.status == .done || $0.status == .missed } ? L.t("today.hero.done") : L.t("today.hero.two")
             rest = L.f("today.hero.pair", todayMarks[0].title, todayMarks[1].title.lowercased(with: Fmt.locale))
@@ -166,7 +174,10 @@ struct TodayContent: Equatable {
             rest = upcoming.flatMap { d in d.marks.first.map { L.f("today.hero.rest.next", $0.title.lowercased(with: Fmt.locale) + ", " + Fmt.weekdayName(d.date)) } } ?? ""
         }
         let focusedMarks = days.first { $0.isFocused }?.marks ?? []
-        let body: String? = paused ? nil : (away ? focusedMarks : todayMarks).compactMap { m -> String? in
+        // On a double day with one done, the body speaks of what is left only (`508:69`: no order).
+        let partlyDone = todayMarks.count == 2 && todayMarks.contains { $0.status == .done } && todayMarks.contains { $0.status == .next || $0.status == .planned }
+        let bodyMarks = away ? focusedMarks : partlyDone ? todayMarks.filter { $0.status == .next || $0.status == .planned } : todayMarks
+        let body: String? = paused ? nil : bodyMarks.compactMap { m -> String? in
             guard let p = m.session.prescription else { return nil }
             if m.sport == .run, let mins = p.durationMinutes, let effort = L.code("effort", p.effortDomain) { return L.f("today.body.run", m.title, Fmt.minutes(mins), effort) }
             if m.sport == .strength, let ex = p.exercises { return L.f("today.body.strength", m.title, "\(ex.count)", "\(ex.reduce(0) { $0 + $1.sets })") }
@@ -195,6 +206,7 @@ struct TodayContent: Equatable {
                                                                            raceWeek: $0.phase?.raw == "RACE_WEEK") })
         content.awayFromToday = away
         content.choosing = !away && toDo.count >= 2
+        content.pickHint = content.choosing && toDo.allSatisfy { startability($0) == .startable }
         content.focusAction = paused ? nil : Self.focusAction(focusedDay, today: today, away: away)
         return content
     }

@@ -81,7 +81,7 @@ final class DayBasedTrainingTests: XCTestCase {
         assertNoSlot([c.heroLead, c.heroRest, c.body ?? "", c.weekLabel] + marks.map(\.label))
     }
 
-    /// QRE #188 P2-1 (provisional decision, Founder Decision to open): the highlight and the start follow the athlete's pick; without one
+    /// QRE #188 P2-1, #192 A (approved by the Founder, comment 7333135338): the highlight and the start follow the athlete's pick; without one
     /// the session drawn on top has them (a display position). A pick that is not a session of today still to do is ignored.
     func testTheAthletePicksWhichSessionOfTheDoubleDayToStart() throws {
         let plan = try Repo.store.decode(PlanView.self, "double-day-plan", at: "view")
@@ -122,6 +122,28 @@ final class DayBasedTrainingTests: XCTestCase {
             for w in ["primeiro", "próxim", "recomend", "manhã", "noite", "turno"] { XCTAssertFalse(t.contains(w), "\(key) says \(w)") }
         }
         XCTAssertEqual(L.t("today.pick.hint"), "Toque no outro treino para começar por ele.")
+    }
+
+    /// Visual #188 P2-A (`508:69`): one session of the double day done: "Força feita. Falta a corrida leve.", the body about what is left.
+    func testTheHeroSaysWhatWasDoneAndWhatIsLeft() throws {
+        let c = try today("double-day-strength-done")
+        XCTAssertEqual(c.heroLead, "Força feita.")
+        XCTAssertEqual(c.heroRest, "Falta a corrida leve.")
+        XCTAssertEqual(c.body, "Corrida leve: 40 min em esforço de conversa.")
+        XCTAssertFalse(c.body?.contains("Corpo inteiro") ?? true, "the body speaks of what is left")
+        XCTAssertEqual(try today("double-day").heroLead, L.t("today.hero.two"), "nothing done: both, no order")
+    }
+
+    /// QRE #188 P2-1: the hint only when every session to choose from can start.
+    func testThePickHintOnlyWhenBothCanStart() throws {
+        let plan = try Repo.store.decode(PlanView.self, "double-day-plan", at: "view")
+        func build(_ s: @escaping (PlannedSession) -> Startability) -> TodayContent {
+            TodayContent.build(plan: plan, logged: nil, presentation: nil, weekPlan: nil, holdLayout: true, startability: s)
+        }
+        XCTAssertTrue(build { _ in .startable }.pickHint)
+        let oneBlocked = build { $0.sport.raw == "STRENGTH" ? .notStartable(reason: .notExecutable) : .startable }
+        XCTAssertTrue(oneBlocked.choosing, "the pick stays, so the start can say the strength is not open")
+        XCTAssertFalse(oneBlocked.pickHint)
     }
 
     /// The start follows the pick only through the host's startability: a pick never makes a held session startable.

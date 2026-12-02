@@ -11,11 +11,17 @@ struct HistoryDetail: View {
     let title: String
     /// "Não estou 100%" with the eligibility screen, for the banner's action.
     let signs: () -> NotFeeling100ViewModel
+    /// The one rule (`PlanStart.changesOpen`, QRE #188 P1-1): whether "Não estou 100%" may open now.
+    let signsOpen: () -> Bool
     @State private var showSigns = false
+    /// A "sim" before the plan's first day with the safety path closed: the interim instruction instead (`PreStartUrgentNotice`).
+    @State private var preStartUrgent = false
 
-    init(viewModel: HistoryCorrectionViewModel, title: String, signs: @escaping () -> NotFeeling100ViewModel) {
-        _viewModel = State(initialValue: viewModel); self.title = title; self.signs = signs
+    init(viewModel: HistoryCorrectionViewModel, title: String, signs: @escaping () -> NotFeeling100ViewModel, signsOpen: @escaping () -> Bool = { true }) {
+        _viewModel = State(initialValue: viewModel); self.title = title; self.signs = signs; self.signsOpen = signsOpen
     }
+
+    private func openSigns() { if signsOpen() { showSigns = true } else { preStartUrgent = true } }
 
     private var entry: LoggedEntry { viewModel.entry }
 
@@ -70,7 +76,11 @@ struct HistoryDetail: View {
             if viewModel.signUndelivered {
                 // QRE #96 P1: a "sim" past the limit is never left at "nothing changed".
                 ClinicalRouteBanner(reportKept: false, guidance: .professionalAssessment).accessibilityIdentifier("contest-sign-undelivered")
-                SecondaryPillButton(L.t("nf.title"), icon: .lista) { showSigns = true }.accessibilityIdentifier("contest-not-feeling")
+                if signsOpen() {
+                    SecondaryPillButton(L.t("nf.title"), icon: .lista) { showSigns = true }.accessibilityIdentifier("contest-not-feeling")
+                } else {
+                    PreStartUrgentNotice()
+                }
             } else if viewModel.limitReached && !viewModel.clinical {
                 Text(L.t("history.contest.limit")).rmText(.detalhe, RM.Palette.negativo).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("contest-limit")
@@ -82,8 +92,9 @@ struct HistoryDetail: View {
             }
             if viewModel.screenRequired {
                 StateBanner(tone: .safety, icon: .lista, title: L.t("state.screenRequired.title"), message: L.t("screen.required"),
-                            actionTitle: L.t("state.screenRequired.action")) { showSigns = true }
+                            actionTitle: L.t("state.screenRequired.action")) { openSigns() }
                     .accessibilityIdentifier("contest-screen-required")
+                if preStartUrgent { PreStartUrgentNotice() }
             }
         case .editing, .submitting:
             RMCard {

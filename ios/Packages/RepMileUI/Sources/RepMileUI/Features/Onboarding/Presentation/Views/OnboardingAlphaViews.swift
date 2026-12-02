@@ -9,6 +9,8 @@ import SwiftUI
 struct OnboardingLocalPlanSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let continueHere: () -> Void
+    /// The content's height: the sheet is as tall as what it says (visual #188 P3), never a fixed guess that leaves a gap.
+    @State private var contentHeight: CGFloat = 330
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -22,9 +24,10 @@ struct OnboardingLocalPlanSheet: View {
                     .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
             }
             .padding(.horizontal, RM.Space.gutter).padding(.top, 24).padding(.bottom, 8)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(360), .large])
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(contentHeight + 12), .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(RM.Palette.fundoElevado)
         .accessibilityElement(children: .contain).accessibilityIdentifier("ob-account")

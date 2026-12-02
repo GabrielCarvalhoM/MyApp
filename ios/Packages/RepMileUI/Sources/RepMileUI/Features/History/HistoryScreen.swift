@@ -58,7 +58,9 @@ struct HistoryScreen: View {
                                                                 reload: { [model] in await model.load() }, holdGuidance: { [model] in model.plan?.clinicalGuidance }),
                           title: title($0),
                           signs: { [model] in NotFeeling100ViewModel(reader: model.reader, writer: model.writer, planToday: { model.plan?.today },
-                                                                     holdGuidance: { model.plan?.clinicalGuidance }) })
+                                                                     holdGuidance: { model.plan?.clinicalGuidance },
+                                                                     planStart: { PlanStart.notStarted(model.plan) }) },
+                          signsOpen: { [model] in PlanStart.changesOpen(model.plan) })
         }
     }
 

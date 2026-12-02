@@ -117,3 +117,23 @@ private struct UrgentElement: ViewModifier {
         content.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).accessibilityIdentifier("guidance-urgent")
     }
 }
+
+/// QRE #188 P1-1 (SSCTR #161 C6, defence in depth): before the plan's first day the safety path stays closed (`PlanStart.changesOpen`,
+/// `PreStartSafetyGate`): the engine would hold a warning sign there with no clinical route (#161). Where an athlete answers a symptom or a
+/// warning sign "sim" in that window (the unplanned run's report, the history correction), the app says the existing interim instruction
+/// instead of opening "Não estou 100%": stop and seek care. Existing copy only (the #99 urgent card), no plan claim, nothing sent for it; the
+/// report around it stays. Announced once when it appears.
+struct PreStartUrgentNotice: View {
+    var body: some View {
+        SafetyCard(label: L.t("hold.urgent.label.interim"), title: L.t("today.hero.urgent.interim"),
+                   message: L.t("hold.urgent.title.interim") + ". " + L.t("hold.urgent.body.interim"))
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("prestart-urgent")
+            .task {
+                guard (try? await Task.sleep(for: .milliseconds(700))) != nil else { return }
+                var text = AttributedString(L.t("today.hero.urgent.interim") + ". " + L.t("hold.urgent.title.interim") + ". " + L.t("hold.urgent.body.interim"))
+                text.accessibilitySpeechAnnouncementPriority = .high
+                AccessibilityNotification.Announcement(text).post()
+            }
+    }
+}

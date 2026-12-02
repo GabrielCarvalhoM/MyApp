@@ -13,7 +13,7 @@ node -e '
   const fs=require("fs"),path=require("path"),[dir,out,mode]=process.argv.slice(1);let n=0;
   for (const t of JSON.parse(fs.readFileSync(path.join(dir,"manifest.json"),"utf8")))
     for (const a of t.attachments) {
-      const s=a.suggestedHumanReadableName||""; if (!/^i1(47|74|92) /.test(s)) continue;   // only the named captures
+      const s=a.suggestedHumanReadableName||""; if (!/^i1(47|74|88|92) /.test(s)) continue;   // only the named captures
       const name=s.replace(/_\d+_[0-9A-F-]+(\.png)$/i,"").replace(/\.png$/,"").replace(/[:·\/]/g,"-").replace(/\s+/g,"-").trim();
       fs.copyFileSync(path.join(dir,a.exportedFileName), path.join(out,name+"-"+mode+".png")); n++;
     }

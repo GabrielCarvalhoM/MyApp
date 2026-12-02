@@ -21,7 +21,7 @@ final class DayBasedUITests: XCTestCase {
     }
     /// No shift, no order, no interval: the words the Figma removed (#147 B) and the sheet/buttons that imposed an order.
     @MainActor private func assertDayBased(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
-        for w in ["manhã", "noite", "à tarde", "Próxima ·", "1º", "2º", "Por que nessa ordem", "Ordem do dia", "de intervalo", "Mudar dias ou horários",
+        for w in ["manhã", "noite", "tarde", "Próxima ·", "1º", "2º", "Por que nessa ordem", "Ordem do dia", "de intervalo", "Mudar dias ou horários",
                   "primeiro, corrida depois", "turno"] {
             XCTAssertFalse(anyLabel(app, containing: w), "\(screen) names \(w)", file: file, line: line)
         }
@@ -89,7 +89,7 @@ final class DayBasedUITests: XCTestCase {
         }
         assertDayBased(app, "Hoje")
         attach(app, "i147 572-203 hoje dia duplo")
-        // The highlight and the start follow the athlete's pick (QRE #188 P2-1, provisional decision): the card on top by default, the
+        // The highlight and the start follow the athlete's pick (QRE #188 P2-1; #192 A, Founder comment 7333135338): the card on top by default, the
         // other one once tapped; nothing starts from the tap and no text speaks of an order.
         let start = app.buttons["today-start"]
         XCTAssertEqual(start.label, "Começar corrida leve")
@@ -196,7 +196,46 @@ final class DayBasedUITests: XCTestCase {
         XCTAssertTrue(strength.label.contains("Feito"), strength.label)
         XCTAssertTrue(run.label.contains("Hoje"), run.label)
         XCTAssertEqual(app.buttons["today-start"].label, "Começar corrida leve", "the one left")
+        // Visual #188 P2-A (`508:69`): what was done, then what is left; the body speaks of what is left only.
+        XCTAssertEqual(el(app, "today-headline").label, "Força feita. Falta a corrida leve.")
+        XCTAssertFalse(anyLabel(app, containing: "Corpo inteiro: 5 exercícios"), "the body is about the run left")
+        XCTAssertTrue(anyLabel(app, containing: "Corrida leve: 40 min"))
         assertDayBased(app, "Hoje, força feita")
         attach(app, "i147 508-69 hoje forca feita")
+    }
+
+    /// QRE #188 P2-1: the double day under a host gate that starts nothing (clinical human required): no pick, no hint, no selected state,
+    /// no start.
+    @MainActor
+    func testTheDoubleDayHeldOffersNoPickAndNoStart() {
+        let app = launch(["-scenario", "double-day-held"])
+        let strength = app.buttons["today-card-w0-str-d3"], run = app.buttons["today-card-w0-run-d3"]
+        XCTAssertTrue(strength.waitForExistence(timeout: 15))
+        XCTAssertFalse(el(app, "today-pick-hint").exists)
+        XCTAssertFalse(strength.isSelected || run.isSelected, "nothing selected under a hold")
+        XCTAssertFalse(app.buttons["today-start"].exists, "nothing starts under a hold")
+        strength.tap()
+        XCTAssertTrue(el(app, "screen-session").waitForExistence(timeout: 10), "a card opens its detail, it picks nothing")
+        assertDayBased(app, "Treino, dia duplo retido")
+    }
+
+    /// QRE #188 P2-1, #192 condition 3: the strength cannot start (host: not executable). No hint invites to start it; the pick never gets
+    /// around the gate: picking it turns the start into "Começar corpo inteiro", disabled, with the host's reason.
+    @MainActor
+    func testTheDoubleDayWithTheStrengthUnavailable() {
+        let app = launch(["-scenario", "double-day-unavailable"])
+        let strength = app.buttons["today-card-w0-str-d3"]
+        XCTAssertTrue(strength.waitForExistence(timeout: 15))
+        XCTAssertFalse(el(app, "today-pick-hint").exists, "no hint to start what cannot start")
+        let start = app.buttons["today-start"]
+        XCTAssertEqual(start.label, "Começar corrida leve")
+        XCTAssertTrue(start.isEnabled)
+        strength.tap()
+        let blocked = app.buttons.matching(NSPredicate(format: "identifier == 'today-start' AND label == 'Começar corpo inteiro'")).firstMatch
+        XCTAssertTrue(blocked.waitForExistence(timeout: 5), start.label)
+        XCTAssertFalse(blocked.isEnabled, "the pick never gets around the host's gate")
+        XCTAssertEqual(el(app, "today-start-reason").label, "Este treino não está liberado no plano.")
+        XCTAssertFalse(el(app, "screen-run").exists)
+        attach(app, "i192 572-203 forca indisponivel escolhida")
     }
 }

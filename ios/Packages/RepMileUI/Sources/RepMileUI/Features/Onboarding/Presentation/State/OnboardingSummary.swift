@@ -67,12 +67,17 @@ enum OBText {
         sharedDayNames(d).map { L.f("ob.building.shared", $0.names) }
     }
 
+    /// The week's one free day, when there is exactly one (16: "Sexta livre." and the dot on the line).
+    static func freeDay(_ d: OnboardingDraft) -> Int? {
+        let free = (0..<7).filter { !d.runDays.contains($0) && !d.strengthDays.contains($0) }
+        return free.count == 1 ? free.first : nil
+    }
+
     /// 16 (`836:882`): "4 corridas e 3 de força. Quinta com os dois; a hora e a ordem são suas. Sexta livre."
     static func routineBody(_ d: OnboardingDraft) -> String {
         var parts = [counts(runs: d.runDays.count, strength: d.strengthDays.count) + "."]
         if let shared = sharedDayNames(d) { parts.append(L.f("ob.routineDone.shared", shared.names)) }
-        let free = (0..<7).filter { !d.runDays.contains($0) && !d.strengthDays.contains($0) }
-        if free.count == 1, let f = free.first { parts.append(L.f("ob.routineDone.free", OBDays.full(f))) }
+        if let f = freeDay(d) { parts.append(L.f("ob.routineDone.free", OBDays.full(f))) }
         return parts.joined(separator: " ")
     }
 
