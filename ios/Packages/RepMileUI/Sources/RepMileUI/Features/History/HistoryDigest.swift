@@ -148,11 +148,11 @@ enum HistoryRowDetail {
         let time = e.observedAt.flatMap { Fmt.timeToday($0, now: now) }
         if e.sport?.raw == "STRENGTH" {
             let ex = e.exercises ?? []
-            let sets = ex.reduce(0) { $0 + $1.sets.count }
-            return [time, e.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }, sets > 0 ? L.f("history.row.sets", "\(sets)") : nil, mainLift(ex)]
+            let sets = HistoryLogged.statedSets(ex)
+            return [time, minutes(e.minutes).map { L.f("common.minutes", Fmt.minutes($0)) }, sets > 0 ? L.f("history.row.sets", "\(sets)") : nil, mainLift(ex)]
                 .compactMap { $0 }.joined(separator: " · ")
         }
-        return [time, e.minutes.map { Fmt.clock($0 * 60) }].compactMap { $0 }.joined(separator: " · ")
+        return [time, minutes(e.minutes).map { Fmt.clock($0 * 60) }].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// "supino 4 × 5 a 72,5 kg": the first exercise with a logged load, its sets at the heaviest load's repetitions.

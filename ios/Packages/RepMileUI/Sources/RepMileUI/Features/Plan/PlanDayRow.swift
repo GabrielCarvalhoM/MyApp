@@ -111,7 +111,8 @@ struct DayRow: View {
 }
 
 /// "Marca do dia · corrida acima, força abaixo" (`509:192`): a run mark above the line and a strength block below, solid when the record
-/// keeps the session as done, outlined when it is still planned. Decorative: the row says the same in words.
+/// keeps the session as done or as a partial log (`stopped`: what the athlete did, #186; the same rule as `HistoryDayMark`), outlined when it
+/// is still planned or reported as not done. Decorative: the row says the same in words.
 struct DayMark: View {
     let day: WeekSummary.Day
     var body: some View {
@@ -124,9 +125,11 @@ struct DayMark: View {
         }
         .accessibilityHidden(true)
     }
+    /// Solid when every session of the sport that day is kept as done or partial.
+    static func filled(_ rows: [WeekSummary.Row]) -> Bool { !rows.isEmpty && rows.allSatisfy { $0.state == .done || $0.state == .stopped } }
     @ViewBuilder private func mark(_ rows: [WeekSummary.Row], run: Bool) -> some View {
         if let r = rows.first {
-            let done = rows.allSatisfy { $0.state == .done }
+            let done = Self.filled(rows)
             let color = run ? RM.Palette.corrida : RM.Palette.forca
             RoundedRectangle(cornerRadius: run ? 3 : 1.5, style: .continuous)
                 .fill(done ? color : .clear)
