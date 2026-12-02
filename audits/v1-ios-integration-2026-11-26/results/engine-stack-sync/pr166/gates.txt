@@ -1,0 +1,18 @@
+PR #166 brought up to claude/v1-ios-integration 5235013b through #150 7061cb98 (merge 3a066ebf; INTEGRATION-RECONCILIATION-3 c6287ff7; integrity pointer 68bdf15f; SANITIZATION-8R a8025699). Gates on a8025699.
+
+gate                       command                                                        result
+CoachingCore active        (cd CoachingCore && npm test)                                  1996/1996 pass (npm-test.txt)
+CoachingCore historical    npm run test:historical                                        53/53 (historical.txt)
+reconciliation verifier    node CoachingCore/scripts/v1-integration-reconciliation-3.mjs --check   91/91 identical (runtime of I161-REDFLAG-AMENDMENT-8); bundle 65c1e5b47d00af0f; only app-projections.mjs relinked (reconciliation-3-check.txt)
+superseded verifiers       v1-i161-amendment.mjs, v1-integration-reconciliation-2/-1.mjs fail only on declared files and on the relinked bundle (asserted by v1san-runtime-integrity test 5)
+CoachingHost bundle        build.sh --twice                                               deterministic; manifest checked; facade 108/108 shared fixtures equal
+presentation fixtures      capture-fixtures.mjs (PLAN-2A view)                            110 files, byte-identical to the tree (onb-* included)
+Swift packages             swift-packages.sh --fronts=test                                CoachingPresentation 41, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14: PASS; RepMileUI iOS build OK (tests compiled)
+                                                                                          CoachingHost 72, 0 failures, 1 skipped = the documented opt-in real-Keychain test (swift-packages.txt); OnboardingEngineReplay/OnboardingFieldsHost green
+simulator                  sim.sh all --sim RepMile-INT --label "i166 sync"               165/167 (sim-all.txt, sim-manifest.json, sim-test-summary.json). The 2 failures:
+                           - LiveSafetyJourneyTests.testNotFeeling100WithEverySignNoShowsTheEnginesAnswer: the documented known red of the integration
+                             ("FAILS until #160 is integrated": nf-held is on claude/v1-ios-swiftui via PR #165, not on claude/v1-ios-integration 5235013b); not caused by this sync
+                           - LiveCompositionTests.testRealOnboardingCreatesAPlanThenEraseMakesTheNextLaunchANewAccount: execution time allowance (5 min) exceeded
+                             under load (3 other simulator slots busy); rerun alone with sim.sh test --only: 1/1 pass (sim-rerun-timeout.txt, sim-rerun-manifest.json)
+                           The manifest's uncommittedFiles: 3 are the AMENDMENT-9 sources copied into the tree after the app was built (the CoachingCore sources are
+                           not part of the Xcode build; the app ran the committed bundle 65c1e5b4).
