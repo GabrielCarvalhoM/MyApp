@@ -14,3 +14,10 @@ Capturas (captures/): ProgressEmptyCardsUITests no cenario i178-today-onboarded 
 claro e escuro, metade da resolucao. Nenhum dado pessoal: atleta sintetico das capturas do motor.
 Fonte da regra das estimativas (copy "depois de um resultado de prova ou teste registrado"): CoachingCore/src/v1-run-calibration.mjs
 estimateOf (NO_QUALIFYING_EVIDENCE sem resultado atual qualificado) e actualResults (RACE_RESULT, FIELD_TEST, TIME_TRIAL), leitura apenas.
+
+Revisao QRE/Visual #213 (commit 9c185155):
+- sim.sh all --sim RepMile-C-3 em 9c185155: 144/144 (all-manifest.json; so audits/ fora do commit).
+- RepMileUI unit 435/435 (unit-manifest.json, arvore = 9c185155). ProgressEmptyCardsUITests 1/1 (ui-manifest.json); capturas regeradas.
+- Testes novos: hold (Captures/plan-blocked-urgent, motor real), gate (sem "Proxima"), RUNNING_NOT_PROGRAMMED
+  (Captures/i208-strength-only-*, capture-engine.mjs secao 11, deterministico), contagem igual em Progresso e Mes.
+- guard.mjs 0 exigem aprovacao/0 proibidos; swift-size 0 acima de 350.
