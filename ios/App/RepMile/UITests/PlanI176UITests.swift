@@ -99,9 +99,10 @@ final class PlanI176UITests: XCTestCase {
         let chart = el(app, "plan-phases")
         XCTAssertTrue(chart.waitForExistence(timeout: 10))
         XCTAssertTrue(scrollClearOfTabBar(app, chart))
-        XCTAssertEqual(chart.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'jan'")).count, 1,
-                       "one January bar, the race week (4 Jan); none after the race")
         attach(app, "i176 509-351 semana fases até a prova race29")
+        func bars(_ day: String) -> Int { chart.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", day)).count }
+        XCTAssertGreaterThan(bars("4 "), 0, "the race week (4 Jan) is the last bar")
+        for day in ["11 ", "18 ", "25 "] { XCTAssertEqual(bars(day), 0, "no bar for the week of \(day)Jan, after the race") }
     }
 
     /// #181 (Figma 31 `644:545`, Superior): the engine's upper-body session (race29 capture) names every exercise by its popular pt-BR
