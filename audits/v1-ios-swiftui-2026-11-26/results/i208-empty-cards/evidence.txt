@@ -1,0 +1,16 @@
+#208 Progresso e Plano > Mes: cartoes sempre visiveis (zero real ou estado vazio instrutivo). Front C, simulador RepMile-C-3.
+
+Codigo: commit 61820edd (branch claude/v1-ios-swiftui-i208-empty-cards, base b6ce2e00).
+Gates no HEAD 61820edd:
+- sim.sh all --sim RepMile-C-3: build + run + 144/144 testes de UI passaram (all-manifest.json, result=ok, commit 61820edd, so audits/ nao commitado).
+- sim.sh test --package ios/Packages/RepMileUI: 432/432 (unit-manifest.json; arvore identica ao commit 61820edd, gerada antes do commit).
+- guard.mjs: 0 exigem aprovacao, 0 proibidos. swift-size.mjs: 0 acima de 350 fora do baseline.
+
+Testes novos: ProgressEmptyCardsTests (9, capturas reais do motor: semana 1 sem nada feito i178-today-*, uma sessao feita
+P-logged-two-voices, semana passada P-logged-final, leitura ausente, hold 17b, plano sem prova, antes da primeira sessao i178-thu-*),
+DebugRouteTests (rotas progress/run e progress/strength), ProgressEmptyCardsUITests (1, claro e escuro numa execucao).
+
+Capturas (captures/): ProgressEmptyCardsUITests no cenario i178-today-onboarded (plano real do motor comecando hoje, registro vazio),
+claro e escuro, metade da resolucao. Nenhum dado pessoal: atleta sintetico das capturas do motor.
+Fonte da regra das estimativas (copy "depois de um resultado de prova ou teste registrado"): CoachingCore/src/v1-run-calibration.mjs
+estimateOf (NO_QUALIFYING_EVIDENCE sem resultado atual qualificado) e actualResults (RACE_RESULT, FIELD_TEST, TIME_TRIAL), leitura apenas.
