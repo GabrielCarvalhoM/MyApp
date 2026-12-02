@@ -64,6 +64,9 @@ final class ExerciseNameTests: XCTestCase {
     func testTheExamplesOfTheIssueReadAsPopularNames() throws {
         let rows = try copyRows()
         XCTAssertEqual(rows["exercise.leg-extension-machine"]?.first, "Cadeira extensora")
-        XCTAssertEqual(rows["exercise.dead-bug"]?.first, "Inseto morto")
+        // Founder Decision card #194 (provisional): dead bug and bird dog keep the gym's own names.
+        XCTAssertEqual(rows["exercise.dead-bug"]?.first, "Dead bug")
+        XCTAssertEqual(rows["exercise.dead-bug-practice"]?.first, "Dead bug (técnica)")
+        XCTAssertEqual(rows["exercise.bird-dog"]?.first, "Bird dog")
     }
 }

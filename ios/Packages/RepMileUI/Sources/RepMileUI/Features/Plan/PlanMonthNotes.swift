@@ -23,7 +23,10 @@ struct PlanMonthNotes: Equatable {
         let raceHere = event.map { isInMonth($0.date) } ?? false
 
         if raceHere, let event, let eventName {
-            note = L.f("plan.month.raceNote", Fmt.weekdayLong(event.date) + " " + Fmt.dayNumber(event.date), eventName)
+            // "Depois da prova nada é marcado sozinho" only when the plan holds no session after the race (QRE #190 P2-2: the engine may
+            // plan POST_EVENT / NEXT_BLOCK weeks after it).
+            let after = weeks.flatMap(\.sessions).contains { $0.date > event.date && $0.status.raw != "REST" && $0.status.raw != "SKIPPED" }
+            note = L.f(after ? "plan.month.raceNote.short" : "plan.month.raceNote", Fmt.weekdayLong(event.date) + " " + Fmt.dayNumber(event.date), eventName)
         } else if let currentIndex {
             let ahead = weeks.filter { w in w.index > currentIndex && Self.days(of: w.startDate).contains(where: isInMonth) }.map(\.index).sorted()
             if let lo = ahead.first, let hi = ahead.last {
@@ -35,7 +38,9 @@ struct PlanMonthNotes: Equatable {
 
         if raceHere, let event, let n = PlanPhasesModel.days(from: today, to: event.date), n >= 0 {
             let title = n == 0 ? L.t("plan.month.race.today") : n == 1 ? L.t("plan.month.race.dayLeft") : L.f("plan.month.race.daysLeft", "\(n)")
-            let last = weekPlan.sorted { $0.index < $1.index }.suffix(3).compactMap(\.plannedRunMinutes)
+            // The three weeks that end with the race week, never the plan's last three (QRE #190 P2-2).
+            let raceWeek = PlanPhasesModel.raceWeekIndex(event: event, entries: weekPlan)
+            let last = weekPlan.filter { raceWeek.map { rw in $0.index <= rw } ?? true }.sorted { $0.index < $1.index }.suffix(3).compactMap(\.plannedRunMinutes)
             let falling = last.count == 3 && last[0] > last[1] && last[1] > last[2]
             card = Card(label: L.t("plan.month.race.label"), title: title,
                         body: falling ? L.f("plan.month.race.taper", Fmt.minutes(last[0]), Fmt.minutes(last[1]), Fmt.minutes(last[2])) : nil)

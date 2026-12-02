@@ -84,8 +84,8 @@ struct PlanMonthView: View {
                 .lineLimit(1).minimumScaleFactor(0.4)
                 .frame(width: 28, height: 28).background(d == today ? RM.Palette.agora : .clear, in: Circle())
             // #176: every day carries the mark's baseline (Figma `596:1466`; `596:1812` draws it on the days after the race too), so the
-            // week in course looks like the others even before the plan's first day (a plan starts on the next Monday): sessions are
-            // marked only where the plan has them, never invented.
+            // week in course looks like the others even before the plan's first day (the plan may start after today): sessions are marked
+            // only where the plan has them, never invented.
             VStack(spacing: 2) {
                 markRow(run, color: race ? RM.Palette.marco : RM.Palette.corrida, width: 6, height: race ? 24 : nil, done: done).frame(height: 24, alignment: .bottom)
                 Rectangle().fill(RM.Palette.linhaBase).frame(width: 12, height: 1)

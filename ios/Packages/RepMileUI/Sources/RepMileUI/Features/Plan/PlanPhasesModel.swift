@@ -47,10 +47,13 @@ struct PlanPhasesModel: Equatable {
         // "Prova de 10 km · dom 20 dez" (`596:2150`).
         raceEyebrow = event.flatMap { e in eventName.map { L.f("today.race.title", $0, Fmt.weekdayShort(e.date).lowercased(with: Fmt.locale) + " " + Fmt.dayMonthShort(e.date)) } }
 
-        // "8 semanas, 4 fases." + "Você está na terceira semana." (`596:2151`).
-        let total = totalWeeks ?? entries.count
+        // "8 semanas, 4 fases." + "Você está na terceira semana." (`596:2151`). With a race, the weeks and phases up to the race week (QRE #190
+        // P2-2: the weeks the engine plans after it, POST_EVENT / NEXT_BLOCK, are not "to the race").
+        let raceWeek = Self.raceWeekIndex(event: event, entries: entries)
+        let toRace = raceWeek.map { rw in entries.filter { $0.index <= rw } } ?? entries
+        let total = raceWeek.map { $0 + 1 } ?? totalWeeks ?? entries.count
         // The phases the athlete sees named (a code without copy, e.g. POST_EVENT, gets no title, so it is not counted either).
-        let phaseCodes = entries.compactMap { L.code("phase", $0.phase) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let phaseCodes = toRace.compactMap { L.code("phase", $0.phase) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         let weeksText = total == 1 ? L.t("plan.phases.count.week") : L.f("plan.phases.count.weeks", "\(total)")
         let phasesText = phaseCodes.count == 1 ? L.t("plan.phases.count.phase") : L.f("plan.phases.count.phases", "\(phaseCodes.count)")
         headlineLead = phaseCodes.isEmpty ? weeksText + "." : L.f("plan.phases.headline", weeksText, phasesText)
@@ -77,8 +80,7 @@ struct PlanPhasesModel: Equatable {
 
         // The race row (`596:2330`): the day, "Prova de 10 km", the weekday. Start time and window are not sent: absent.
         let race = event.flatMap { e in eventName.map { name in
-            Race(day: Fmt.dayNumber(e.date), title: L.f("plan.phases.raceName", name), detail: Fmt.weekdayLong(e.date),
-                 weekIndex: entries.first { w in w.startDate.map { s in Self.contains(weekStart: s, date: e.date) } ?? false }?.index)
+            Race(day: Fmt.dayNumber(e.date), title: L.f("plan.phases.raceName", name), detail: Fmt.weekdayLong(e.date), weekIndex: raceWeek)
         } }
 
         // Consecutive weeks of one phase are one section (`596:2207` …), in the plan's order.
@@ -88,23 +90,24 @@ struct PlanPhasesModel: Equatable {
         }
         let raceGroup = race.flatMap { r in groups.firstIndex { g in g.contains { $0.index == r.weekIndex } } } ?? (race == nil ? nil : groups.count - 1)
         sections = groups.enumerated().map { gi, g in
-            let rows = g.map { e in Self.row(e, week: byIndex[e.index], logged: logged, today: today, currentIndex: currentIndex) }
+            let rows = g.map { e in Self.row(e, week: byIndex[e.index], logged: logged, today: today, currentIndex: currentIndex, started: started) }
             let first = g.first!.index, last = g.last!.index
             let span = first == last ? L.f("plan.month.week", "\(first + 1)") : L.f("plan.month.weeks", "\(first + 1)", "\(last + 1)")
             let from = g.first!.startDate ?? byIndex[first]?.startDate, to = (g.last!.startDate ?? byIndex[last]?.startDate).flatMap { Self.end(of: $0) }
             let eyebrow = [span, from.flatMap { f in to.map { Self.range(f, $0) } }].compactMap { $0 }.joined(separator: " · ")
             return Section(eyebrow: eyebrow, name: L.code("phase", g.first!.phase), about: L.code("plan.phases.about", g.first!.phase),
-                           current: g.contains { $0.index == currentIndex }, weeks: rows, race: gi == raceGroup ? race : nil)
+                           current: started && g.contains { $0.index == currentIndex }, weeks: rows, race: gi == raceGroup ? race : nil)
         }
     }
 
-    private static func row(_ e: WeekPlanEntry, week: Week?, logged: LoggedEntries?, today: String, currentIndex: Int?) -> WeekRow {
+    /// `started`: the plan's first day has come. Before it nothing is "Em curso" (QRE #190 P2-1): the plan view's week 0 reads as provisional.
+    private static func row(_ e: WeekPlanEntry, week: Week?, logged: LoggedEntries?, today: String, currentIndex: Int?, started: Bool) -> WeekRow {
         let start = e.startDate ?? week?.startDate
         let s = week.map { WeekSummary(week: $0, logged: logged, weekPlan: e, today: today, currentIndex: currentIndex) }
         let state: WeekState
         switch s?.timing {
         case .past?: state = s.map { $0.totalSessions > 0 && $0.doneSessions == $0.totalSessions } == true ? .complete : .past
-        case .current?: state = .current
+        case .current?: state = started ? .current : .provisional
         case .ahead?: state = .provisional
         default: state = .unknown
         }
@@ -144,6 +147,11 @@ struct PlanPhasesModel: Equatable {
     }
     static func end(of weekStart: String) -> String? {
         Fmt.day(weekStart).flatMap { Fmt.calendar.date(byAdding: .day, value: 6, to: $0) }.map(Fmt.dayString)
+    }
+    /// The plan week that holds the race day (`weekPlan`'s own start dates); nil without a race.
+    static func raceWeekIndex(event: RaceEvent?, entries: [WeekPlanEntry]) -> Int? {
+        guard let event else { return nil }
+        return entries.first { w in w.startDate.map { contains(weekStart: $0, date: event.date) } ?? false }?.index
     }
     static func contains(weekStart: String, date: String) -> Bool { end(of: weekStart).map { date >= weekStart && date <= $0 } ?? false }
     static func days(from: String, to: String) -> Int? {

@@ -55,18 +55,20 @@ final class TodayFocusUITests: XCTestCase {
         assertNoTimeOfDay(app, "Treino planejado")
     }
 
-    /// #177: a horizontal swipe scrolls the strip (every day of the week can be seen); only a tap changes the focus.
+    /// #177: a horizontal drag scrolls the strip (every day of the week can be seen), also when it starts on a narrow panel; only a tap
+    /// changes the focus (QRE #190 P3-1).
     @MainActor
     func testSwipeScrollsTheStripWithoutMovingTheFocus() {
         let app = launch("today")
-        let strip = el(app, "week-panels")
-        XCTAssertTrue(strip.waitForExistence(timeout: 10))
-        let monday = el(app, "week-panel-2026-11-16")
+        let monday = el(app, "week-panel-2026-11-16"), wednesday = el(app, "week-panel-2026-11-18")
+        XCTAssertTrue(wednesday.waitForExistence(timeout: 10))
         let before = monday.frame.minX
-        strip.swipeRight()
-        Thread.sleep(forTimeInterval: 0.6)
-        XCTAssertGreaterThan(monday.frame.minX, before + 20, "the strip scrolled")
-        XCTAssertFalse(el(app, "today-back-to-today").exists, "a swipe never changes the focus")
+        // A drag from a narrow panel (Wednesday), not from the wide one.
+        wednesday.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: wednesday.coordinate(withNormalizedOffset: CGVector(dx: 6, dy: 0.3)))
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in monday.frame.minX > before + 20 }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 5), .completed, "the strip scrolled")
+        XCTAssertFalse(el(app, "today-back-to-today").exists, "a drag never changes the focus")
         XCTAssertTrue(app.buttons["today-start"].exists)
     }
 

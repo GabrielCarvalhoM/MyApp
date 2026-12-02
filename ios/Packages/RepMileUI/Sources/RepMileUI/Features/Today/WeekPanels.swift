@@ -79,6 +79,7 @@ struct WeekPanels: View {
             } else if let onFocus {
                 Button { onFocus(day.date) } label: { narrowContent(day, width: w) }
                     .buttonStyle(.plain)
+                    .accessibilityHint(L.t("today.week.panel.hint"))
                     .accessibilityIdentifier("week-day-" + day.date)
                     .transition(.opacity)
             } else {
@@ -89,6 +90,8 @@ struct WeekPanels: View {
         .clipped()
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
+        // QRE #190 P3-2: VoiceOver hears which day is in focus.
+        .accessibilityAddTraits(day.isFocused ? .isSelected : [])
         .accessibilityIdentifier("week-panel-" + day.date)
     }
 

@@ -89,7 +89,8 @@ struct PlanWeekView: View {
                                 : s.timing == .past ? L.f("plan.run.sessionsOf", "\(s.runDone)", "\(s.runSessions)")
                                 : s.todayRunMinutes.map { L.f("plan.run.today", Fmt.minutes($0)) })
                     reading(label: L.t("family.STRENGTH"),
-                            mark: AnyView(HStack(spacing: 2) { ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 1).fill(RM.Palette.forca).frame(width: 6, height: 8) } }),
+                            // One block per strength session, as the ring (QRE #190 P3-3); one neutral block when the week has none, at most five.
+                            mark: AnyView(HStack(spacing: 2) { ForEach(0..<min(max(s.strengthTotal, 1), 5), id: \.self) { _ in RoundedRectangle(cornerRadius: 1).fill(s.strengthTotal == 0 ? RM.Palette.fundoTrilho : RM.Palette.forca).frame(width: 6, height: 8) } }),
                             value: ahead ? Fmt.minutes(s.strengthPlannedMinutes) : "\(s.strengthDone)",
                             unit: ahead ? L.t("plan.minutesPlanned") : L.f("plan.strength.ofSessions", "\(s.strengthTotal)"),
                             note: ahead ? L.f("plan.strength.sessions", "\(s.strengthTotal)")
