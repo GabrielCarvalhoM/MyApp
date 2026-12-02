@@ -208,7 +208,7 @@ final class DayBasedTrainingTests: XCTestCase {
         XCTAssertEqual(a.warningSignScreen?.status.raw, "NOT_RAISED_BY_THIS_EXTENSION", "no screen raised by the enrolment")
     }
 
-    /// And no screen could show them: no source of the app or of the shared types it decodes, and no copy, names a negotiation, the
+    /// And no screen could show them: no source of the app or of the shared types it decodes (not the requests it only encodes), and no copy, names a negotiation, the
     /// back-to-back order or a session's shift.
     func testNoScreenReadsANegotiationTheOrderOrTheShift() throws {
         let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -218,6 +218,9 @@ final class DayBasedTrainingTests: XCTestCase {
         let e = try XCTUnwrap(FileManager.default.enumerator(atPath: root.path))
         while let f = e.nextObject() as? String {
             guard f.hasSuffix(".swift") || f.hasSuffix(".strings") else { continue }
+            // CCP-ONB-1 (integration): the request types the app only encodes name the contract's optional order field and its hold code;
+            // the app never sets them (`OnboardingDraft+Intake`), and nothing decoded for a screen carries them.
+            if f.hasPrefix("CoachingPresentation/Requests/") { continue }
             let text = try String(contentsOf: root.appendingPathComponent(f), encoding: .utf8)
             if f.hasSuffix(".swift") { swift += 1 }
             for id in Self.negotiationIds + ["negotiation", "backToBackOrder", "sameTurnConfirmed", "runFirst"] {

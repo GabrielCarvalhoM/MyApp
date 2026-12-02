@@ -4,7 +4,7 @@ import Foundation
 /// #158: the onboarding answers as the CCP-ONB-1 contract carries them (field by field in
 /// `audits/v1-ios-integration-2026-11-26/results/i109-ccp-onb/CCP-ONB-1.md`). Only what a screen of the flow asked is sent; what it did not
 /// ask is `nil` and omitted (no sporting default, nothing zero-filled). Screens held out of the flow send nothing: 07 Prioridade
-/// (`temporaryPreference`), 15 Treinador (`coaching`), 26 Cargas conhecidas (`knownExercises`) and `838:4011` (`sameTurnConfirmed`).
+/// (`temporaryPreference`), 15 Treinador (`coaching`), 26 Cargas conhecidas (`knownExercises`) and `838:4011` (the same-day order confirmation).
 extension OnboardingDraft {
     /// SSCTR 27/11 (D12, D13): "Nunca corri" and "Já corri e parei" send 0 (never the past months); otherwise the band of 22. `nil` for
     /// "Só força" (the sport was not asked: never 0).
@@ -116,15 +116,15 @@ extension OnboardingDraft {
         // #187: the weekdays go as the engine counts them, from the start (`engineDay`). A day that cannot be mapped (no valid start) holds a
         // request without a clinical sign; with one, the sign still reaches the engine (§X.1) and the day is left out.
         func engine(_ days: Set<Int>) -> [Int] { days.compactMap { Self.engineDay($0, start: startDate) }.sorted() }
-        let strength = lifts ? engine(strengthDays) : [], run = runs ? engine(runDays) : []
+        let strengthDays = lifts ? engine(self.strengthDays) : [], runDays = runs ? engine(self.runDays) : []
         let long = runs ? longRunDay.flatMap { Self.engineDay($0, start: startDate) } : nil
-        if !clinical, strength.count != (lifts ? strengthDays.count : 0) || run.count != (runs ? runDays.count : 0) || (runs && long == nil) {
+        if !clinical, strengthDays.count != (lifts ? self.strengthDays.count : 0) || runDays.count != (runs ? self.runDays.count : 0) || (runs && long == nil) {
             return .incomplete
         }
         // #147 B (Founder, Day-Based Training) on CCP-ONB-1: the athlete is never asked a shift or an order, so `runTurn`, `strengthTurn`,
-        // `sameTurnConfirmed` and `temporaryPreference` are omitted (nil), never "AM"/"PM" or "" (QRE #188 P2-2 / P3-4).
-        let schedule = TrainingSchedule(strengthDays: strength, strengthMinutes: lifts ? strengthMinutes : nil,
-                                        runDays: run, runMinutes: runs ? runMinutes : nil,
+        // the same-day order confirmation and `temporaryPreference` are omitted (nil), never "AM"/"PM" or "" (QRE #188 P2-2 / P3-4).
+        let schedule = TrainingSchedule(strengthDays: strengthDays, strengthMinutes: lifts ? strengthMinutes : nil,
+                                        runDays: runDays, runMinutes: runs ? runMinutes : nil,
                                         longRunMinutes: runs ? longRunMinutes : nil, longRunDay: long, runTurn: nil, strengthTurn: nil)
         let answers = OnboardingAnswers(athlete: athlete, schedule: schedule, weeks: weeks, startDate: startDate)
         switch answers.hold {

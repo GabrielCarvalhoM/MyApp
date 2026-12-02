@@ -151,11 +151,11 @@ for(const [name,yes] of [['nf-hold-before-week1',null],['nf-hold-before-week1-ch
   const r=t.it.read({actor:t.actor});
   save(name+'-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#178: nothing logged yet');}}
 
-// 10. #147 B (Day-Based Training): Lucas as the app sends him after #147 B (the golden: no shift, "" turns), on Thursday 29 Oct 2026, his
+// 10. #147 B (Day-Based Training): Lucas as the app sends him after #147 B (the golden: no shift, the turns omitted on CCP-ONB-1, #188), on Thursday 29 Oct 2026, his
 // double day (run and strength): nothing done yet (scenario `double-day`), then the strength reported done at 07:00 (`double-day-strength-done`).
 // The engine plans by day; the app shows neither a shift nor an order (`572:203`, `508:69`).
 {const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
- if(golden.schedule.runTurn!==''||golden.schedule.strengthTurn!=='')throw new Error('i147: the golden still sends a shift');
+ if(['runTurn','strengthTurn','sameTurnConfirmed','temporaryPreference'].some(k=>k in golden.schedule))throw new Error('i147/#188: the golden still sends a shift or an order');
  const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf:'2026-10-24',startDate:golden.startDate,weeks:golden.weeks,timezoneOffsetMinutes:-180,
   learningConsent:false,athlete:golden.athlete,schedule:golden.schedule};
  const t=athlete({newId,id:golden.athlete.id,weeks:golden.weeks,start:'2026-10-24T12:00:00-03:00'});
