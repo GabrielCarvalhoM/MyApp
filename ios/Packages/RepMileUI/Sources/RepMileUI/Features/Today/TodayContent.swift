@@ -156,7 +156,9 @@ struct TodayContent: Equatable {
         } else if away, let focused = days.first(where: { $0.isFocused }) {
             (lead, rest) = Self.focusHero(focused, today: today)
         } else if todayMarks.count == 2, let done = todayMarks.first(where: { $0.status == .done }),
-                  let left = todayMarks.first(where: { $0.status == .next || $0.status == .planned }) {
+                  let left = todayMarks.first(where: { $0.status == .next || $0.status == .planned }),
+                  L.translated(["today.hero.doneSport." + done.sport.rawValue, "today.hero.left." + (left.session.prescription?.family?.raw ?? left.sport.rawValue)]) {
+            // (Untranslated in this language: the translated "two today" headline below, never a Portuguese line.)
             // `508:69`: "Força feita. Falta a corrida leve." (visual #188 P2-A): what was done, then what is left; never an order.
             lead = L.t("today.hero.doneSport." + done.sport.rawValue)
             rest = L.code("today.hero.left", left.session.prescription?.family) ?? L.t("today.hero.left." + left.sport.rawValue)

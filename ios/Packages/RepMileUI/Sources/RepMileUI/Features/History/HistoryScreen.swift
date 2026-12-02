@@ -60,7 +60,7 @@ struct HistoryScreen: View {
                           signs: { [model] in NotFeeling100ViewModel(reader: model.reader, writer: model.writer, planToday: { model.plan?.today },
                                                                      holdGuidance: { model.plan?.clinicalGuidance },
                                                                      planStart: { PlanStart.notStarted(model.plan) }) },
-                          signsOpen: { [model] in PlanStart.changesOpen(model.plan) })
+                          signsRoute: { [model] in PlanStart.signsRoute(model.plan) })
         }
     }
 

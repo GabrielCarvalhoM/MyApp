@@ -32,7 +32,7 @@ public struct PrimaryActionButton: View {
                 Text(title).rmText(.botao, enabled ? textColor : RM.Palette.textoTerciario).multilineTextAlignment(.center)
             }
             .foregroundStyle(enabled ? textColor : RM.Palette.textoTerciario)
-            .padding(.horizontal, 20)   // visual #188 P3: large text never touches the capsule's ends
+            .padding(.horizontal, 20).padding(.vertical, 9)   // visual #188 P3: large text never touches the capsule's edges
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(enabled ? fill : RM.Palette.fundoElevado2, in: Capsule())
             .contentShape(Capsule())

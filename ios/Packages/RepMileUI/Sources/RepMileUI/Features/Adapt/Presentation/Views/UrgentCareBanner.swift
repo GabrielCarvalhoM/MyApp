@@ -102,7 +102,7 @@ struct SafetyCard: View {
         VStack(alignment: .leading, spacing: 4) {
             if let label { Text(label).rmText(.micro, RM.Palette.negativo) }
             Text(title).rmText(.subtitulo).fixedSize(horizontal: false, vertical: true)
-            Text(message).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+            if !message.isEmpty { Text(message).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -124,14 +124,23 @@ private struct UrgentElement: ViewModifier {
 /// instead of opening "Não estou 100%": stop and seek care. Existing copy only (the #99 urgent card), no plan claim, nothing sent for it; the
 /// report around it stays. Announced once when it appears.
 struct PreStartUrgentNotice: View {
+    /// The copy keys in `localization` (QRE #188 P2-a, the #99 precedent): the #99 card where it is translated; elsewhere the #73 title alone,
+    /// translated and with no plan claim ("Seek urgent medical care"), never a Portuguese line in another language.
+    static func keys(in localization: String = L.localization) -> (label: String?, title: String, lines: [String]) {
+        let full = ["hold.urgent.label.interim", "today.hero.urgent.interim", "hold.urgent.title.interim", "hold.urgent.body.interim"]
+        guard L.translated(full, in: localization) else { return (nil, "state.blocked.urgent.title.interim", []) }
+        return ("hold.urgent.label.interim", "today.hero.urgent.interim", ["hold.urgent.title.interim", "hold.urgent.body.interim"])
+    }
+    private var message: String { Self.keys().lines.map(L.t).joined(separator: ". ") }
+
     var body: some View {
-        SafetyCard(label: L.t("hold.urgent.label.interim"), title: L.t("today.hero.urgent.interim"),
-                   message: L.t("hold.urgent.title.interim") + ". " + L.t("hold.urgent.body.interim"))
+        let k = Self.keys()
+        SafetyCard(label: k.label.map(L.t), title: L.t(k.title), message: message)
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("prestart-urgent")
             .task {
                 guard (try? await Task.sleep(for: .milliseconds(700))) != nil else { return }
-                var text = AttributedString(L.t("today.hero.urgent.interim") + ". " + L.t("hold.urgent.title.interim") + ". " + L.t("hold.urgent.body.interim"))
+                var text = AttributedString([L.t(k.title), message].filter { !$0.isEmpty }.joined(separator: ". "))
                 text.accessibilitySpeechAnnouncementPriority = .high
                 AccessibilityNotification.Announcement(text).post()
             }

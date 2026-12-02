@@ -14,6 +14,14 @@ enum PlanStart {
     /// the start, always. The one rule every route reads (Hoje's row and banners, the sheet's entry, the shell's sheets).
     static func changesOpen(_ plan: PlanView?, gateOpen: Bool = PreStartSafetyGate.isOpen) -> Bool { notStarted(plan) == nil || gateOpen }
 
+    /// Where a "sim" goes outside Hoje (the unplanned run's report, the history correction; QRE #188 P1-1/P2-b): "Não estou 100%" where it may
+    /// open, else the interim instruction (`PreStartUrgentNotice`, SSCTR #161 C6). One pure decision, so a later SSCTR ruling on how
+    /// proportionate the notice is changes one place.
+    enum SignsRoute: Equatable { case notFeeling, interimNotice }
+    static func signsRoute(_ plan: PlanView?, gateOpen: Bool = PreStartSafetyGate.isOpen) -> SignsRoute {
+        changesOpen(plan, gateOpen: gateOpen) ? .notFeeling : .interimNotice
+    }
+
     /// "Seu plano começa amanhã." / "Seu plano começa segunda, 7 dez." (`1791:4888`).
     static func sentence(start: String, today: String) -> String {
         TodayContent.isTomorrow(start, today: today) ? L.t("today.hero.beforeStart.tomorrow") : L.f("today.hero.beforeStart", day(start))

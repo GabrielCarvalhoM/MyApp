@@ -29,5 +29,20 @@ final class PreStartSafetyUITests: XCTestCase {
         XCTAssertFalse(el("nf-held").exists, "never a hold with no route")
         XCTAssertTrue(el("screen-report").exists && app.buttons["report-save"].exists, "the report stays, to save")
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = "i188 prestart-urgent relato antes do inicio"; a.lifetime = .keepAlways; add(a)
+        // QRE #188 r2 P3: the report is really saved; a "screen required" answer's action keeps the safety path closed too.
+        answerReportScreen(app)
+        let save = app.buttons["report-save"]
+        scrollToReach(app, save)
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        let saved = el("report-saved"), screen = el("report-screen-required")
+        XCTAssertTrue(saved.waitForExistence(timeout: 10) || screen.exists, "the report is answered: saved, or a screen required")
+        if screen.exists {
+            scrollToReach(app, screen.buttons.firstMatch)
+            screen.buttons.firstMatch.tap()
+            XCTAssertFalse(el("flow-not-feeling-100").waitForExistence(timeout: 3), "the banner's action keeps the path closed before the start")
+            XCTAssertTrue(notice.exists)
+        }
+        XCTAssertFalse(el("nf-held").exists)
     }
 }

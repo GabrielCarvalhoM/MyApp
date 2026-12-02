@@ -38,7 +38,8 @@ struct TodayView: View {
                     hero(content)
                     banner(plan, paused: content.paused)
                     WeekPanels(days: content.days, label: content.weekLabel, onSelect: { tap($0, content) },
-                               onFocus: content.paused ? nil : { setFocus($0) }, choosing: content.choosing)
+                               onFocus: content.paused ? nil : { setFocus($0) }, choosing: content.choosing,
+                               nextBlocked: content.next != nil && content.startability != .startable)
                         .padding(.top, 22)
                         .id(TodayAnchor.week)
                     if let s = content.summary {

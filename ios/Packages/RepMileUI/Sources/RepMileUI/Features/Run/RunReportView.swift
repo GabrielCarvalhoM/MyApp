@@ -168,7 +168,10 @@ struct RunReportView: View {
     /// The one rule (`PlanStart.changesOpen`, QRE #188 P1-1): "Não estou 100%" opens only where it may; before the plan's first day with the
     /// safety gate closed, the interim instruction shows instead (never a hold with no route, `nf-held`), and the report stays to save.
     private func openSigns() {
-        if PlanStart.changesOpen(model.plan) { showSigns = true } else { preStartUrgent = true }
+        switch PlanStart.signsRoute(model.plan) {
+        case .notFeeling: showSigns = true
+        case .interimNotice: preStartUrgent = true
+        }
     }
 }
 

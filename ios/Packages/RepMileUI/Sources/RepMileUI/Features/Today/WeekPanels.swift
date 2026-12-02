@@ -18,6 +18,8 @@ struct WeekPanels: View {
     var onFocus: ((String) -> Void)?
     /// #192 A: today's sessions to do can be picked; VoiceOver says which one is selected and what a tap on each card does.
     var choosing = false
+    /// The highlighted session cannot start (host startability): its card shows the lock, never ▶; the halo stays (visual #188 r2 P3).
+    var nextBlocked = false
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -205,7 +207,7 @@ struct WeekPanels: View {
                     RMIconView(held ? .pausa : m.sport.icon, size: 16 * k)
                     Text(m.label).rmText(.micro, accent).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
-                    if m.status == .next { RMIconView(.play, size: 14 * k) }
+                    if m.status == .next { RMIconView(nextBlocked ? .cadeado : .play, size: 14 * k) }
                 }
                 .foregroundStyle(accent)
             }

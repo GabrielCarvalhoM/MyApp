@@ -214,12 +214,15 @@ final class DayBasedUITests: XCTestCase {
         XCTAssertFalse(el(app, "today-pick-hint").exists)
         XCTAssertFalse(strength.isSelected || run.isSelected, "nothing selected under a hold")
         XCTAssertFalse(app.buttons["today-start"].exists, "nothing starts under a hold")
-        strength.tap()
-        XCTAssertFalse(app.buttons["today-start"].waitForExistence(timeout: 2), "a tap under a hold picks nothing and starts nothing")
-        XCTAssertFalse(el(app, "screen-run").exists)
-        XCTAssertFalse(el(app, "today-pick-hint").exists)
         assertDayBased(app, "Hoje, dia duplo retido")
         attach(app, "i192 572-203 dia duplo retido")
+        // QRE #188 r2 P3: a held card opens its session's read-only detail (the hold's card there, nothing to start), as on Plano; it picks
+        // nothing and starts nothing.
+        strength.tap()
+        let opened = el(app, "screen-session").waitForExistence(timeout: 10)
+        attach(app, "toque no cartao retido")
+        XCTAssertTrue(opened, "the held card opens its detail")
+        XCTAssertFalse(el(app, "screen-run").exists)
     }
 
     /// QRE #188 P2-1, #192 condition 3: the strength cannot start (host: not executable). No hint invites to start it; the pick never gets
