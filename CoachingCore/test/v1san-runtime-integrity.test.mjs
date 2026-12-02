@@ -3,12 +3,12 @@
 // Every earlier record test asserts "nothing else changed in CoachingCore since <its base>", tests included, so each later line (even one that
 // only adds a test) made it fail by design, and a successor had to be written (51 failures by 90452b8). This test checks what those records
 // protect, by class, so that test-only work never needs another successor:
-// - the RUNTIME is the bytes REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-1 binds (the engine branch brought up to the integration: the
-//   runtime of CCP79-AMENDMENT-4 unchanged, the production bundle relinked with the integration's app-projections.mjs; repointed from
-//   CCP79-AMENDMENT-4, itself from CCP79-AMENDMENT-3 and FIVE-ZONE-AMENDMENT-2, as HISTORICAL_TEST_POLICY.md section 4 rule 1 requires): every
+// - the RUNTIME is the bytes REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-2 binds (the branch brought up to the integration: the runtime
+//   of CCPD24-AMENDMENT-5, issue #125, unchanged, the production bundle relinked with the integration's app-projections.mjs; repointed from
+//   CCPD24-AMENDMENT-5, CCP79-AMENDMENT-4, -3 and FIVE-ZONE-AMENDMENT-2 before it, as HISTORICAL_TEST_POLICY.md section 4 rule 1 requires): every
 //   consumed file byte-identical, no consumed file added or removed, the CoachingHost production bundle the one recorded, the dependencies and
 //   lockfile unchanged;
-// - every RECORD is its sealed bytes: the five records of the amendment chain and the reconciliation record at their own commits, and every
+// - every RECORD is its sealed bytes: the six records of the amendment chain and the two reconciliation records at their own commits, and every
 //   record under v1/ as of 90452b8;
 // - the verifier of the runtime in force fails ONLY on test infrastructure (test/**, scripts/suite-*.mjs, package.json's scripts), and each earlier
 //   verifier only on that and on what the later amendments declare.
@@ -27,7 +27,8 @@ const sha=f=>createHash('sha256').update(fs.readFileSync(path.join(ROOT,f))).dig
 const git=(...a)=>execFileSync('git',a,{cwd:ROOT,encoding:'utf8',maxBuffer:1<<28});
 const shaAt=(commit,f)=>createHash('sha256').update(execFileSync('git',['show',`${commit}:${f}`],{cwd:ROOT,maxBuffer:1<<28})).digest('hex');
 const verify=script=>spawnSync(process.execPath,[path.join(ROOT,'CoachingCore/scripts',script),'--check'],{cwd:ROOT,encoding:'utf8'});
-const REC=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/INTEGRATION_RECONCILIATION_1_V1.json'),'utf8'));
+const REC=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/INTEGRATION_RECONCILIATION_2_V1.json'),'utf8'));
+const REC5=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/CCPD24_RETENTION_RETURN_V1.json'),'utf8'));
 const REC4=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/CCP79_ITEM6_AMENDMENT_V1.json'),'utf8'));
 const REC3=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/CCP79_SAFETY_AMENDMENT_V1.json'),'utf8'));
 const REC2=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/HR5_RUNNA_AMENDMENT_V1.json'),'utf8'));
@@ -41,10 +42,10 @@ function consumed(){
  return [...src,...[...data].sort()];
 }
 
-test('the runtime in force is the bytes REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-1 binds: every consumed file, nothing added or removed, the production bundle',()=>{
- assert.equal(REC.revision,'REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-1');
- assert.equal(REC.reconciles,REC4.revision,'it reconciles the amendment in force');
- assert.equal(REC.filesDigest,REC4.filesDigest,'the runtime is the bytes of the amendment it reconciles');
+test('the runtime in force is the bytes REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-2 binds: every consumed file, nothing added or removed, the production bundle',()=>{
+ assert.equal(REC.revision,'REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-2');
+ assert.equal(REC.reconciles,REC5.revision,'it reconciles the amendment in force');
+ assert.equal(REC.filesDigest,REC5.filesDigest,'the runtime is the bytes of the amendment it reconciles');
  assert.equal(REC.fileCount,Object.keys(REC.files).length);
  assert.equal(REC.filesDigest,createHash('sha256').update(JSON.stringify(REC.files)).digest('hex'),'the record is internally consistent');
  const changed=Object.entries(REC.files).filter(([f,h])=>!fs.existsSync(path.join(ROOT,f))||sha(f)!==h).map(([f])=>f);
@@ -59,15 +60,15 @@ test('dependencies are unchanged: package.json differs from 90452b8 at most in i
  assert.equal(sha('CoachingCore/package-lock.json'),shaAt(ANCHOR,'CoachingCore/package-lock.json'));
 });
 test('every record is its sealed bytes: the amendment chain at its own commits, and every record under v1/ as of 90452b8',()=>{
- for(const [f,c] of [['CoachingCore/v1/FINAL_RELEASE_FREEZE_V1.json','6482749'],['CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json','bec39c5'],['CoachingCore/v1/HR5_RUNNA_AMENDMENT_V1.json','9a88521'],['CoachingCore/v1/CCP79_SAFETY_AMENDMENT_V1.json','e7c35b6'],['CoachingCore/v1/CCP79_ITEM6_AMENDMENT_V1.json','3abf413'],['CoachingCore/v1/INTEGRATION_RECONCILIATION_1_V1.json','d4c619c']])
+ for(const [f,c] of [['CoachingCore/v1/FINAL_RELEASE_FREEZE_V1.json','6482749'],['CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json','bec39c5'],['CoachingCore/v1/HR5_RUNNA_AMENDMENT_V1.json','9a88521'],['CoachingCore/v1/CCP79_SAFETY_AMENDMENT_V1.json','e7c35b6'],['CoachingCore/v1/CCP79_ITEM6_AMENDMENT_V1.json','3abf413'],['CoachingCore/v1/CCPD24_RETENTION_RETURN_V1.json','36ee961'],['CoachingCore/v1/INTEGRATION_RECONCILIATION_1_V1.json','d4c619c'],['CoachingCore/v1/INTEGRATION_RECONCILIATION_2_V1.json','89c0d41']])
   assert.equal(sha(f),shaAt(c,f),f+' is the bytes of '+c);
  const at=git('ls-tree','--name-only',`${ANCHOR}:CoachingCore/v1`).split('\n').filter(f=>f.endsWith('.json'));
  assert.ok(at.length>=24);
  for(const n of at){const f='CoachingCore/v1/'+n;assert.ok(fs.existsSync(path.join(ROOT,f)),f+' is kept');assert.equal(sha(f),shaAt(ANCHOR,f),f+' is not rewritten');}
 });
-test('successor of v1hr5r-successors.test.mjs (the verifier of the runtime in force, integration-reconciliation-1, passes): it fails, if at all, only because test infrastructure was added or changed',()=>{
- const r=verify('v1-integration-reconciliation-1.mjs');
- if(r.status===0){assert.match(r.stdout,/REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-1: 91\/91 consumed files byte-identical/);return;}
+test('successor of v1hr5r-successors.test.mjs (the verifier of the runtime in force, integration-reconciliation-2, passes): it fails, if at all, only because test infrastructure was added or changed',()=>{
+ const r=verify('v1-integration-reconciliation-2.mjs');
+ if(r.status===0){assert.match(r.stdout,/REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-2: 91\/91 consumed files byte-identical/);return;}
  const lines=r.stderr.split('\n').filter(Boolean);assert.ok(lines.length>0);
  for(const l of lines){
   assert.match(l,/^(CHANGED and not declared|UNTRACKED): /,'only the "nothing else changed" step may fail: '+l);
@@ -75,19 +76,20 @@ test('successor of v1hr5r-successors.test.mjs (the verifier of the runtime in fo
   assert.ok(named.length>0&&named.every(INFRA),'a file that is not test infrastructure: '+named.filter(f=>!INFRA(f)).join(', '));
  }
 });
-test('successor of v1hr5r-successors.test.mjs (amendment-4, amendment-3, amendment-2, AMENDMENT-1 and the original freeze fail only on what the later amendments and the reconciliation declare): the same, with test infrastructure allowed',()=>{
- const DECLARED_R1=[...REC.amended.map(a=>a.file),...Object.keys(REC.amendedTests),...REC.added,'CoachingCore/v1/INTEGRATION_RECONCILIATION_1_V1.json'];
- const DECLARED4=[...DECLARED_R1,...REC4.amended.map(a=>a.file),...Object.keys(REC4.amendedTests),...REC4.added,'CoachingCore/v1/CCP79_ITEM6_AMENDMENT_V1.json'];
+test('successor of v1hr5r-successors.test.mjs (amendment-5, integration-reconciliation-1, amendments 4, 3 and 2, AMENDMENT-1 and the original freeze fail only on what the later amendments and reconciliations declare): the same, with test infrastructure allowed',()=>{
+ const DECLARED_R2=[...REC.amended.map(a=>a.file),...Object.keys(REC.amendedTests),...REC.added,...REC.carried,'CoachingCore/v1/INTEGRATION_RECONCILIATION_2_V1.json'];
+ const DECLARED5=[...DECLARED_R2,...REC5.amended.map(a=>a.file),...Object.keys(REC5.amendedTests),...REC5.added,'CoachingCore/v1/CCPD24_RETENTION_RETURN_V1.json'];
+ const DECLARED4=[...DECLARED5,...REC4.amended.map(a=>a.file),...Object.keys(REC4.amendedTests),...REC4.added,'CoachingCore/v1/CCP79_ITEM6_AMENDMENT_V1.json'];
  const DECLARED3=[...DECLARED4,...REC3.amended.map(a=>a.file),...Object.keys(REC3.amendedTests),...REC3.added,'CoachingCore/v1/CCP79_SAFETY_AMENDMENT_V1.json'];
  const DECLARED=[...DECLARED3,...REC2.amended.map(a=>a.file),...Object.keys(REC2.amendedTests),...REC2.added,...REC2.addedConsumed,...REC2.noLongerConsumed,'CoachingCore/v1/HR5_RUNNA_AMENDMENT_V1.json'];
  const first=JSON.parse(fs.readFileSync(path.join(ROOT,'CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json'),'utf8'));
- for(const script of ['v1-ccp79-item6-amendment.mjs','v1-ccp79-amendment.mjs','v1-hr5-runna-amendment.mjs','v1-five-zone-amendment.mjs','v1-final-release-freeze.mjs']){
+ for(const script of ['v1-ccpd24-amendment.mjs','v1-integration-reconciliation-1.mjs','v1-ccp79-item6-amendment.mjs','v1-ccp79-amendment.mjs','v1-hr5-runna-amendment.mjs','v1-five-zone-amendment.mjs','v1-final-release-freeze.mjs']){
   const r=verify(script);assert.notEqual(r.status,0,script+' must not pass over the amended bytes');
-  const allowed=new Set(script==='v1-final-release-freeze.mjs'?[...DECLARED,'CoachingCore/src/v1-run-calibration.mjs','CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json',...first.addedConsumed,...first.added]:script==='v1-ccp79-item6-amendment.mjs'?DECLARED_R1:script==='v1-ccp79-amendment.mjs'?DECLARED4:script==='v1-hr5-runna-amendment.mjs'?DECLARED3:DECLARED);
+  const allowed=new Set(script==='v1-final-release-freeze.mjs'?[...DECLARED,'CoachingCore/src/v1-run-calibration.mjs','CoachingCore/v1/FIVE_ZONE_AMENDMENT_V1.json',...first.addedConsumed,...first.added]:script==='v1-ccpd24-amendment.mjs'?DECLARED_R2:script==='v1-integration-reconciliation-1.mjs'||script==='v1-ccp79-item6-amendment.mjs'?DECLARED5:script==='v1-ccp79-amendment.mjs'?DECLARED4:script==='v1-hr5-runna-amendment.mjs'?DECLARED3:DECLARED);
   for(const l of r.stderr.split('\n').filter(Boolean)){
    const named=[...l.matchAll(/CoachingCore\/[\w./-]+|audits\/[\w./-]+/g)].map(m=>m[0].replace(/[,.]$/,''));
    assert.ok(named.every(f=>allowed.has(f)||INFRA(f)),script+': an undeclared file in: '+l);
-   assert.ok(/RC-1|CHANGED and not declared|bundle module not the bound source|bundle asset differs|NOT byte-identical|NOT BOUND|UNTRACKED|CONSUMED and not declared|other bound files byte-identical|not in the amended bundle|five-zone values|diff is not the recorded|bundle is not the one|enabling state/.test(l),script+': an unexpected kind of failure: '+l);
+   assert.ok(/RC-1|CHANGED and not declared|bundle module not the bound source|bundle asset differs|NOT byte-identical|NOT BOUND|UNTRACKED|CONSUMED and not declared|other bound files byte-identical|not in the amended bundle|five-zone values|diff is not the recorded|bundle is not the one|enabling state|of its bound files byte-identical|bundle modules that differ from the recorded bundle|a CoachingCore module differs from the recorded bundle/.test(l),script+': an unexpected kind of failure: '+l);
   }
  }
 });

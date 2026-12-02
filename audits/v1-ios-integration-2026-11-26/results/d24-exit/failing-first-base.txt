@@ -1,0 +1,108 @@
+# CCP-D24 failing-first: test/v1ccpd24-retention-return.test.mjs on the runtime before CCP-D24 (71b6b14, AMENDMENT-4), node v24.19.0. Only edit for that runtime: RETENTION_ORIGIN (new in CCP-D24) is read from the module namespace with a fallback, so the file loads. The block is ignored there: the regression test passes, every behaviour test fails.
+✔ CCP-D24: without retentionReturn, enrolment answers and stores exactly as before (5 pinned cases) (90.915041ms)
+✖ CCP-D24 step 1: an urgent sign answered yes routes to urgent care at once, whatever else is missing or refused; nothing is stored (23.568667ms)
+✖ CCP-D24 step 2: any other yes keeps the retention at the highest level of the items answered yes, never lowered (#124) (27.726125ms)
+✖ CCP-D24 step 3-4: a missing or refused item is asked, listing only what is missing; nothing is stored (27.785375ms)
+✖ CCP-D24 step 5: not recovered, or no sport ready, keeps the retention with its own status, the same each time (no ASK loop) (31.580291ms)
+✖ CCP-D24 step 6: the release makes a MODERATE-floored first plan and stores it with the sealed declaration, in one commit (51.291916ms)
+✖ CCP-D24 step 6: one sport ready plans that sport only; the other stays out of the plan (30.337583ms)
+✖ CCP-D24: an unconfirmed onboarding returns by the same full instrument; the health-signals consent is required; pregnancy stays out of V1 (30.3775ms)
+✖ CCP-D24 merges M1, M2, M4 (behind retentionMerges, off by default): a "no" answers every key it names; a "yes" only the broad one (3.257666ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 1
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 423.103333
+
+✖ failing tests:
+
+test at test/zz-d24.test.mjs:38:1
+✖ CCP-D24 step 1: an urgent sign answered yes routes to urgent care at once, whatever else is missing or refused; nothing is stored (23.568667ms)
+  AssertionError [ERR_ASSERTION]: chestPainPressureOrTightness
+  + actual - expected
+  
+  + 'PROPOSED'
+  - 'CLINICAL_HUMAN_REQUIRED'
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'PROPOSED',
+    expected: 'CLINICAL_HUMAN_REQUIRED',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/zz-d24.test.mjs:45:1
+✖ CCP-D24 step 2: any other yes keeps the retention at the highest level of the items answered yes, never lowered (#124) (27.726125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'PROPOSED'
+  - 'CLINICAL_HUMAN_REQUIRED'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'PROPOSED',
+    expected: 'CLINICAL_HUMAN_REQUIRED',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/zz-d24.test.mjs:51:1
+✖ CCP-D24 step 3-4: a missing or refused item is asked, listing only what is missing; nothing is stored (27.785375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'PROPOSED' !== 'ASK'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'PROPOSED',
+    expected: 'ASK',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/zz-d24.test.mjs:60:1
+✖ CCP-D24 step 5: not recovered, or no sport ready, keeps the retention with its own status, the same each time (no ASK loop) (31.580291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'PROPOSED'
+  - 'NOT_READY_TO_RETURN'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'PROPOSED',
+    expected: 'NOT_READY_TO_RETURN',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/zz-d24.test.mjs:64:1
+✖ CCP-D24 step 6: the release makes a MODERATE-floored first plan and stores it with the sealed declaration, in one commit (51.291916ms)
+  TypeError: Cannot read properties of undefined (reading 'basis')
+
+test at test/zz-d24.test.mjs:82:1
+✖ CCP-D24 step 6: one sport ready plans that sport only; the other stays out of the plan (30.337583ms)
+  TypeError: Cannot read properties of undefined (reading 'notReady')
+
+test at test/zz-d24.test.mjs:86:1
+✖ CCP-D24: an unconfirmed onboarding returns by the same full instrument; the health-signals consent is required; pregnancy stays out of V1 (30.3775ms)
+  TypeError: Cannot read properties of undefined (reading 'fromRetention')
+
+test at test/zz-d24.test.mjs:91:1
+✖ CCP-D24 merges M1, M2, M4 (behind retentionMerges, off by default): a "no" answers every key it names; a "yes" only the broad one (3.257666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'ASK' !== 'PROPOSED'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ASK',
+    expected: 'PROPOSED',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

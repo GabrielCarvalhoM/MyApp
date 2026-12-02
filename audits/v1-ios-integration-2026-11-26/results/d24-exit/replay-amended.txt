@@ -1,0 +1,24 @@
+# CCP-D24 replay on the amended runtime (node v24.19.0)
+=== 1 urgent first (chest pain "Sim", everything else unanswered)
+  retained: CLINICAL_HUMAN_REQUIRED enrolled=false | return: CLINICAL_HUMAN_REQUIRED URGENT_CARE_ADVISED enrolled=false
+  PASS CLINICAL_HUMAN_REQUIRED at URGENT_CARE_ADVISED, nothing stored
+=== 2 a "Sim" mid-form (swelling), the rest answered
+  CLINICAL_HUMAN_REQUIRED PROFESSIONAL_ASSESSMENT enrolled=false
+  PASS retention kept at PROFESSIONAL_ASSESSMENT with the sign named, nothing stored
+=== 3 missing answers (fever unanswered, strength readiness unanswered)
+  ASK missing=["retentionReturn.readiness.warningSigns.feverOrChills","retentionReturn.readiness.sports.STRENGTH.ready"] enrolled=false
+  PASS ASK listing only the missing items, nothing stored
+=== 4 not recovered
+  NOT_READY_TO_RETURN enrolled=false
+  PASS NOT_READY_TO_RETURN twice (no ASK loop), nothing stored
+=== 5 a single sport ready (strength not ready)
+  PROPOSED release=READINESS_DECLARATION enrolled=true notReady=["STRENGTH"] strength=false
+  PASS PROPOSED with running only, strength left out
+=== 6 ONBOARDING_UNCONFIRMED (the onboarding status never confirmed: ASK), returning with the full instrument
+  retained: ASK missing=["athlete.eligibility.currentNonclinicalAssessment"] enrolled=false | return: PROPOSED release=READINESS_DECLARATION enrolled=true
+  PASS PROPOSED through the same path, fromRetention
+=== 7 the release: a MODERATE-floored first plan with the declaration stored
+  PROPOSED release=READINESS_DECLARATION enrolled=true run class RESTART (the same athlete without the return: EASY_CURRENT); strength returnFloor=true, known=0; row origin=ONBOARDING_RETENTION eventId== release
+  PASS PROPOSED, release {READINESS_DECLARATION}, declaration row sealed with its origin and no cause, restart.readinessEventId = the row
+  PASS the MODERATE floor: run RESTART (EASY_CURRENT without the return), declared strength loads not used
+RESULT: 8 pass, 0 fail

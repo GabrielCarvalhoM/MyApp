@@ -1,0 +1,12 @@
+PR #150 brought up to claude/v1-ios-integration 5235013b through #117 f1b0ffaf (merge 02c7323f; INTEGRATION-RECONCILIATION-2 89c0d41d; integrity pointer dc90695a; SANITIZATION-5R b96211aa). Gates on b96211aa.
+
+gate                       command                                                        result
+CoachingCore active        (cd CoachingCore && npm test)                                  1975/1975 pass (npm-test.txt)
+CoachingCore historical    npm run test:historical                                        53/53 (historical.txt)
+reconciliation verifier    node CoachingCore/scripts/v1-integration-reconciliation-2.mjs --check   91/91 identical (runtime of CCPD24-AMENDMENT-5); bundle 80d61769e5dcb8e6; only app-projections.mjs relinked, at 5235013b's bytes (reconciliation-2-check.txt)
+superseded verifiers       v1-ccpd24-amendment.mjs, v1-integration-reconciliation-1.mjs   fail only on declared files and on the relinked bundle (asserted by v1san-runtime-integrity test 5)
+CoachingHost bundle        build.sh --twice                                               deterministic; manifest checked; 108/108 shared fixtures equal (hr5r-carried not reproduced, as before)
+presentation fixtures      capture-fixtures.mjs                                           110 files, byte-identical to the merged tree
+Swift packages             swift-packages.sh --fronts=test                                CoachingPresentation 41, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14: PASS; RepMileUI iOS build OK;
+                                                                                          CoachingHost 72, 0 failures, 1 skipped = the documented opt-in real-Keychain test (swift-packages.txt)
+simulator                  sim.sh all                                                     run once at the top of the stack (#166), see ../pr166/

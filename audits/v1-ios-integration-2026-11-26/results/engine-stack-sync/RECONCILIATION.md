@@ -20,6 +20,7 @@ amendment record with **no amended file**, written by its own verifier (a copy o
 | Branch | Reconciles | Revision | Record | Verifier |
 |---|---|---|---|---|
 | #117 | CCP79-AMENDMENT-4 | `REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-1` | `CoachingCore/v1/INTEGRATION_RECONCILIATION_1_V1.json` | `CoachingCore/scripts/v1-integration-reconciliation-1.mjs` |
+| #150 | CCPD24-AMENDMENT-5 | `REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-2` | `CoachingCore/v1/INTEGRATION_RECONCILIATION_2_V1.json` | `CoachingCore/scripts/v1-integration-reconciliation-2.mjs` |
 
 `--check` proves:
 
@@ -28,7 +29,8 @@ amendment record with **no amended file**, written by its own verifier (a copy o
    the amendment's);
 3. nothing changed in `CoachingCore/` since BASE (the branch head before the merge) except the files the record declares (its verifier,
    itself, and the repointed test infrastructure); nothing untracked;
-4. MERGE has exactly the parents BASE and the integration commit;
+4. MERGE has exactly the parents BASE and the integration commit (#117), or BASE and the updated branch below, which contains the integration
+   commit (#150, #166); the branch below's own reconciliation files are declared as carried;
 5. the production bundle is consistent (manifest sha, CoachingCore modules = bound sources, assets = bound data, export gate 0, pinned in
    `BundlePin.swift`);
 6. against the build manifest at the in-force record's commit (the bundle it recorded): same CoachingCore modules at the same sha256, same

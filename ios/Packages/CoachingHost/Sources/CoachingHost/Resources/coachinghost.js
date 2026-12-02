@@ -1512,7 +1512,9 @@ function canonicalizeIntake(input,{repertoire=DEFAULT_REPERTOIRE,restartFacts=nu
  const RX={AVOID_LOWER_BODY_STRENGTH:'LOWER',AVOID_UPPER_BODY_STRENGTH:'UPPER'},rs=restartFacts?.restart??undefined;
  if(a.restart!==undefined)errors.push('athlete.restart');
  // V1CP Situation 3 (SSCTR-V1CP Q08): the restart of a new plan from the record (fromRecord), the sports not declared ready, and the MODERATE floor.
- const restartOk=rs&&typeof rs==='object'&&(typeof rs.readinessEventId==='string'||rs.readinessEventId===null&&rs.fromRecord===true)&&Array.isArray(rs.strengthRestrictions??[])&&(rs.strengthRestrictions??[]).every(c=>RX[c])&&(rs.notReady===undefined||Array.isArray(rs.notReady)&&rs.notReady.every(x=>['RUN','STRENGTH'].includes(x)))&&(rs.minimumClass===undefined||rs.minimumClass==='MODERATE')&&(rs.fromRecord===undefined||typeof rs.fromRecord==='boolean')&&(rs.readBreakIds===undefined||Array.isArray(rs.readBreakIds)&&rs.readBreakIds.every(x=>typeof x==='string'));
+ // CCP-D24 (#125): or the first plan of an athlete returning from an onboarding retention (fromRetention: no record exists, so fromRecord is never
+ // claimed); only retentionReturnProgram sets it, through RESTART_FACTS, never the intake.
+ const restartOk=rs&&typeof rs==='object'&&(typeof rs.readinessEventId==='string'||rs.readinessEventId===null&&rs.fromRecord===true)&&Array.isArray(rs.strengthRestrictions??[])&&(rs.strengthRestrictions??[]).every(c=>RX[c])&&(rs.notReady===undefined||Array.isArray(rs.notReady)&&rs.notReady.every(x=>['RUN','STRENGTH'].includes(x)))&&(rs.minimumClass===undefined||rs.minimumClass==='MODERATE')&&(rs.fromRecord===undefined||typeof rs.fromRecord==='boolean')&&(rs.fromRetention===undefined||typeof rs.fromRetention==='boolean')&&(rs.readBreakIds===undefined||Array.isArray(rs.readBreakIds)&&rs.readBreakIds.every(x=>typeof x==='string'));
  if(rs!==undefined&&!restartOk)errors.push('athlete.restart');
  // V1 Final Closure (V1X-MARATHON; SSCTR V1FC decision B1, B2): a marathon block is planned only when every criterion holds on the athlete's own
  // facts; nothing is inferred (an unknown fact is a criterion not met). Otherwise the marathon stays on record as the athlete's goal (context only)
@@ -1542,7 +1544,7 @@ function canonicalizeIntake(input,{repertoire=DEFAULT_REPERTOIRE,restartFacts=nu
    uncertainty.push(unknown('event.kind','SAFE_CONSERVATIVE_ESTABLISHMENT','A marathon block is planned only when every eligibility criterion holds; until then the plan builds the running it needs, and the marathon is context only'));
   }
  }
- const restart=restartOk?{readinessEventId:rs.readinessEventId,strengthRegions:[...new Set((rs.strengthRestrictions??[]).map(c=>RX[c]))].sort(),...(rs.notReady?.length?{notReady:[...new Set(rs.notReady)].sort()}:{}),...(rs.minimumClass?{minimumClass:rs.minimumClass}:{}),...(rs.fromRecord===true?{fromRecord:true}:{}),...(isoDay(rs.asOf)?{asOf:rs.asOf}:{}),...(Array.isArray(rs.readBreakIds)?{readBreakIds:[...new Set(rs.readBreakIds)].sort()}:{})}:null;
+ const restart=restartOk?{readinessEventId:rs.readinessEventId,strengthRegions:[...new Set((rs.strengthRestrictions??[]).map(c=>RX[c]))].sort(),...(rs.notReady?.length?{notReady:[...new Set(rs.notReady)].sort()}:{}),...(rs.minimumClass?{minimumClass:rs.minimumClass}:{}),...(rs.fromRecord===true?{fromRecord:true}:{}),...(rs.fromRetention===true?{fromRetention:true}:{}),...(isoDay(rs.asOf)?{asOf:rs.asOf}:{}),...(Array.isArray(rs.readBreakIds)?{readBreakIds:[...new Set(rs.readBreakIds)].sort()}:{})}:null;
  const canonical={version:'R6-CANONICAL-INTAKE-1',asOf,startDate,weeks,learningConsent:source.learningConsent===true,timezoneOffsetMinutes:source.timezoneOffsetMinutes??0,
   athlete:{id:a.id??null,ageEligible:!missing.includes('athlete.ageEligibility')&&!scope,eligibility:el,runExperience:runExperience??'NOVICE',strengthExperience:strengthExperience??'NOVICE',experienceDeclared:{run:runStated!==null,strength:strengthStated!==null},...(Object.keys(experienceBasis).length?{experienceBasis}:{}),recentRun,recentStrength:{daysPerWeek:recentSelf.strengthDaysPerWeek},historySummary:summary,knownExercises:dedupedExercises,knownRuns,performanceAnchors:clone(a.performanceAnchors??[]),equipment:Array.isArray(equipment)?[...new Set(equipment.map(upper))]:[],strengthPreferences:{emphasis:emphasis.map(upper),movementPriorities:movementPriorities.map(upper),rotation},profileContext:{sex:a.sex??a.profileContext?.sex??null,heightCm:a.heightCm??a.profileContext?.heightCm??null,weightKg:a.weightKg??a.profileContext?.weightKg??null,doseConsumer:false},wearable,pause},
   goals:{run:runGoal,strength:strengthGoal,event,...(contextEvent?{contextEvent}:{})},
@@ -2395,7 +2397,8 @@ function assessCapability(c,op=null){
  const longPause=longFor('RUN'),rs=c.restart??null,held=sp=>Array.isArray(rs?.notReady)&&rs.notReady.includes(sp);
  // C-Q08-2: a new plan from the record never starts a sport above the in-program return of the same pause (past the short class: the entry), and
  // after a clinical hold never above the readiness restart (the MODERATE floor).
- const floorFor=sp=>!!rs?.fromRecord&&(rs.minimumClass==='MODERATE'||screened&&daysOf(sp)>(op?.return?.shortMaxDays??10));
+ // CCP-D24 (#125): the first plan after an onboarding retention (fromRetention) takes the same MODERATE floor as a restart from the record.
+ const floorFor=sp=>(!!rs?.fromRecord||rs?.fromRetention===true)&&(rs.minimumClass==='MODERATE'||screened&&daysOf(sp)>(op?.return?.shortMaxDays??10));
  const current=a.knownRuns.filter(t=>t.current&&!t.implausible);
  const run={programmed:runGoal!=='NONE'&&s.runDays.length>0&&!held('RUN'),experience:a.runExperience,basis:r.basis,weeklyMinutes:r.runMinutesPerWeek,daysPerWeek:r.runDaysPerWeek,longestMinutes:r.longestRunMinutes,...(Number.isFinite(r.longestFromRace)?{longestFromRace:r.longestFromRace}:{}),familiarQuality:a.knownRuns.filter(t=>t.current&&['THRESHOLD','CRUISE','TEN_K_SPECIFIC','HALF_MARATHON_SPECIFIC'].includes(t.prescription?.family)),
   // B0-C02 / B0-C10: other current familiar tasks by category; they never change the run class (classification equals the reviewed binding).
@@ -9018,8 +9021,8 @@ const {generateProgram: generateColdProgram, validProgram: validColdProgram, pro
 const {evaluateProgram: evaluateColdProgram} = __req(18);
 const {generateLegacyProgram, evaluateLegacyProgram, validLegacyProgram, LEGACY_PROGRAM_VERSION} = __req(22);
 const {hash, clone, freeze} = __req(3);
-const {restartIntake} = __req(21);
-const {RESTART_FACTS} = __req(8);
+const {restartIntake, readReadiness, signsYesIn, signRoute, READINESS_SIGNS} = __req(21);
+const {RESTART_FACTS, canonicalizeIntake} = __req(8);
 const {screenInterruptionReason} = __req(11);
 const {utcTimestamp} = __req(17);
 const __r8 = __req(8);
@@ -9031,7 +9034,10 @@ const __r13 = __req(16);
 const __r14 = __req(27);
 Object.defineProperties(__exports, {
   "LEGACY_PROGRAM_VERSION": { enumerable: true, get: () => LEGACY_PROGRAM_VERSION },
+  "MERGE_VERSION": { enumerable: true, get: () => MERGE_VERSION },
   "PROGRAM_VERSION": { enumerable: true, get: () => __r9["PROGRAM_VERSION"] },
+  "RETENTION_MERGES": { enumerable: true, get: () => RETENTION_MERGES },
+  "RETENTION_RETURN_VERSION": { enumerable: true, get: () => RETENTION_RETURN_VERSION },
   "REVIEW_KINDS": { enumerable: true, get: () => __r10["REVIEW_KINDS"] },
   "REVIEW_VERSION": { enumerable: true, get: () => __r10["REVIEW_VERSION"] },
   "canonicalizeIntake": { enumerable: true, get: () => __r8["canonicalizeIntake"] },
@@ -9045,6 +9051,7 @@ Object.defineProperties(__exports, {
   "preferredArrangement": { enumerable: true, get: () => __r11["preferredArrangement"] },
   "programHash": { enumerable: true, get: () => __r9["programHash"] },
   "restartProgram": { enumerable: true, get: () => restartProgram },
+  "retentionReturnDecision": { enumerable: true, get: () => retentionReturnDecision },
   "sessionContext": { enumerable: true, get: () => sessionContext },
   "stimulusOf": { enumerable: true, get: () => __r14["stimulusOf"] },
   "updateLearningModel": { enumerable: true, get: () => __r11["updateLearningModel"] },
@@ -9101,16 +9108,102 @@ function restartProgram({intake,record=[],referenceState=null,asOf=null,athleteI
  }catch(e){return stopped('HOLD','The restart facts could not be read: no new plan is made from them; send the updated facts and the record as kept',[],{errors:['malformed:'+(e?.constructor?.name??'Error')]});}
 }
 
+// ---------- CCP-D24 (#125, Founder decision 7290226609; SSCTR_MINIMAL_RETURN.md section 3): the return from an onboarding retention ----------
+const RETENTION_RETURN_VERSION='D24-RETENTION-RETURN-1';
+/** Merged answers M1, M2 and M4 (SSCTR section 1): a contract change Core and SEC validate first, so they are read only with this option set to
+ * true (off by default: every key is asked on its own, the SSCTR's safe fallback). A symbol: never in JSON, never set by a client. */
+const RETENTION_MERGES=Symbol('CCP-D24 merged answers (pending Core and SEC validation)');
+const MERGE_VERSION='D24-MERGE-1';
+const CARE_KEYS=['pain','persistentPain','injury','illness','functionalLimitation','clinicalConcern'];
+const isObject=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+/**
+ * A first plan for an athlete whose onboarding was retained (no plan, no record): `intake` is the onboarding intake with the six Cuidados items
+ * answered again (athlete.eligibility) and the current exposure; `retentionReturn` = {readiness:{warningSigns, declaredRecovered, sports},
+ * mergedAnswers?}; `eventId` and `asOf` are custody's. One decision, in this order (SSCTR section 3):
+ *  1. a sign of URGENT_SIGNS answered yes: CLINICAL_HUMAN_REQUIRED at URGENT_CARE_ADVISED, whatever else is missing or refused;
+ *  2. any other yes (a sign, a Cuidados item, a clinical pause cause): CLINICAL_HUMAN_REQUIRED at the highest level of the items answered yes;
+ *  3. the intake outside the V1 scope or malformed: its own status (UNSUPPORTED, INVALID_INPUT), as a first plan answers it;
+ *  4. an item missing or outside the form (returnSpeed, hold, exercise-response items, free text, a sport the plan does not program): ASK;
+ *  5. recovery not declared, or no programmed sport declared ready: NOT_READY_TO_RETURN (no question asked again);
+ *  6. READY: the intake to plan from (the merged answers expanded, when enabled) and its readiness restart facts, which the caller hands to the
+ *     composed generateProgram under RESTART_FACTS: the MODERATE floor (fromRetention, never fromRecord), the sports not ready left out, the
+ *     strength restrictions in force, the pause read as answered by the declaration. The plan is made by the same composed engine as every first
+ *     plan (strength rules, run calibration and formats, heart-rate profile).
+ * Nothing here plans or records: custody makes the plan and stores it with the declaration, in one commit, only when the plan is PROPOSED.
+ */
+function retentionReturnDecision({intake,retentionReturn,eventId,asOf=null}={},options={}){
+ const stopped=(status,reason,missingInputs=[],extra={})=>freeze({runtimeVersion:'R6-1',mode:'SHADOW',status,reason,missingInputs,program:null,applied:false,...extra});
+ try{
+  const rr=retentionReturn,unrec=[];
+  if(!isObject(rr))return stopped('ASK','Answer the return form: each warning sign, that you recovered, and for each sport of your plan whether you are ready to train again',['retentionReturn']);
+  if(Object.keys(rr).some(k=>!['readiness','mergedAnswers'].includes(k)))unrec.push('retentionReturn.unrecognized');
+  const r0=isObject(rr.readiness)?rr.readiness:{};
+  // The return form holds no speed, no hold reference, no exercise-response item and no free text (SSCTR section 3, Entrada).
+  for(const k of Object.keys(r0))if(!['warningSigns','declaredRecovered','sports'].includes(k))unrec.push(['returnSpeed','hold','exerciseResponse'].includes(k)?'retentionReturn.readiness.'+k:'retentionReturn.readiness.unrecognized');
+  let readiness={warningSigns:isObject(r0.warningSigns)?{...r0.warningSigns}:r0.warningSigns,declaredRecovered:r0.declaredRecovered,sports:isObject(r0.sports)?JSON.parse(JSON.stringify(r0.sports)):r0.sports};
+  let el=isObject(intake?.athlete?.eligibility)?{...intake.athlete.eligibility}:intake?.athlete?.eligibility,merged=null;
+  const c0=canonicalizeIntake(intake),programmed=[...(c0.canonical?.goals?.run?.kind&&c0.canonical.goals.run.kind!=='NONE'&&c0.canonical.schedule?.runDays?.length?['RUN']:[]),...(c0.canonical?.goals?.strength?.kind&&c0.canonical.goals.strength.kind!=='NONE'&&c0.canonical.schedule?.strengthDays?.length?['STRENGTH']:[])];
+  if(rr.mergedAnswers!==undefined){
+   if(options[RETENTION_MERGES]!==true)unrec.push('retentionReturn.mergedAnswers');
+   else{
+    // M1, M2, M4 (SSCTR section 1, strict-subset merges): "no" answers every key it names; "yes" answers only the broad key, never presuming the others.
+    const m=isObject(rr.mergedAnswers)?rr.mergedAnswers:{},set=(o,k,v)=>{if(o[k]!==undefined&&o[k]!==v)unrec.push('retentionReturn.mergedAnswers.conflict');else o[k]=v;};
+    if(!isObject(rr.mergedAnswers)||Object.keys(m).some(k=>!['painNow','injuryNow','recoveredAndReady'].includes(k))||Object.values(m).some(v=>typeof v!=='boolean'))unrec.push('retentionReturn.mergedAnswers');
+    else{
+     if(!isObject(el))el={};if(!isObject(readiness.warningSigns))readiness.warningSigns={};if(!isObject(readiness.sports))readiness.sports={};
+     if(m.painNow===true)set(el,'pain',true);else if(m.painNow===false){set(el,'pain',false);set(el,'persistentPain',false);set(readiness.warningSigns,'painThatChangesMovement',false);}
+     if(m.injuryNow===true)set(el,'injury',true);else if(m.injuryNow===false){set(el,'injury',false);set(readiness.warningSigns,'injuryFromFallOrImpact',false);}
+     if(m.recoveredAndReady!==undefined){if(programmed.length!==1)unrec.push('retentionReturn.mergedAnswers.recoveredAndReady');else{set(readiness,'declaredRecovered',m.recoveredAndReady);if(m.recoveredAndReady)readiness.sports[programmed[0]]={...(readiness.sports[programmed[0]]??{}),ready:true};}}
+     merged={version:MERGE_VERSION,answers:{...m}};
+    }
+   }
+  }
+  const sent=isObject(intake)?{...intake,athlete:{...(intake.athlete??{}),eligibility:el}}:intake,c=merged?canonicalizeIntake(sent):c0;
+  // 1-2. Clinical first: the level is the highest of every item answered yes (#124), never lowered by a flag or a pause cause.
+  const yes=signsYesIn({warningSigns:readiness.warningSigns,exerciseResponse:r0.exerciseResponse}),flagged=c.status==='CLINICAL_HUMAN_REQUIRED';
+  if(yes.length){const g=signRoute(yes);return stopped('CLINICAL_HUMAN_REQUIRED',g.reason,[],{guidance:g.guidance,warningSigns:g.warningSigns});}
+  if(flagged)return stopped('CLINICAL_HUMAN_REQUIRED','A current clinical flag or a clinical pause cause routes to qualified human assessment; your onboarding stays on hold, with no plan',[],{guidance:{level:'PROFESSIONAL_ASSESSMENT',wordingStatus:'INTERIM_PENDING_G04'}});
+  // 3. Outside the V1 scope, or malformed: answered as a first plan answers it (nothing is planned).
+  if(c.status==='UNSUPPORTED')return stopped('UNSUPPORTED','Outside the V1 coaching population or event scope: '+c.scope,[],{scope:c.scope});
+  if(c.status==='INVALID_INPUT')return stopped('INVALID_INPUT','Input facts are malformed or contradictory',[],{errors:[...c.errors]});
+  // 4. Every item answered, in the form's own vocabulary; the six Cuidados items answered again, each one (unknown is never a no).
+  const missing=[...unrec];
+  for(const k of READINESS_SIGNS)if(typeof readiness.warningSigns?.[k]!=='boolean')missing.push('retentionReturn.readiness.warningSigns.'+k);
+  if(typeof readiness.declaredRecovered!=='boolean')missing.push('retentionReturn.readiness.declaredRecovered');
+  const sports=isObject(readiness.sports)?readiness.sports:{};
+  for(const k of Object.keys(sports))if(!programmed.includes(k))missing.push(['RUN','STRENGTH'].includes(k)?'retentionReturn.readiness.sports.'+k:'retentionReturn.readiness.sports.unrecognized');
+  for(const k of CARE_KEYS)if(typeof el?.[k]!=='boolean')missing.push('athlete.eligibility.'+k);
+  missing.push(...(c.missing??[]).filter(x=>!missing.includes(x)));
+  for(const s of programmed)if(typeof sports[s]?.ready!=='boolean')missing.push(`retentionReturn.readiness.sports.${s}.ready`);
+  if(missing.length)return stopped('ASK','Answer every item of the return form: each warning sign, each of the six health items, that you recovered, and for each sport of your plan whether you are ready to train again',[...new Set(missing)]);
+  // 5. Not recovered, or no programmed sport ready: the hold stands, with no question asked again (no ASK loop).
+  if(readiness.declaredRecovered!==true||!programmed.some(s=>sports[s].ready===true))return stopped('NOT_READY_TO_RETURN','You told us you are not ready to train again yet: your onboarding stays on hold, with no plan. When you are ready, you can tell us again',[]);
+  const read=readReadiness({...readiness,warningSigns:readiness.warningSigns},{programmed});
+  if(read.clinical){const g=read.clinical;return stopped('CLINICAL_HUMAN_REQUIRED',g.reason,[],{guidance:g.guidance,warningSigns:g.warningSigns});}
+  if(read.ask)return stopped('ASK',read.ask.reason,read.ask.missingInputs.map(x=>'retentionReturn.'+x));
+  const value=read.value,day=String(asOf??intake?.asOf??'').slice(0,10);
+  if(typeof eventId!=='string'||!eventId)return stopped('HOLD','The return has no event id: nothing is planned',[],{errors:['eventId']});
+  const facts={pause:{weeks:0,bySportDays:{RUN:null,STRENGTH:null},readinessDeclared:true},
+   restart:{readinessEventId:eventId,strengthRestrictions:clone(value.sports.STRENGTH?.ready?value.sports.STRENGTH.restrictions??[]:[]),notReady:programmed.filter(s=>value.sports[s]?.ready!==true),minimumClass:'MODERATE',fromRetention:true,asOf:day,readBreakIds:[]}};
+  return freeze({status:'READY',intake:clone(sent),facts,retentionReturn:{version:RETENTION_RETURN_VERSION,readinessEventId:eventId,readiness:{declaredRecovered:true,sports:clone(value.sports),warningSigns:clone(value.warningSigns)},...(merged?{merged}:{})}});
+ }catch(e){return stopped('HOLD','The return facts could not be read: nothing is planned from them',[],{errors:['malformed:'+(e?.constructor?.name??'Error')]});}
+}
+
 });
 
 // CoachingCore/src/v1-index.mjs
 __def(4, function (__exports) {
 'use strict';
-const {generateProgram: generate, evaluateProgram: evaluate, restartProgram: restart, validProgram} = __req(5);
+const {generateProgram: generate, evaluateProgram: evaluate, restartProgram: restart, validProgram, retentionReturnDecision: retentionDecision, RETENTION_MERGES, RETENTION_RETURN_VERSION, MERGE_VERSION} = __req(5);
+const {RESTART_FACTS} = __req(8);
 const {V1_SCOPE, V1_UNAVAILABLE, WITHHOLDABLE} = __req(18);
 const {freeze} = __req(3);
 const {WELLBEING_DECLARED} = __req(21);
 Object.defineProperties(__exports, {
+  "MERGE_VERSION": { enumerable: true, get: () => MERGE_VERSION },
+  "RESTART_FACTS": { enumerable: true, get: () => RESTART_FACTS },
+  "RETENTION_MERGES": { enumerable: true, get: () => RETENTION_MERGES },
+  "RETENTION_RETURN_VERSION": { enumerable: true, get: () => RETENTION_RETURN_VERSION },
   "V1_ENGINE": { enumerable: true, get: () => V1_ENGINE },
   "V1_SCOPE": { enumerable: true, get: () => V1_SCOPE },
   "V1_UNAVAILABLE": { enumerable: true, get: () => V1_UNAVAILABLE },
@@ -9118,6 +9211,7 @@ Object.defineProperties(__exports, {
   "evaluateProgram": { enumerable: true, get: () => evaluateProgram },
   "generateProgram": { enumerable: true, get: () => generateProgram },
   "restartProgram": { enumerable: true, get: () => restartProgram },
+  "retentionReturnDecision": { enumerable: true, get: () => retentionReturnDecision },
   "validProgram": { enumerable: true, get: () => validProgram }
 });
 // CoachingCore V1 (Final Closure, Founder request of 2026-11-11): the V1 entry point. It is the engine the product runs (custody's default): the same
@@ -9136,6 +9230,7 @@ Object.defineProperties(__exports, {
 
 
 
+
 const V1_ENGINE='COACHINGCORE-V1-1';
 const refused=(status,reason,errors)=>freeze({runtimeVersion:'R6-1',mode:'SHADOW',status,action:status,reason,program:null,proposal:null,applied:false,missingInputs:[],errors});
 /** SEC-V1FC-02: V1 plans from the onboarding intake (R6-INTAKE-1) and reviews its own programs (R6-PROGRAM-1) only. The replayed R5 contract and its
@@ -9146,6 +9241,10 @@ const evaluateProgram=(program,review,options={})=>v1Program(program)?evaluate(p
 /** QRE-V1FC-04: a record that holds a temporary-reduction report was not kept by V1; no new plan is made over it (its reviews would all hold). */
 const foreign=record=>Array.isArray(record)&&record.some(x=>x?.fact===WELLBEING_DECLARED);
 const restartProgram=(input,options={})=>!v1Intake(input?.intake)?refused('INVALID_INPUT','This version plans from the onboarding intake only',['intake.version']):foreign(input?.record)?refused('HOLD','This record holds a temporary-reduction report, which this version does not plan from: no new plan is made over it',['record.outsideV1Scope']):restart(input,{...options,scope:V1_SCOPE});
+/** CCP-D24 (#125): the decision of a return from an onboarding retention (r6-index.mjs), inside the V1 scope; READY hands back the intake and the
+ * readiness restart facts, which custody passes to the composed generateProgram under RESTART_FACTS (the only caller that sets it). */
+
+const retentionReturnDecision=(input,options={})=>!v1Intake(input?.intake)?refused('INVALID_INPUT','This version plans from the onboarding intake only',['intake.version']):retentionDecision(input,options);
 
 });
 
@@ -9154,9 +9253,9 @@ __def(2, function (__exports) {
 'use strict';
 const {createHmac, createHash, timingSafeEqual} = __ext("node:crypto");
 const {canonical, hash} = __req(3);
-const {generateProgram, evaluateProgram, restartProgram} = __req(4);
+const {generateProgram, evaluateProgram, restartProgram, retentionReturnDecision, RESTART_FACTS, RETENTION_MERGES} = __req(4);
 const {validProgram} = __req(6);
-const {readableF08, standingHolds, isF08Fact, erasureFact, WELLBEING_DECLARED, WELLBEING_CHECKED, READINESS_DECLARED} = __req(21);
+const {readableF08, standingHolds, isF08Fact, erasureFact, sealed, WELLBEING_DECLARED, WELLBEING_CHECKED, READINESS_DECLARED} = __req(21);
 Object.defineProperties(__exports, {
   "CLIENT_REVIEW_FIELDS": { enumerable: true, get: () => CLIENT_REVIEW_FIELDS },
   "CONFIRMATION_KINDS": { enumerable: true, get: () => CONFIRMATION_KINDS },
@@ -9165,6 +9264,7 @@ Object.defineProperties(__exports, {
   "OFFERED_ACTIONS": { enumerable: true, get: () => OFFERED_ACTIONS },
   "PURPOSES": { enumerable: true, get: () => PURPOSES },
   "RETENTION": { enumerable: true, get: () => RETENTION },
+  "RETENTION_ORIGIN": { enumerable: true, get: () => RETENTION_ORIGIN },
   "createCustody": { enumerable: true, get: () => createCustody },
   "referencesOf": { enumerable: true, get: () => referencesOf }
 });
@@ -9183,6 +9283,8 @@ Object.defineProperties(__exports, {
 
 
 const CUSTODY_SCHEMA='V1CIB-CUSTODY-3';
+/** CCP-D24 (#125): the closed origin mark of a readiness declaration made to return from an onboarding retention (no cause is recorded). */
+const RETENTION_ORIGIN='ONBOARDING_RETENTION';
 /** The review fields the app may send (anything else is refused, never forwarded: SEC-V1CP-02 server part). */
 const CLIENT_REVIEW_FIELDS=Object.freeze(['kind','observations','eligibility','interruption','changes','choices','wellbeing','wellbeingCheck','readiness','loadConfirmations','substitution','targetSessionId','signals','currentDemonstration']);
 /** The fields only custody sets: a request carrying any of them is refused (the app never builds, edits, re-seals or drops this state). */
@@ -9218,7 +9320,7 @@ const weekIndexOf=(program,day)=>Math.floor((Date.parse(day+'T00:00:00Z')-Date.p
  * The custody service. `store` is a store adapter (store.mjs); `key` the server's integrity key (a Buffer or string the app never holds); `now` the
  * server clock (epoch ms); `newId` the opaque id source. Every operation takes `actor` = {athleteId} from the authentication layer (PENDING).
  */
-function createCustody({store,key,now=()=>Date.now(),newId,syntheticOnly=true,engine={generateProgram,evaluateProgram,restartProgram}}={}){
+function createCustody({store,key,now=()=>Date.now(),newId,syntheticOnly=true,engine={generateProgram,evaluateProgram,restartProgram},retentionMerges=false}={}){
  if(!store||!key)throw new Error('custody needs a store and a key');
  const hmac=text=>createHmac('sha256',key).update(text).digest('hex');
  /** SEC-V1CIB-04: the digest a chain entry keeps of its row is keyed. An erased slot keeps it (the chain still verifies), and without the server key
@@ -9388,10 +9490,35 @@ function createCustody({store,key,now=()=>Date.now(),newId,syntheticOnly=true,en
   * is dated before today, so adopting it would plan training behind the athlete. A session it only marks as not done is no such change. */
  const daysPassed=(program,proposal,day)=>{const now=new Map(program.weeks.flatMap(w=>w.sessions).map(x=>[x.id,x])),planned=x=>!!x?.prescription&&x.status!=='SKIPPED';
   return proposal.weeks.flatMap(w=>w.sessions).some(x=>{if(!planned(x)||!(x.date<day))return false;const y=now.get(x.id);return !y||y.date!==x.date||!planned(y)||hash(y.prescription)!==hash(x.prescription);});};
+ /**
+  * CCP-D24 (#125; SSCTR_MINIMAL_RETURN.md section 3): a first plan for an athlete whose onboarding was retained, with the readiness declaration that
+  * answers the retention (retentionReturnDecision). Anything but a PROPOSED plan records nothing and leaves the retention as it is. A PROPOSED plan
+  * is stored with the sealed declaration (READINESS_DECLARED, origin ONBOARDING_RETENTION, no cause) in one commit, and the plan names it
+  * (restart.readinessEventId), so every later restart reads it. The health-signals consent is required: the declaration is an F08 fact.
+  */
+ function returnFromRetention({actor,bound,consents,clientRequestId,retentionReturn,at}){
+  if(consents[PURPOSES.HEALTH_SIGNALS]!==true)return fail('CONSENT_REQUIRED','Declaring your return needs your consent for health signals',{purpose:PURPOSES.HEALTH_SIGNALS});
+  const tz=bound.timezoneOffsetMinutes??0,eventId=id('ev'),declaredAt=localIso(at,tz);
+  const d=retentionReturnDecision({intake:bound,retentionReturn,eventId,asOf:bound.asOf},retentionMerges===true?{[RETENTION_MERGES]:true}:{});
+  const held=x=>({ok:true,status:x.status,missingInputs:x.missingInputs??[],errors:x.errors??[],reason:x.reason??null,enrolled:false,
+   ...(x.guidance?{guidance:{level:x.guidance.level,wordingStatus:x.guidance.wordingStatus}}:{}),...(Array.isArray(x.warningSigns)&&x.warningSigns.length?{warningSigns:[...x.warningSigns]}:{})});
+  if(d.status!=='READY')return held(d);
+  const g=engine.generateProgram(d.intake,{[RESTART_FACTS]:d.facts});
+  if(g.status!=='PROPOSED')return held(g);
+  if(!validProgram(g.program)||g.program.canonical?.restart?.readinessEventId!==eventId||g.program.canonical?.restart?.fromRetention!==true)return fail('ENGINE_CONTRACT_VIOLATION','The plan made is not one this version keeps; nothing was stored');
+  const r=d.retentionReturn,row=sealed({fact:READINESS_DECLARED,eventId,athleteId:actor.athleteId,declaredAt,origin:RETENTION_ORIGIN,
+   readiness:{declaredRecovered:true,sports:r.readiness.sports,warningSigns:r.readiness.warningSigns,hold:null,...(r.merged?{merged:r.merged}:{})},inputHash:hash(retentionReturn),provenance:{firstRecordedAt:declaredAt}});
+  const stamp=new Date(at).toISOString(),decisionId=id('dc');
+  const doc=seal(append({schema:CUSTODY_SCHEMA,athleteId:actor.athleteId,version:1,createdAt:stamp,program:g.program,pending:null,reference:null,model:null,
+   consents:Object.fromEntries(Object.values(PURPOSES).map(p=>[p,{granted:consents[p]===true,at:stamp}])),rows:[],chain:[],
+   decisions:[{decisionId,eventId,kind:'RETENTION_RETURN',at:stamp,status:'PROPOSED',programHash:g.program.hash}],requests:{}},[row],at));
+  const c=store.commit(actor.athleteId,null,doc);if(!c.ok)return fail('CONFLICT_ALREADY_ENROLLED','This athlete already has a plan');
+  return {ok:true,status:'PROPOSED',enrolled:true,version:1,programHash:g.program.hash,clientRequestId:clientRequestId??null,release:{basis:'READINESS_DECLARATION',readinessEventId:eventId}};
+ }
  return {
   verify,subjectOf,
   /** First plan: the athlete's intake (closed by the engine), bound to the authenticated athlete; consents are explicit acts (PENDING G07 texts). */
-  enroll({actor,intake,consents={},clientRequestId}){
+  enroll({actor,intake,consents={},clientRequestId,retentionReturn}){
    if(!isObj(actor)||typeof actor.athleteId!=='string'||!actor.athleteId)return fail('UNAUTHENTICATED','No authenticated athlete');
    if(store.tombstoneOf(subjectOf(actor.athleteId)))return fail('GONE','This account was erased; a new account is a new athlete');
    if(store.load(actor.athleteId))return fail('CONFLICT_ALREADY_ENROLLED','This athlete already has a plan; a new plan is a restart');
@@ -9400,6 +9527,7 @@ function createCustody({store,key,now=()=>Date.now(),newId,syntheticOnly=true,en
    if(consents[PURPOSES.COACHING]!==true)return fail('CONSENT_REQUIRED','Coaching needs the athlete\'s consent',{purpose:PURPOSES.COACHING});
    // The athlete and the generation day are bound by the server (its clock in the plan's offset), never taken from the app.
    const at=now(),day=localIso(at,intake.timezoneOffsetMinutes??0).slice(0,10),bound={...intake,asOf:day,athlete:{...(intake.athlete??{}),id:actor.athleteId},learningConsent:consents[PURPOSES.LEARNING]===true};
+   if(retentionReturn!==undefined)return returnFromRetention({actor,bound,consents,clientRequestId,retentionReturn,at});
    const g=engine.generateProgram(bound);
    if(g.status!=='PROPOSED')return {ok:true,status:g.status,missingInputs:g.missingInputs??[],errors:g.errors??[],reason:g.reason??null,enrolled:false};
    // SEC-V1FC-02: a plan custody could not read back is never stored (it would lock the record).
@@ -13950,6 +14078,7 @@ Object.defineProperties(__exports, {
   "observationError": { enumerable: true, get: () => observationError },
   "refuse": { enumerable: true, get: () => refuse },
   "requestError": { enumerable: true, get: () => requestError },
+  "retentionReturnError": { enumerable: true, get: () => retentionReturnError },
   "safetyFieldsOf": { enumerable: true, get: () => safetyFieldsOf },
   "screenStatesFlag": { enumerable: true, get: () => screenStatesFlag },
   "statesSafetySignal": { enumerable: true, get: () => statesSafetySignal },
@@ -14061,6 +14190,12 @@ function intakeError(intake){
  if(bytes(intake)>LIMITS.intakeBytes)return {code:'LIMIT_EXCEEDED',limit:'intakeBytes'};
  const s=structureError(intake,{arrayLength:LIMITS.intakeArrayLength});return s?{code:'LIMIT_EXCEEDED',limit:s.limit,at:s.at}:null;
 }
+/** CCP-D24 (#125): the return-from-retention block of an enrolment, by its size and structure only (the engine reads its content). Absent: null. */
+function retentionReturnError(rr){
+ if(rr===undefined)return null;
+ if(bytes(rr)>LIMITS.requestBytes)return {code:'LIMIT_EXCEEDED',limit:'requestBytes',field:'retentionReturn'};
+ const s=structureError(rr);return s?{code:'LIMIT_EXCEEDED',limit:s.limit,at:s.at,field:'retentionReturn'}:null;
+}
 const refuse=(code,extra={})=>({ok:false,error:{code,...extra}});
 /**
  * The shape of one observation from `channel`. Returns {ok:true} or a refusal {code, index, field|limit, at}. It does not build the engine's
@@ -14109,7 +14244,7 @@ const {createCustody} = __req(2);
 const {checkReportVoice} = __req(29);
 const {canonical} = __req(3);
 const CORE = __req(32);
-const {LIMITS, OBSERVATION_KEYS, observationError, requestError, safetyFieldsOf, intakeError, statesSafetySignal} = __req(43);
+const {LIMITS, OBSERVATION_KEYS, observationError, requestError, safetyFieldsOf, intakeError, statesSafetySignal, retentionReturnError} = __req(43);
 const {declarationErrors, appendProfile, eraseDeclarations} = __req(42);
 Object.defineProperties(__exports, {
   "CARRIED_RECORDS": { enumerable: true, get: () => CARRIED_RECORDS },
@@ -14181,7 +14316,7 @@ class Collision extends Error{}
  * - clock: epoch ms (native: the device clock); each operation reads it once, to the second.
  * - anchor (optional): {get(id) → {version, docMac}|null, set(id, v), clear(id)}, kept apart from the store (native: Keychain item).
  */
-function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine=CORE,newId,syntheticOnly=true}={}){
+function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine=CORE,newId,syntheticOnly=true,retentionMerges=false}={}){
  if(!store||!key)throw new Error('integration needs a store and a key');
  const hmac=text=>createHmac('sha256',key).update(text).digest('hex');
  // A comparison of two MACs whose time does not depend on where they differ (no Buffer: portable to a bare JavaScriptCore context).
@@ -14291,7 +14426,7 @@ function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine=CO
    return take(engine.evaluateProgram(program,full,o),full,program?.hash);},
   restartProgram(input,o){const full={...input,...(isObj(input?.intake)?{intake:Object.fromEntries(Object.entries(input.intake).filter(([k])=>!CARRIED_RECORDS.includes(k)))}:{}),...recordsIn()};return take(engine.restartProgram(full,o),full,null);},
  };
- const custody=createCustody({store:carriedStore,key,now:()=>op?op.at:Math.floor(clock()/1000)*1000,newId,syntheticOnly,engine:tapped});
+ const custody=createCustody({store:carriedStore,key,now:()=>op?op.at:Math.floor(clock()/1000)*1000,newId,syntheticOnly,engine:tapped,retentionMerges});
 
  const CODES={RECORD_LOST:['RECORD_LOST','The record this device kept is missing; nothing is planned without it'],
   RECORD_ROLLED_BACK:['RECORD_ROLLED_BACK','The stored record is older than the last one kept; nothing is planned over it'],
@@ -14474,7 +14609,8 @@ function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine=CO
  return {
   CHANNELS,
   /** The first plan (custody.enroll), its carried records kept with it. */
-  enroll:args=>run(args?.actor,true,()=>{const e=intakeError(args?.intake)??hrIntakeError(args?.intake);if(e)return fail(e.code,'The intake is not one the coach admits',e);
+  // CCP-D24 (#125): an enrolment may carry retentionReturn (the return from an onboarding retention), admitted by its size and structure.
+  enroll:args=>run(args?.actor,true,()=>{const e=intakeError(args?.intake)??hrIntakeError(args?.intake)??retentionReturnError(args?.retentionReturn);if(e)return fail(e.code,'The intake is not one the coach admits',e);
    if(isObj(args.intake.athlete?.eligibility))op.screen=clone(args.intake.athlete.eligibility);return withScreen(custody.enroll(args));},'enroll'),
   /** The athlete's own review (the app's forms; channel ATHLETE). Every api.mjs operation reaches this. */
   submit:args=>run(args?.actor,true,()=>review(CHANNELS.ATHLETE,args??{}),'submit'),
@@ -14727,7 +14863,8 @@ function createBoundary({custody,now=()=>Date.now(),log=()=>{}}){
  return {
   CLIENT_STATES,
   /** Onboarding: the athlete's initial data (R6-INTAKE-1 fields) and explicit consents; the first plan. */
-  onboard:({actor,intake,consents,clientRequestId})=>done('onboard',custody.enroll({actor,intake,consents,clientRequestId}),actor),
+  // CCP-D24 (#125): with retentionReturn, the return from an onboarding retention (the same enrolment; absent, the enrolment is unchanged).
+  onboard:({actor,intake,consents,clientRequestId,retentionReturn})=>done('onboard',custody.enroll({actor,intake,consents,clientRequestId,...(retentionReturn!==undefined?{retentionReturn}:{})}),actor),
   /** The plan in force and its state; `week` picks a week (default: the current one). */
   plan:({actor,week=null})=>{const o=custody.read({actor});if(!o.ok){log(telemetryOf('plan',o));return {ok:false,error:o.error,state:stateOfError(o.error)};}return {ok:true,view:planView(o.doc,{nowMs:now(),week})};},
   /** Every week's sessions with the same executable/projected flags (a hold returns no prescription). */
