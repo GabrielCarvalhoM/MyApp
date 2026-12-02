@@ -1,0 +1,496 @@
+Repository integrity and ownership	UNKNOWN STEP	﻿2026-11-27T20:00:30.3304107Z Current runner version: '2.338.2'
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3329062Z ##[group]Runner Image Provisioner
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3329970Z Hosted Compute Agent
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3330558Z Version: 20261111.635
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3331181Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3331914Z Build Date: 2026-11-11T01:49:01Z
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3332574Z Worker ID: {4afa7510-6631-455c-b448-8fb1ff6f2602}
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3333280Z Region: eastus3
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3333858Z Cloud: Azure
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3334369Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3335661Z ##[group]Operating System
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3336239Z Ubuntu
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3336748Z 26.04.1
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3337253Z LTS
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3338024Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3338597Z ##[group]Runner Image
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3339180Z Image: ubuntu-26.04
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3339725Z Version: 20261122.9.1
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3341028Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3342592Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3343546Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3344677Z ##[group]GITHUB_TOKEN Permissions
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3346642Z Contents: read
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3347233Z Metadata: read
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3348042Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3350358Z Secret source: Actions
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3351296Z Cache mode: write
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3352139Z Prepare workflow directory
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3731333Z Prepare all required actions
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.3781718Z Getting action download info
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.5635284Z Download action repository 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803' (SHA:d23441a48e516b6c34aea4fa41551a30e30af803)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.6539170Z Download action repository 'actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38' (SHA:249970729cb0ef3589644e2896645e5dc5ba9c38)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.8266436Z Complete job name: Repository integrity and ownership
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9062484Z ##[group]Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9063516Z with:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9064009Z   fetch-depth: 0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9064558Z   persist-credentials: false
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9065171Z   repository: GabrielCarvalhoM/MyApp
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9069551Z   token: ***
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9070056Z   ssh-strict: true
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9070572Z   ssh-user: git
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9071068Z   clean: true
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9071580Z   sparse-checkout-cone-mode: true
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9072198Z   fetch-tags: false
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9072729Z   show-progress: true
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9073220Z   lfs: false
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9073738Z   submodules: false
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9074252Z   set-safe-directory: true
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9074905Z   allow-unsafe-pr-checkout: false
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9076236Z env:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9077046Z   FOUNDATION_TAG: v1-abc-ready-2026-11-26
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9078321Z   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:30.9079025Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1599391Z Syncing repository: GabrielCarvalhoM/MyApp
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1602773Z ##[group]Getting Git version info
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1604033Z Working directory is '/home/runner/work/MyApp/MyApp'
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1606062Z [command]/usr/bin/git version
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1606997Z git version 2.56.1
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1610335Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1618222Z Temporarily overriding HOME='/home/runner/work/_temp/00c3e6b8-5528-4f74-b5f7-aa400ba5af1b' before making global git config changes
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1622345Z Adding repository directory to the temporary git global config as a safe directory
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1624939Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/MyApp/MyApp
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1679365Z Deleting the contents of '/home/runner/work/MyApp/MyApp'
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1682297Z ##[group]Determining repository object format
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1684662Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1686245Z ##[group]Initializing the repository
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1687861Z [command]/usr/bin/git init /home/runner/work/MyApp/MyApp
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1784451Z hint: Using 'master' as the name for the initial branch. This default branch name
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1786730Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1788855Z hint: to use in all of your new repositories, which will suppress this warning,
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1790568Z hint: call:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1791512Z hint:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1792569Z hint: 	git config --global init.defaultBranch <name>
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1793882Z hint:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1795031Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1796865Z hint: 'development'. The just-created branch can be renamed via this command:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1798862Z hint:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1799771Z hint: 	git branch -m <name>
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1800895Z hint:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1802173Z hint: Disable this message with "git config set advice.defaultBranchName false"
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1804656Z Initialized empty Git repository in /home/runner/work/MyApp/MyApp/.git/
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1810056Z [command]/usr/bin/git remote add origin https://github.com/GabrielCarvalhoM/MyApp
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1855544Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1857259Z ##[group]Disabling automatic garbage collection
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1859782Z [command]/usr/bin/git config --local gc.auto 0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1903749Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1905834Z ##[group]Setting up auth
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1907032Z Removing SSH command configuration
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1912807Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.1949488Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.2375292Z Removing HTTP extra header
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.2380691Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.2434150Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.2663081Z Removing includeIf entries pointing to credentials config files
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.2669781Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.2702564Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.2926529Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.2963117Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/MyApp/MyApp/.git.path /home/runner/work/_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.2996572Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/MyApp/MyApp/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.3034165Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.3067336Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.3095219Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.3096296Z ##[group]Fetching the repository
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:31.3103022Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9532709Z From https://github.com/GabrielCarvalhoM/MyApp
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9535540Z  * [new branch]      baseline/r7-b0              -> origin/baseline/r7-b0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9538254Z  * [new branch]      chore/agent-execution-runtime-v1 -> origin/chore/agent-execution-runtime-v1
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9541791Z  * [new branch]      chore/engineering-quality-security-foundation -> origin/chore/engineering-quality-security-foundation
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9545022Z  * [new branch]      chore/growth-canonical-sync -> origin/chore/growth-canonical-sync
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9547427Z  * [new branch]      chore/r7-b0-readiness-pack  -> origin/chore/r7-b0-readiness-pack
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9550896Z  * [new branch]      chore/repository-delivery-foundation -> origin/chore/repository-delivery-foundation
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9553837Z  * [new branch]      chore/two-week-rotation-policy -> origin/chore/two-week-rotation-policy
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9556915Z  * [new branch]      chore/v1-healthkit-workoutkit-evidence -> origin/chore/v1-healthkit-workoutkit-evidence
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9560363Z  * [new branch]      claude/domain-coaching-r7-b -> origin/claude/domain-coaching-r7-b
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9562859Z  * [new branch]      claude/domain-coaching-r7-b0 -> origin/claude/domain-coaching-r7-b0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9565482Z  * [new branch]      claude/domain-coaching-r7-b1 -> origin/claude/domain-coaching-r7-b1
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9568241Z  * [new branch]      claude/domain-coaching-r7-b2 -> origin/claude/domain-coaching-r7-b2
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9571769Z  * [new branch]      claude/r7a-residual-authority-closure -> origin/claude/r7a-residual-authority-closure
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9575159Z  * [new branch]      claude/trusting-euler-04la8t -> origin/claude/trusting-euler-04la8t
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9578778Z  * [new branch]      claude/v1-abc-foundation-consolidation -> origin/claude/v1-abc-foundation-consolidation
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9582417Z  * [new branch]      claude/v1-aif-p0-jsc        -> origin/claude/v1-aif-p0-jsc
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9584982Z  * [new branch]      claude/v1-cc-blocker-closure -> origin/claude/v1-cc-blocker-closure
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9588038Z  * [new branch]      claude/v1-cc-final-physical -> origin/claude/v1-cc-final-physical
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9590906Z  * [new branch]      claude/v1-engineering-orchestration -> origin/claude/v1-engineering-orchestration
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9594760Z  * [new branch]      claude/v1-engineering-orchestration-figma-matrix -> origin/claude/v1-engineering-orchestration-figma-matrix
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9598836Z  * [new branch]      claude/v1-figma-final-alignment -> origin/claude/v1-figma-final-alignment
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9601908Z  * [new branch]      claude/v1-five-zone-heart-rate -> origin/claude/v1-five-zone-heart-rate
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9605516Z  * [new branch]      claude/v1-hr5-runna-parity  -> origin/claude/v1-hr5-runna-parity
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9608797Z  * [new branch]      claude/v1-ios-coachinghost  -> origin/claude/v1-ios-coachinghost
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9611812Z  * [new branch]      claude/v1-ios-healthkit     -> origin/claude/v1-ios-healthkit
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9614430Z  * [new branch]      claude/v1-ios-integration   -> origin/claude/v1-ios-integration
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9617724Z  * [new branch]      claude/v1-ios-integration-agents -> origin/claude/v1-ios-integration-agents
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9620883Z  * [new branch]      claude/v1-ios-integration-c-sync-1 -> origin/claude/v1-ios-integration-c-sync-1
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9624215Z  * [new branch]      claude/v1-ios-integration-c-sync-2 -> origin/claude/v1-ios-integration-c-sync-2
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9628643Z  * [new branch]      claude/v1-ios-integration-c-sync-3 -> origin/claude/v1-ios-integration-c-sync-3
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9631997Z  * [new branch]      claude/v1-ios-integration-gitleaks-allow -> origin/claude/v1-ios-integration-gitleaks-allow
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9635464Z  * [new branch]      claude/v1-ios-integration-i14-visual -> origin/claude/v1-ios-integration-i14-visual
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9639534Z  * [new branch]      claude/v1-ios-integration-i14-visual-pilot -> origin/claude/v1-ios-integration-i14-visual-pilot
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9643426Z  * [new branch]      claude/v1-ios-integration-i16-composition -> origin/claude/v1-ios-integration-i16-composition
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9646973Z  * [new branch]      claude/v1-ios-integration-i48-healthkit -> origin/claude/v1-ios-integration-i48-healthkit
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9650898Z  * [new branch]      claude/v1-ios-integration-i49-coachinghost -> origin/claude/v1-ios-integration-i49-coachinghost
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9654672Z  * [new branch]      claude/v1-ios-integration-i63-background -> origin/claude/v1-ios-integration-i63-background
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9659084Z  * [new branch]      claude/v1-ios-integration-i76-composition-followups -> origin/claude/v1-ios-integration-i76-composition-followups
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9663675Z  * [new branch]      claude/v1-ios-integration-i83-live-isolation -> origin/claude/v1-ios-integration-i83-live-isolation
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9668037Z  * [new branch]      claude/v1-ios-integration-i85-healthkit-resend -> origin/claude/v1-ios-integration-i85-healthkit-resend
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9671344Z  * [new branch]      claude/v1-ios-swiftui       -> origin/claude/v1-ios-swiftui
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9674887Z  * [new branch]      claude/v1-ios-swiftui-i32-onboarding-viewmodel -> origin/claude/v1-ios-swiftui-i32-onboarding-viewmodel
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9679204Z  * [new branch]      claude/v1-ios-swiftui-i32-plan-history-viewmodels -> origin/claude/v1-ios-swiftui-i32-plan-history-viewmodels
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9683375Z  * [new branch]      claude/v1-ios-swiftui-i32-profile-zones-viewmodels -> origin/claude/v1-ios-swiftui-i32-profile-zones-viewmodels
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9687422Z  * [new branch]      claude/v1-ios-swiftui-i32-run-report-viewmodel -> origin/claude/v1-ios-swiftui-i32-run-report-viewmodel
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9691526Z  * [new branch]      claude/v1-ios-swiftui-i32-safety-viewmodels -> origin/claude/v1-ios-swiftui-i32-safety-viewmodels
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9695236Z  * [new branch]      claude/v1-ios-swiftui-i37-strength-declared -> origin/claude/v1-ios-swiftui-i37-strength-declared
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9698987Z  * [new branch]      claude/v1-ios-swiftui-i38-resume-gate -> origin/claude/v1-ios-swiftui-i38-resume-gate
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9702431Z  * [new branch]      claude/v1-ios-swiftui-i58-reread-after-write -> origin/claude/v1-ios-swiftui-i58-reread-after-write
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9706221Z  * [new branch]      claude/v1-ios-swiftui-i59-correction-engine -> origin/claude/v1-ios-swiftui-i59-correction-engine
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9710177Z  * [new branch]      claude/v1-ios-swiftui-i61-onboarding-defaults -> origin/claude/v1-ios-swiftui-i61-onboarding-defaults
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9713708Z  * [new branch]      claude/v1-ios-swiftui-i68-pbxproj-ids -> origin/claude/v1-ios-swiftui-i68-pbxproj-ids
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9717121Z  * [new branch]      claude/v1-ios-swiftui-i68-report-eligibility -> origin/claude/v1-ios-swiftui-i68-report-eligibility
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9720920Z  * [new branch]      claude/v1-ios-swiftui-i70-correction-followups -> origin/claude/v1-ios-swiftui-i70-correction-followups
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9724545Z  * [new branch]      claude/v1-ios-swiftui-i72-eligibility-rest -> origin/claude/v1-ios-swiftui-i72-eligibility-rest
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9727826Z  * [new branch]      claude/v1-ios-swiftui-i73-guidance -> origin/claude/v1-ios-swiftui-i73-guidance
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9730881Z  * [new branch]      claude/v1-ios-swiftui-i92-backport-76 -> origin/claude/v1-ios-swiftui-i92-backport-76
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9734003Z  * [new branch]      claude/v1-ios-swiftui-i94-light-mode -> origin/claude/v1-ios-swiftui-i94-light-mode
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9737014Z  * [new branch]      claude/v1-ios-swiftui-i98-route -> origin/claude/v1-ios-swiftui-i98-route
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9739914Z  * [new branch]      claude/v1-parallel-foundation -> origin/claude/v1-parallel-foundation
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9743021Z  * [new branch]      claude/v1-test-suite-sanitization -> origin/claude/v1-test-suite-sanitization
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9746046Z  * [new branch]      claude/v1-ui-functional-reconciliation -> origin/claude/v1-ui-functional-reconciliation
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9748922Z  * [new branch]      closure/r7a-final           -> origin/closure/r7a-final
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9751477Z  * [new branch]      r7/decision-authority-closure-base -> origin/r7/decision-authority-closure-base
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9754353Z  * [new branch]      review/codex-r7ara-preflight -> origin/review/codex-r7ara-preflight
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9757676Z  * [new branch]      review/r7ada-decision-authority-engineering -> origin/review/r7ada-decision-authority-engineering
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9761188Z  * [new branch]      review/r7ada-decision-authority-ssctr -> origin/review/r7ada-decision-authority-ssctr
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9764525Z  * [new branch]      review/r7ara-residual-authority-engineering -> origin/review/r7ara-residual-authority-engineering
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9768066Z  * [new branch]      review/r7ara-residual-authority-ssctr -> origin/review/r7ara-residual-authority-ssctr
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9770705Z  * [new tag]         v1-abc-ready-2026-11-26     -> v1-abc-ready-2026-11-26
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9772791Z  * [new tag]         v1-parallel-base-2026-11-24 -> v1-parallel-base-2026-11-24
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9776952Z [command]/usr/bin/git branch --list --remote origin/claude/v1-ios-integration-agents
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9779096Z   origin/claude/v1-ios-integration-agents
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9782449Z [command]/usr/bin/git rev-parse refs/remotes/origin/claude/v1-ios-integration-agents
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9784496Z 4572fd5cee65585a02877b5c9cc8c71dcf57102c
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9788125Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9789946Z ##[group]Determining the checkout info
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9791947Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9793112Z [command]/usr/bin/git sparse-checkout disable
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9796548Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9800527Z ##[group]Checking out the ref
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:34.9803136Z [command]/usr/bin/git checkout --progress --force -B claude/v1-ios-integration-agents refs/remotes/origin/claude/v1-ios-integration-agents
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:35.9858123Z Updating files:  28% (3031/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:35.9913905Z Updating files:  29% (3054/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.0056743Z Updating files:  30% (3159/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.0127774Z Updating files:  31% (3264/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.0438725Z Updating files:  32% (3369/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.0629742Z Updating files:  33% (3475/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.0752487Z Updating files:  34% (3580/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.0855795Z Updating files:  35% (3685/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.0961230Z Updating files:  36% (3791/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1036784Z Updating files:  37% (3896/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1112547Z Updating files:  38% (4001/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1193333Z Updating files:  39% (4106/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1323594Z Updating files:  40% (4212/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1385828Z Updating files:  41% (4317/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1430205Z Updating files:  42% (4422/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1469733Z Updating files:  43% (4528/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1508823Z Updating files:  44% (4633/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1574285Z Updating files:  45% (4738/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1634375Z Updating files:  46% (4843/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1692937Z Updating files:  47% (4949/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1748998Z Updating files:  48% (5054/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1790022Z Updating files:  49% (5159/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1823802Z Updating files:  50% (5264/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1893970Z Updating files:  51% (5370/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.1960890Z Updating files:  52% (5475/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2046670Z Updating files:  53% (5580/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2087869Z Updating files:  54% (5686/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2146262Z Updating files:  55% (5791/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2258348Z Updating files:  56% (5896/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2287217Z Updating files:  57% (6001/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2417246Z Updating files:  58% (6107/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2465177Z Updating files:  59% (6212/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2530171Z Updating files:  60% (6317/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2552349Z Updating files:  61% (6423/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2577251Z Updating files:  62% (6528/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2613157Z Updating files:  63% (6633/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2632424Z Updating files:  64% (6738/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2690098Z Updating files:  65% (6844/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2726567Z Updating files:  66% (6949/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2776437Z Updating files:  67% (7054/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2836389Z Updating files:  68% (7160/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2911493Z Updating files:  69% (7265/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.2971559Z Updating files:  70% (7370/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.3001307Z Updating files:  71% (7475/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.3085698Z Updating files:  72% (7581/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.3153061Z Updating files:  73% (7686/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.3195595Z Updating files:  74% (7791/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.3289241Z Updating files:  75% (7896/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.3433592Z Updating files:  76% (8002/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.3532050Z Updating files:  77% (8107/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.3842409Z Updating files:  78% (8212/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4069934Z Updating files:  79% (8318/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4153953Z Updating files:  80% (8423/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4234082Z Updating files:  81% (8528/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4325556Z Updating files:  82% (8633/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4386926Z Updating files:  83% (8739/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4473721Z Updating files:  84% (8844/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4607440Z Updating files:  85% (8949/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4673129Z Updating files:  86% (9055/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4770104Z Updating files:  87% (9160/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4816790Z Updating files:  88% (9265/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4880282Z Updating files:  89% (9370/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4956988Z Updating files:  90% (9476/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.4991707Z Updating files:  91% (9581/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5063655Z Updating files:  92% (9686/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5180783Z Updating files:  93% (9792/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5247375Z Updating files:  94% (9897/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5341922Z Updating files:  95% (10002/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5429978Z Updating files:  96% (10107/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5476493Z Updating files:  97% (10213/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5680927Z Updating files:  98% (10318/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5777888Z Updating files:  99% (10423/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5778483Z Updating files: 100% (10528/10528)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5779033Z Updating files: 100% (10528/10528), done.
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5895930Z Switched to a new branch 'claude/v1-ios-integration-agents'
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5901232Z branch 'claude/v1-ios-integration-agents' set up to track 'origin/claude/v1-ios-integration-agents'.
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5941167Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.5988661Z [command]/usr/bin/git log -1 --format=%H
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6011994Z 4572fd5cee65585a02877b5c9cc8c71dcf57102c
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6021773Z ##[group]Removing auth
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6022326Z Removing SSH command configuration
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6028645Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6058649Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6299359Z Removing HTTP extra header
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6304180Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6332296Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6563980Z Removing includeIf entries pointing to credentials config files
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6568531Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6589282Z includeif.gitdir:/home/runner/work/MyApp/MyApp/.git.path
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6590181Z includeif.gitdir:/home/runner/work/MyApp/MyApp/.git/worktrees/*.path
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6591146Z includeif.gitdir:/github/workspace/.git.path
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6591787Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6600043Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/MyApp/MyApp/.git.path
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6619878Z /home/runner/work/_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6630766Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/MyApp/MyApp/.git.path /home/runner/work/_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6673750Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/MyApp/MyApp/.git/worktrees/*.path
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6692978Z /home/runner/work/_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6701476Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/MyApp/MyApp/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6738822Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6762705Z /github/runner_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6769689Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6800726Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6819204Z /github/runner_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6825537Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.6856337Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7092411Z Removing credentials config '/home/runner/work/_temp/git-credentials-7ec79637-f3ad-4931-a8bf-aeb918f98b54.config'
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7102214Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7347997Z ##[group]Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7348522Z with:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7348818Z   node-version: 24
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7349120Z   package-manager-cache: false
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7349479Z   check-latest: false
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7351691Z   token: ***
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7351955Z env:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7352279Z   FOUNDATION_TAG: v1-abc-ready-2026-11-26
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7352714Z   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.7353099Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.8749968Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:36.8753784Z ##[group]Environment details
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2825346Z node: v24.22.3
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2825948Z npm: 11.19.1
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2826677Z yarn: 1.22.22
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2828050Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2951979Z ##[group]Run mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2952702Z ^[[36;1mmkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2953507Z ^[[36;1mcurl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o actionlint.tar.gz^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2954404Z ^[[36;1mecho '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz' | sha256sum --check^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2955449Z ^[[36;1mcurl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o gitleaks.tar.gz^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2956274Z ^[[36;1mecho '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2957331Z ^[[36;1mtar -xzf actionlint.tar.gz actionlint && tar -xzf gitleaks.tar.gz gitleaks^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2958146Z ^[[36;1mecho "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2991890Z shell: /usr/bin/bash -e {0}
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2992322Z env:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2992635Z   FOUNDATION_TAG: v1-abc-ready-2026-11-26
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2993043Z   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.2993472Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.4267185Z actionlint.tar.gz: OK
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.5288672Z gitleaks.tar.gz: OK
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.6676611Z ##[group]Run actionlint
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.6677004Z ^[[36;1mactionlint^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.6699779Z shell: /usr/bin/bash -e {0}
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.6700149Z env:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.6700460Z   FOUNDATION_TAG: v1-abc-ready-2026-11-26
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.6700899Z   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:37.6701303Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1450583Z ##[group]Run test "$(git rev-parse "$FOUNDATION_TAG^{commit}")" = "$FOUNDATION_SHA"
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1451163Z ^[[36;1mtest "$(git rev-parse "$FOUNDATION_TAG^{commit}")" = "$FOUNDATION_SHA"^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1475691Z shell: /usr/bin/bash -e {0}
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1476043Z env:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1476402Z   FOUNDATION_TAG: v1-abc-ready-2026-11-26
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1476813Z   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1477199Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1576023Z ##[group]Run node --test tools/orchestration/tests/*.test.mjs
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1576547Z ^[[36;1mnode --test tools/orchestration/tests/*.test.mjs^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1577057Z ^[[36;1mfor s in tools/orchestration/*.sh tools/device-lock/*.sh; do bash -n "$s"; done^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1598011Z shell: /usr/bin/bash -e {0}
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1598451Z env:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1598758Z   FOUNDATION_TAG: v1-abc-ready-2026-11-26
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1599207Z   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.1599608Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.2895627Z ✔ frontmatter is parsed; missing or malformed frontmatter fails (3.496691ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.2900678Z ✔ name must match the file, be kebab-case, with a routable description and known keys (1.140256ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.2903184Z ✔ reviewers need a closed allow-list of reading tools (0.978109ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.2904621Z ✔ YAML list forms cannot smuggle a write tool past the check (0.344837ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.2906204Z ✔ any *-reviewer is a reviewer (except the governed SSCTR); CRLF and quoted names parse (0.322193ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.2907986Z ✔ a machine-private path is rejected (Windows or a home-directory agent system) (0.366668ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.2909629Z ✔ repository errors: missing reviewer, unlisted agent, private path in an entry point (2.018703ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.2911060Z ✔ this repository: every agent is valid, reviewers exist and are listed in the registry (9.741615ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3010481Z ✔ the board fields are the founder’s list (plus Integrated and Validação, documented) (2.008171ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3021298Z ✔ implemented ≠ validated: Verified needs a real validation and evidence (0.477199ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3022794Z ✔ new scope waits for the founder: only Backlog or Blocked (0.33998ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3023851Z ✔ labels mirror the fields (0.362071ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3024857Z ✔ values are validated before any API call (0.330179ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3026328Z ✔ the initial backlog parses, every value is valid and every dependency is declared earlier (4.101696ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3028169Z ✔ duplicate detection ignores the front prefix and accents (0.596914ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3029544Z ✔ only an explicit leading keyword gives a verdict; everything else is UNCLEAR (1.723355ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3031527Z ✔ authorship: other users and agent-marked comments are never decisions (agents share the Founder identity, #29) (0.222765ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3033136Z ✔ only comments after the latest open marker count; old history is ignored (1.000002ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3034966Z ✔ a processed comment never comes back (idempotent across sessions); an edit after processing is reported, not re-processed (0.448491ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3036615Z ✔ ADJUST and UNCLEAR keep the card waiting; record bodies carry both markers (0.622071ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3038598Z ✔ comment text is inert data: shell metacharacters stay text and never change the verdict (0.154391ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3039922Z ✔ exploration links are extracted from the card body (0.250952ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3575587Z ✔ classify follows contract §10 (2.657991ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3577787Z ✔ roles: long-lived branch and increment branches, never a lookalike (0.348781ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3580767Z ✔ a front may write only its own column (1.504071ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3582577Z ✔ integration: shared contracts, governance and CoachingCore need approval; existing audit directories are read-only (0.689008ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3587359Z ✔ a rename is checked at both ends (0.332194ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3589172Z ✔ fail closed: a branch without a role (or a fork) needs approval for anything the contract assigns (review R1 #1) (0.314792ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3592663Z ✔ new files inside an existing audit directory are refused (review R1 #6) (0.225881ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3594377Z ✔ existing files directly under audits/ stay read-only (review R2 NEW-1) (0.355267ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3597019Z ✔ role-less branches: agent instructions are governance; existing files outside the matrix need approval (review R2 NEW-2) (0.289416ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3599151Z ✔ NUL-separated diff keeps non-ASCII paths classifiable (review R1 #4) (0.444542ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3600587Z ✔ only allowlisted base tags count (review R1 #3) (0.291618ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3602048Z ✔ states: blocked wins, an open PR means in review, no label means backlog (0.752389ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3603270Z ✔ PR body links: template line and closing keywords (0.782985ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3610244Z ✔ dependencies come only from the Dependências section (0.983972ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3691043Z ✔ line count ignores the final newline (1.797808ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3692226Z ✔ limit 350, warning above 300, new file above the limit fails (1.562366ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3693728Z ✔ inventoried legacy file is reported, not failed; an unlisted lookalike still fails (1.451791ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3695075Z ✔ justified exception only in the file header; generated and non-Swift files are not counted (0.866885ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3735871Z ✔ a complete record with a real capture may claim MATCHES (4.663227ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3741908Z ✔ an edited screenshot, a failed run or open differences are violations (1.880901ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3744176Z ✔ a capture without screenshots, or from a run that never opened the app, cannot cover a condition (review R1 #11) (0.80209ms)
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3806559Z ℹ tests 43
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3807092Z ℹ suites 0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3807861Z ℹ pass 43
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3808341Z ℹ fail 0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3809076Z ℹ cancelled 0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3809688Z ℹ skipped 0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3810126Z ℹ todo 0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3810657Z ℹ duration_ms 183.277656
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3987428Z ##[group]Run guard_dir=tools/orchestration
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3988144Z ^[[36;1mguard_dir=tools/orchestration^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3988751Z ^[[36;1mif [ -n "$PR_BASE_SHA" ] && git cat-file -e "$PR_BASE_SHA:tools/orchestration/guard.mjs" 2>/dev/null; then^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3989547Z ^[[36;1m  # The PR cannot rewrite the rules it is judged by: run the guard as it is on the target branch.^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3990211Z ^[[36;1m  mkdir -p "$RUNNER_TEMP/trusted"^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3990728Z ^[[36;1m  git archive "$PR_BASE_SHA" tools/orchestration | tar -x -C "$RUNNER_TEMP/trusted"^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3991298Z ^[[36;1m  guard_dir="$RUNNER_TEMP/trusted/tools/orchestration"^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3991782Z ^[[36;1m  echo "guard from the PR base $PR_BASE_SHA"^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3992214Z ^[[36;1melif [ -n "$PR_BASE_SHA" ]; then^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3992742Z ^[[36;1m  echo "::warning::the PR base has no guard yet; running the guard from this PR"^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3993351Z ^[[36;1mfi^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3993871Z ^[[36;1mhead=HEAD; [ -n "$PR_HEAD_SHA" ] && head="$PR_HEAD_SHA"   # the PR's own commits, not the merge with its target^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3994642Z ^[[36;1m# In a PR, anything not proven to come from this repository is a fork (a deleted fork has no head repo).^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3995344Z ^[[36;1mGUARD_FORK=0; [ -n "$PR_HEAD_SHA" ] && [ "$HEAD_REPO" != "$THIS_REPO" ] && GUARD_FORK=1^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3995841Z ^[[36;1mexport GUARD_FORK^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.3996214Z ^[[36;1mnode "$guard_dir/guard.mjs" --head "$head"^[[0m
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4019663Z shell: /usr/bin/bash -e {0}
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4020056Z env:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4020345Z   FOUNDATION_TAG: v1-abc-ready-2026-11-26
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4020784Z   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4021236Z   GUARD_BRANCH: claude/v1-ios-integration-agents
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4021607Z   PR_BASE_SHA: 
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4021896Z   PR_HEAD_SHA: 
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4022172Z   HEAD_REPO: 
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4022485Z   THIS_REPO: GabrielCarvalhoM/MyApp
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4022846Z   GUARD_APPROVED: 0
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4023172Z ##[endgroup]
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4527820Z guard: branch=claude/v1-ios-integration-agents papel=Integração base=v1-abc-ready-2026-11-26 head=HEAD
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4529395Z guard: 95 caminhos alterados · 86 OK · 9 exigem aprovação · 0 proibidos
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4531064Z   APPROVAL  A .claude/agents/integration-engineer.md — contrato compartilhado/governança: só pelo processo do contrato §11
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4532226Z   APPROVAL  A .claude/agents/ios-architecture-reviewer.md — contrato compartilhado/governança: só pelo processo do contrato §11
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4533252Z   APPROVAL  A .claude/agents/ios-engineer.md — contrato compartilhado/governança: só pelo processo do contrato §11
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4534262Z   APPROVAL  A .claude/agents/ios-test-engineer.md — contrato compartilhado/governança: só pelo processo do contrato §11
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4535426Z   APPROVAL  A .claude/agents/quality-reliability-engineer.md — contrato compartilhado/governança: só pelo processo do contrato §11
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4536649Z   APPROVAL  A .claude/agents/ui-design-explorer.md — contrato compartilhado/governança: só pelo processo do contrato §11
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4538273Z   APPROVAL  A .claude/agents/visual-ux-reviewer.md — contrato compartilhado/governança: só pelo processo do contrato §11
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4539927Z   APPROVAL  M AGENTS.md — contrato compartilhado/governança: só pelo processo do contrato §11
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4541456Z   APPROVAL  M CLAUDE.md — contrato compartilhado/governança: só pelo processo do contrato §11
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4542652Z guard: só entra com a decisão registrada (contrato §11 / emenda) e o rótulo `governance:approved` aplicado depois do último commit do PR.
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4576949Z ##[error]Process completed with exit code 1.
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.4741401Z Post job cleanup.
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5543868Z [command]/usr/bin/git version
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5583688Z git version 2.56.1
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5624123Z Temporarily overriding HOME='/home/runner/work/_temp/fa6d8ddb-09c2-49b2-886d-de890f76fb68' before making global git config changes
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5625829Z Adding repository directory to the temporary git global config as a safe directory
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5629500Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/MyApp/MyApp
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5661286Z Removing SSH command configuration
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5668883Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5704957Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5986414Z Removing HTTP extra header
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.5992334Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.6036033Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.6323126Z Removing includeIf entries pointing to credentials config files
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.6330943Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.6366118Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Repository integrity and ownership	UNKNOWN STEP	2026-11-27T20:00:38.6785760Z Cleaning up orphan processes
+CI	UNKNOWN STEP	﻿2026-11-27T20:15:50.0308275Z Current runner version: '2.338.2'
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0345851Z ##[group]Runner Image Provisioner
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0347283Z Hosted Compute Agent
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0348320Z Version: 20261111.635
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0349559Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0350934Z Build Date: 2026-11-11T01:49:01Z
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0352269Z Worker ID: {3dd79dd6-681a-471c-9e87-fdad898ce042}
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0353562Z Region: eastus
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0354615Z Cloud: Azure
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0356009Z ##[endgroup]
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0358367Z ##[group]Operating System
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0359604Z Ubuntu
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0360520Z 26.04.1
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0361475Z LTS
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0362526Z ##[endgroup]
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0363552Z ##[group]Runner Image
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0364831Z Image: ubuntu-26.04
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0366126Z Version: 20261122.9.1
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0368416Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0371179Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0372906Z ##[endgroup]
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0374718Z ##[group]GITHUB_TOKEN Permissions
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0378043Z Contents: read
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0379027Z Metadata: read
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0379955Z ##[endgroup]
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0383595Z Secret source: Actions
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0385540Z Cache mode: write
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0387600Z Prepare workflow directory
+CI	UNKNOWN STEP	2026-11-27T20:15:50.0986062Z Prepare all required actions
+CI	UNKNOWN STEP	2026-11-27T20:15:50.1082482Z Complete job name: CI
+CI	UNKNOWN STEP	2026-11-27T20:15:50.2392119Z ##[group]Run echo "results: $RESULTS"
+CI	UNKNOWN STEP	2026-11-27T20:15:50.2393030Z ^[[36;1mecho "results: $RESULTS"^[[0m
+CI	UNKNOWN STEP	2026-11-27T20:15:50.2393854Z ^[[36;1mfor r in $RESULTS; do [ "$r" = success ] || exit 1; done^[[0m
+CI	UNKNOWN STEP	2026-11-27T20:15:50.2733103Z shell: /usr/bin/bash -e {0}
+CI	UNKNOWN STEP	2026-11-27T20:15:50.2734232Z env:
+CI	UNKNOWN STEP	2026-11-27T20:15:50.2734839Z   FOUNDATION_TAG: v1-abc-ready-2026-11-26
+CI	UNKNOWN STEP	2026-11-27T20:15:50.2830410Z   FOUNDATION_SHA: 065178fa91bd4049880466166b186360c6339682
+CI	UNKNOWN STEP	2026-11-27T20:15:50.2831703Z   RESULTS: failure success success
+CI	UNKNOWN STEP	2026-11-27T20:15:50.2832648Z ##[endgroup]
+CI	UNKNOWN STEP	2026-11-27T20:15:50.3031973Z results: failure success success
+CI	UNKNOWN STEP	2026-11-27T20:15:50.3059103Z ##[error]Process completed with exit code 1.
+CI	UNKNOWN STEP	2026-11-27T20:15:50.3221628Z Cleaning up orphan processes
