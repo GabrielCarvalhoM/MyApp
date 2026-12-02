@@ -89,6 +89,7 @@ Também usei as regras do motor e os pareceres anteriores:
 | 13 | **remover a folha** | Sim, só na semana 4. | Vira dica contextual: T1 na semana 4. Ver a resposta à pergunta 1. |
 | 14 | ok, mais T2 condicional | Sim, se a força tiver pernas moderadas ou pesadas. | Base: a condição do #151 diz que não deve haver força pesada de pernas no dia do longão. |
 | 15 | ok com outro texto | **Sim.** A proposta afirma C5. | Ver a resposta à pergunta 2. Texto: T4 ou T5, conforme o motor (D2). |
+| 15b | ok com outro texto (adendo, pedido do coordenador) | **Sim.** O frame do treino de Inferior perdeu C5 e ficou sem frase. A véspera precisa avisar o custo para amanhã. | Mesmo conteúdo de T4, dito do ponto de vista do dia de pernas. Aparece só quando o motor coloca força de pernas na véspera do limiar e sinaliza esse custo (D1, D2). Não muda a sessão de hoje: reduzir a dose seria regra do motor, não texto. "Ainda" deixa claro que é fadiga que sobra de hoje. |
 | 16 | ok com outro texto | Não, se usar T3. | O texto atual elogia a obediência a uma ordem prescrita e cita "noite". Substituir; ver a tabela final. |
 
 ## As duas perguntas
@@ -147,4 +148,5 @@ Se a UX quiser manter a relação visual, ela vira dias de calendário. Só pode
 | 13 | Folha removida. No lugar, dica contextual só em dia com corrida-chave e força de pernas moderada ou pesada (D1). Na semana 4, com o limiar na quinta: T1. |
 | 14 | "O longão veio para o mesmo dia da força. Você escolhe a hora e a ordem; mantenha o longão no esforço de conversa." Se a força tiver pernas moderadas ou pesadas, usar T2 no lugar. |
 | 15 | Arcos de horas removidos. Arco em dias só quando o motor fornecer e com o sentido correto ("1 dia livre entre pernas e limiar"); o arco de 12h sai. Texto: T4 ou T5, conforme a colocação real (D2). |
+| 15b | Frame do treino de Inferior, véspera do limiar: "Amanhã tem limiar. Se as pernas ainda pesarem nos blocos fortes, guie-se pelo esforço, não pelo ritmo." Só quando o motor colocar força de pernas na véspera do limiar (D1, D2); caso contrário, o frame fica sem frase. |
 | 16 | "Força feita. A corrida leve de 45 min continua para hoje." Se a força foi de pernas e o que falta é corrida de qualidade: T3, "Força de pernas feita. No limiar, guie-se pelo esforço: as pernas podem estar mais pesadas hoje." |
