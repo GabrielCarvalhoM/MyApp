@@ -36,6 +36,9 @@ struct PlanPhasesModel: Equatable {
     let headlineRest: String?    // "Você está na terceira semana."
     let intro: String            // "Começou em 26 de outubro. Hoje, quinta 12 nov: semana 3, Construção. Faltam 38 dias para a prova."
     let sections: [Section]
+    /// The weeks of "Volume até a prova" (`596:2158`): up to the race week, as the title counts them (the plan ends at the race in the
+    /// Figma); every week when the plan has no race.
+    let chartEntries: [WeekPlanEntry]
 
     init(weeks: [Week], weekPlan: [WeekPlanEntry], logged: LoggedEntries?, today: String, currentIndex: Int?, totalWeeks: Int?) {
         let byIndex = Dictionary(weeks.map { ($0.index, $0) }, uniquingKeysWith: { a, _ in a })
@@ -52,6 +55,7 @@ struct PlanPhasesModel: Equatable {
         let raceWeek = Self.raceWeekIndex(event: event, entries: entries)
         let toRace = raceWeek.map { rw in entries.filter { $0.index <= rw } } ?? entries
         let total = raceWeek.map { $0 + 1 } ?? totalWeeks ?? entries.count
+        chartEntries = weekPlan.filter { e in raceWeek.map { e.index <= $0 } ?? true }.sorted { $0.index < $1.index }
         // The phases the athlete sees named (a code without copy, e.g. POST_EVENT, gets no title, so it is not counted either).
         let phaseCodes = toRace.compactMap { L.code("phase", $0.phase) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         let weeksText = total == 1 ? L.t("plan.phases.count.week") : L.f("plan.phases.count.weeks", "\(total)")

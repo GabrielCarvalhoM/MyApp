@@ -32,6 +32,14 @@ final class PlanI176ReviewTests: XCTestCase {
         XCTAssertEqual(phases.sections.compactMap(\.race).first?.weekIndex, 4)
     }
 
+    /// Coordinator decision (02/12, after QRE #190): "Volume até a prova" ends at the race week, as the headline and the Figma 596:2125.
+    func testTheVolumeChartEndsAtTheRaceWeek() {
+        let chart = phases.chartEntries
+        XCTAssertEqual(chart.map(\.index), [0, 1, 2, 3, 4])
+        XCTAssertFalse(chart.contains { ($0.startDate ?? "") > "2027-01-05" }, "no bar after the race on 5 Jan")
+        XCTAssertEqual(entries.count, 8, "the engine plans three weeks after the race; the chart leaves them out")
+    }
+
     private func notes(offset: Int) -> PlanMonthNotes {
         let m = PlanMonthModel(weeks: weeks, today: plan.today, weekPlan: entries, offset: offset)
         return PlanMonthNotes(weeks: weeks, weekPlan: entries, logged: logged, today: plan.today, currentIndex: plan.weekIndex, isInMonth: m.isInMonth)

@@ -6,7 +6,6 @@ import SwiftUI
 /// "Mudanças no plano" (`596:2361`) is absent: the app has no plan-changes screen to open yet (#176, listed).
 struct PlanPhasesTab: View {
     let model: PlanPhasesModel
-    let entries: [WeekPlanEntry]
     let current: Int
     let logged: LoggedEntries?
     let weeks: [Week]
@@ -14,7 +13,7 @@ struct PlanPhasesTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header.padding(.top, 24)
-            PhasesChart(entries: entries, current: current, logged: logged, weeks: weeks, title: L.t("plan.phases.volume"), legend: false)
+            PhasesChart(entries: model.chartEntries, current: current, logged: logged, weeks: weeks, title: L.t("plan.phases.volume"), legend: false)
                 .padding(.top, 20)
             ForEach(Array(model.sections.enumerated()), id: \.offset) { _, s in section(s).padding(.top, 28) }
             howItAdvances.padding(.top, 28)

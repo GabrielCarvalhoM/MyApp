@@ -54,7 +54,7 @@ struct PlanScreen: View {
                     case .phases:
                         PlanPhasesTab(model: PlanPhasesModel(weeks: allWeeks, weekPlan: model.weekPlan?.weeks ?? [], logged: model.logged,
                                                              today: model.plan?.today ?? "", currentIndex: model.plan?.weekIndex, totalWeeks: model.plan?.weeks),
-                                      entries: model.weekPlan?.weeks ?? [], current: model.plan?.weekIndex ?? 0, logged: model.logged, weeks: allWeeks)
+                                      current: model.plan?.weekIndex ?? 0, logged: model.logged, weeks: allWeeks)
                     }
                 }
             }
