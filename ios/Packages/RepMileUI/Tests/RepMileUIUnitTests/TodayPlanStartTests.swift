@@ -109,6 +109,16 @@ final class TodayPlanStartTests: XCTestCase {
         XCTAssertFalse(PreStartSafetyGate.enabled)
     }
 
+    /// QRE #187 P2-A: the one rule every route reads ("Algo mudou?" row and banners, the sheet's "Não estou 100%", the shell's sheets).
+    func testChangesOpenBeforeTheStartOnlyThroughTheGate() throws {
+        let before = try plan("i178-thu-plan"), started = try plan("i178-today-plan")
+        XCTAssertFalse(PlanStart.changesOpen(before, gateOpen: false), "before the start, gate closed: closed")
+        XCTAssertTrue(PlanStart.changesOpen(before, gateOpen: true), "behind the gate (after #161)")
+        XCTAssertTrue(PlanStart.changesOpen(started, gateOpen: false), "after the start the gate is not read")
+        XCTAssertTrue(PlanStart.changesOpen(nil, gateOpen: false), "no plan read: the start is not known to be ahead (the record gates stand)")
+        XCTAssertEqual(PlanStart.changesOpen(before), PreStartSafetyGate.isOpen, "the default reads the gate")
+    }
+
     /// "Falta uma resposta sua" (`598:2601`) never stands for the engine's HOLD: the view it leaves asks nothing.
     func testTheHoldsViewRaisesNoMissingAnswerBanner() throws {
         let a = try Repo.store.decode(BoundaryAnswer.self, "nf-hold-before-week1")

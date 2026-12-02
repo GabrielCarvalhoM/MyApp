@@ -135,6 +135,8 @@ final class EligibilityRestUITests: XCTestCase {
     }
 
     /// QRE #187 P1-1: every sign "não" but a screen flag (injury) "sim" before the start: never "nenhuma das suas respostas é sinal de alerta".
+    /// FIXTURE: front C's fixture answers a clinical flag with the clinical route (`actions-E2-break-clinical`), which the real engine does
+    /// not give before week 1 (#161). Before the gate opens, this case is captured from the real engine and must be `nf-held` (QRE #187 P3-A).
     @MainActor
     func testBeforeWeek1AnInjuryFlagIsNeverNoSign() {
         let app = launch("first-week", ["-preStartSafetyGate"])
@@ -150,7 +152,7 @@ final class EligibilityRestUITests: XCTestCase {
         XCTAssertTrue(el(app, "nf-blocked").waitForExistence(timeout: 5) || el(app, "nf-held").waitForExistence(timeout: 5), "an answer is shown")
         XCTAssertFalse(anyText(app, "Nenhuma das suas respostas é sinal de alerta"))
         XCTAssertFalse(anyText(app, "a primeira semana não muda"))
-        attach(app, "175 1791-7728 antes da semana 1 · lesão sim")
+        attach(app, "175 1791-7728 antes da semana 1 · lesão sim · FIXTURE (rota clínica da fixture, não do motor)")
     }
 
     @MainActor

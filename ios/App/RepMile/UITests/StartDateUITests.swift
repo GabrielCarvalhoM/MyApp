@@ -46,9 +46,20 @@ final class StartDateUITests: XCTestCase {
         if shot { attach(app, "178 11b 1761-187 quando começar · nada marcado") }
     }
 
+    /// "qua, 2 dez" (pt-BR, as `OBText.weekdayCommaDayMonth` writes it).
+    static func dayShort(_ d: Date) -> String {
+        func f(_ t: String) -> String {
+            let x = DateFormatter(); x.locale = Locale(identifier: "pt_BR"); x.setLocalizedDateFormatFromTemplate(t)
+            return x.string(from: d).replacingOccurrences(of: ".", with: "").lowercased()
+        }
+        return f("EEE") + ", " + f("d") + " " + f("MMM")
+    }
+    static func days(_ n: Int, from d: Date = Date()) -> Date { Calendar.current.date(byAdding: .day, value: n, to: d)! }
+    static var nextMonday: Date { Calendar.current.nextDate(after: Date(), matching: DateComponents(weekday: 2), matchingPolicy: .nextTime)! }
+
     /// 11b → 29 → 31 → 32 → 33 → 34 → Hoje, through every remaining question (answered by the seed).
     @MainActor
-    private func buildAndGoToday(_ app: XCUIApplication, label: String) {
+    private func buildAndGoToday(_ app: XCUIApplication, label: String, startsOn: Date) {
         app.buttons["ob-next"].tap()
         XCTAssertTrue(app.staticTexts["Onde você treina força?"].waitForExistence(timeout: 10), "12 after 11b")
         var n = 0
@@ -58,7 +69,8 @@ final class StartDateUITests: XCTestCase {
             waitEnabled(app.buttons["ob-next"], true, "Continuar (\(n))"); app.buttons["ob-next"].tap(); n += 1
         }
         waitEnabled(app.buttons["ob-build"], true, "29: the chosen start can be sent")
-        XCTAssertTrue(el(app, "ob-data-start").label.hasPrefix("O plano começa"), "29 shows the day chosen on 11b (QRE #187 P2-3)")
+        // QRE #187 P2-3 / P3-F: 29 names the day chosen on 11b ("O plano começa qua, 2 dez."), the date itself, not only the sentence.
+        XCTAssertEqual(el(app, "ob-data-start").label, "O plano começa \(Self.dayShort(startsOn)).")
         app.buttons["ob-build"].tap()
         XCTAssertTrue(app.buttons["ob-save"].waitForExistence(timeout: 20), "31 Plano pronto")
         attach(app, "178 31 837-1144 plano pronto · \(label)")
@@ -83,7 +95,7 @@ final class StartDateUITests: XCTestCase {
         XCTAssertTrue(el(app, "ob-start-today").isSelected)
         XCTAssertTrue(el(app, "ob-start-today").label.contains("A semana 1 vai de hoje"), el(app, "ob-start-today").label)
         attach(app, "178 11b 1761-187 quando começar · hoje")
-        buildAndGoToday(app, label: "começa hoje")
+        buildAndGoToday(app, label: "começa hoje", startsOn: Date())
         let headline = el(app, "today-headline")
         XCTAssertTrue(headline.waitForExistence(timeout: 10))
         XCTAssertFalse(headline.label.contains("Seu plano começa"), "no waiting state: the plan started today")
@@ -102,7 +114,7 @@ final class StartDateUITests: XCTestCase {
         XCTAssertTrue(el(app, "ob-start-nextMonday").label.contains("Seg,"), el(app, "ob-start-nextMonday").label)
         XCTAssertTrue(el(app, "ob-start-nextMonday").label.contains("A semana 1 vai de seg,"))
         attach(app, "178 11b 1761-187 quando começar · próxima segunda")
-        buildAndGoToday(app, label: "começa segunda")
+        buildAndGoToday(app, label: "começa segunda", startsOn: Self.nextMonday)
         attach(app, "175 20 1693-504 hoje · antes do início · segunda")
     }
 
@@ -135,7 +147,7 @@ final class StartDateUITests: XCTestCase {
         waitEnabled(app.buttons["ob-next"], true, "a day picked")
         XCTAssertTrue(el(app, "ob-start-note").label.contains("A semana 1 vai de"), el(app, "ob-start-note").label)
         attach(app, "178 11b 1761-399 quando começar · dia escolhido")
-        buildAndGoToday(app, label: "dia escolhido")
+        buildAndGoToday(app, label: "dia escolhido", startsOn: Self.days(2))
         let headline = el(app, "today-headline")
         XCTAssertTrue(headline.waitForExistence(timeout: 10))
         XCTAssertTrue(headline.label.contains("Seu plano começa quinta, 3 dez"), headline.label)

@@ -181,6 +181,15 @@ struct AppTabs: View {
         if s.sport.raw == "RUN" { runLaunch = Launch(session: s) } else { sheet = .strength(Launch(session: s)) }
     }
     private func then(_ action: @escaping () -> Void) { afterDismiss = action }
+    /// QRE #187 P2-A: the route itself refuses "Algo mudou?" and "Não estou 100%" before the plan's first day while `PreStartSafetyGate` is
+    /// closed (#161), whatever asked for them.
+    private func present(_ s: Sheet) {
+        switch s {
+        case .changes, .notFeeling: guard PlanStart.changesOpen(model.plan) else { return }
+        default: break
+        }
+        sheet = s
+    }
     /// Defence in depth, as `start(_:)`: the gate is read again when the sheet is gone (a reload may have raised it meanwhile).
     private func startUnplannedRun() {
         guard !model.isLoading, runGate == nil else { return }
@@ -230,8 +239,8 @@ struct AppTabs: View {
             switch which {
             case .add: AddWorkoutSheet(startRun: { then { startUnplannedRun() } }, logStrength: { then { sheet = .strength(Launch(session: nil)) } },
                                        runBlockedReason: runGate.map { L.t("reason." + $0.rawValue) }, runPending: model.isLoading)
-            case .changes: ChangesSheet(notFeeling100: { then { sheet = .notFeeling } }, readiness: { then { sheet = .readiness } }, blocked: model.plan?.state == .blocked,
-                                         today: model.plan?.today, startsOn: PlanStart.notStarted(model.plan))
+            case .changes: ChangesSheet(notFeeling100: { then { present(.notFeeling) } }, readiness: { then { sheet = .readiness } }, blocked: model.plan?.state == .blocked,
+                                         today: model.plan?.today, startsOn: PlanStart.notStarted(model.plan), notFeelingOpen: PlanStart.changesOpen(model.plan))
             case .notFeeling: NotFeeling100Flow(viewModel: NotFeeling100ViewModel(reader: model.reader, writer: model.writer, planToday: { [model] in model.plan?.today },
                                                                                   holdGuidance: { [model] in model.plan?.clinicalGuidance },
                                                                                   planStart: { [model] in PlanStart.notStarted(model.plan) }))
@@ -269,7 +278,7 @@ struct AppTabs: View {
             TodayView(openProfile: { todayPath.append(.profile) },
                       openSession: { todayPath.append(.session($0.id, $0.date)) },
                       startSession: start,
-                      openChanges: { sheet = .changes },
+                      openChanges: { present(.changes) },
                       openReadiness: { sheet = .readiness }, scrollTo: todayScrollTo,
                       scrolled: { todayScrollTo = nil })
         }
@@ -292,8 +301,8 @@ struct AppTabs: View {
             guard DebugRoute.opens(s, planBlocked: model.plan?.state == .blocked) else { return }
             switch s {
             case .add: sheet = .add
-            case .changes: sheet = .changes
-            case .notFeeling: sheet = .notFeeling
+            case .changes: present(.changes)
+            case .notFeeling: present(.notFeeling)
             case .readiness: sheet = .readiness
             }
         default: break

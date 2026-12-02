@@ -42,6 +42,8 @@ struct ChangesSheet: View {
     var today: String?
     /// #175 A (`1791:7601`): the plan's first day while it has not started; the opening line then says when it starts.
     var startsOn: String?
+    /// QRE #187 P2-A: "Não estou 100%" is offered only where it may open (`PlanStart.changesOpen`).
+    var notFeelingOpen = true
 
     var body: some View {
         ScrollView {
@@ -63,7 +65,7 @@ struct ChangesSheet: View {
                 VStack(spacing: 0) {
                     if blocked {
                         entry(.check, L.t("readiness.title"), L.t("readiness.note.interim"), id: "changes-readiness") { dismiss(); readiness() }
-                    } else {
+                    } else if notFeelingOpen {
                         entry(.descanso, L.t("changes.notFeeling"), L.t("changes.notFeeling.detail"), id: "changes-not-feeling") { dismiss(); notFeeling100() }
                     }
                 }

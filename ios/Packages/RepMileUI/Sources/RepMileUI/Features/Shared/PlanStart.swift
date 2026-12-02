@@ -10,6 +10,10 @@ enum PlanStart {
         return start
     }
 
+    /// QRE #187 P2-A: "Algo mudou?" and "Não estou 100%" open before the plan's first day only through `PreStartSafetyGate` (#161); after
+    /// the start, always. The one rule every route reads (Hoje's row and banners, the sheet's entry, the shell's sheets).
+    static func changesOpen(_ plan: PlanView?, gateOpen: Bool = PreStartSafetyGate.isOpen) -> Bool { notStarted(plan) == nil || gateOpen }
+
     /// "Seu plano começa amanhã." / "Seu plano começa segunda, 7 dez." (`1791:4888`).
     static func sentence(start: String, today: String) -> String {
         TodayContent.isTomorrow(start, today: today) ? L.t("today.hero.beforeStart.tomorrow") : L.f("today.hero.beforeStart", day(start))

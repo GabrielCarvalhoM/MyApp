@@ -155,16 +155,20 @@ struct TodayView: View {
                 .id(pending.decisionId)
         case .state(.pendingConfirmation):
             StateBanner(tone: .milestone, icon: .marco, title: L.t("state.pending.title"), message: L.t("state.pending.body"),
-                        actionTitle: L.t("state.pending.action"), action: openChanges)
+                        actionTitle: changesAction(plan).map { _ in L.t("state.pending.action") }, action: changesAction(plan))
         case .state(.returning):
             StateBanner(tone: .neutral, icon: .repetir, title: L.t("state.returning.title"), message: L.t("state.returning.body"))
         case .state(.needsInput):
             StateBanner(tone: .neutral, icon: .lista, title: L.t("state.needsInput.title"), message: L.t("state.needsInput.body"),
-                        actionTitle: L.t("state.needsInput.action"), action: openChanges)
+                        actionTitle: changesAction(plan).map { _ in L.t("state.needsInput.action") }, action: changesAction(plan))
         case .state:
             EmptyView()
         }
     }
+
+    /// QRE #187 P2-A: a banner offers "Algo mudou?" only where it may open (`PlanStart.changesOpen`); before the start with the gate closed it
+    /// has no action rather than an inert one.
+    private func changesAction(_ plan: PlanView?) -> (() -> Void)? { PlanStart.changesOpen(plan) ? openChanges : nil }
 
     @ViewBuilder private func gateBanner(_ gate: NotStartableReason) -> some View {
         switch gate {
@@ -173,7 +177,7 @@ struct TodayView: View {
                 .accessibilityIdentifier("banner-outside-scope")
         case .screenRequired:
             StateBanner(tone: .safety, icon: .lista, title: L.t("state.screenRequired.title"), message: L.t("state.screenRequired.body"),
-                        actionTitle: L.t("state.screenRequired.action"), action: openChanges)
+                        actionTitle: changesAction(model.plan).map { _ in L.t("state.screenRequired.action") }, action: changesAction(model.plan))
         case .clockUntrusted:
             StateBanner(tone: .neutral, icon: .relogio, title: L.t("state.clock.title"), message: L.t("reason.CLOCK_UNTRUSTED"))
         default:

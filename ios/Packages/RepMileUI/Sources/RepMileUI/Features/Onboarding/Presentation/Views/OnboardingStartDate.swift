@@ -33,6 +33,8 @@ struct OnboardingStartDateStep: View {
     /// "Para que serve": the rule before a choice; the week 1 the choice gives after it (`1789:2814`, `1789:2920`, `1789:3124`).
     private var footnote: String {
         guard let choice = vm.draft.startChoice else { return L.t("ob.startDate.note") }
+        // QRE #187 P3-E: a chosen day that no longer fits is said here; the rows keep naming their own (current) days.
+        if let issue = vm.startIssue { return L.t("ob.startDate.issue.\(issue.key)") + " " + L.t("ob.startDate.issue.choose") }
         guard let day = vm.startDay, vm.startIssue == nil, let end = OnboardingDraft.add(6, to: day) else {
             return choice == .custom ? limit ?? L.t("ob.startDate.custom.detail.short") : L.t("ob.startDate.note")
         }
@@ -77,7 +79,7 @@ struct OnboardingStartDateStep: View {
     /// The row's line: its day ("Ter, 1 dez. A semana 1 vai de hoje a seg, 7 dez." / "Seg, 7 dez. A semana 1 vai de seg, 7 dez a dom, 13 dez." /
     /// "Até ter, 29 dez. O calendário abre aqui mesmo." / the picked "Qui, 3 dez."), or why it cannot be chosen.
     private func detail(_ o: OnboardingViewModel.StartOption, selected: Bool) -> String {
-        if let issue = o.issue ?? (selected ? vm.startIssue : nil) { return L.t("ob.startDate.issue.\(issue.key)") }
+        if let issue = o.issue { return L.t("ob.startDate.issue.\(issue.key)") }
         switch o.choice {
         case .today:
             guard let day = o.day, let end = OnboardingDraft.add(6, to: day) else { return "" }
@@ -86,7 +88,7 @@ struct OnboardingStartDateStep: View {
             guard let day = o.day, let end = OnboardingDraft.add(6, to: day) else { return "" }
             return L.f("ob.startDate.nextMonday.detail", Fmt.weekdayAndDate(day), OBText.weekdayCommaDayMonth(day), OBText.weekdayCommaDayMonth(end))
         case .custom:
-            if let day = o.day { return L.f("ob.startDate.custom.picked", Fmt.weekdayAndDate(day)) }
+            if let day = o.day, vm.startIssue == nil { return L.f("ob.startDate.custom.picked", Fmt.weekdayAndDate(day)) }
             return vm.startWindow.last.map { L.f("ob.startDate.custom.detail", OBText.weekdayCommaDayMonth($0)) } ?? L.t("ob.startDate.custom.detail.short")
         }
     }
