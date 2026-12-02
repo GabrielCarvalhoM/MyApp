@@ -78,16 +78,24 @@ bias (3 m, τ 120 s), plus jitter (0.3 to 0.6 m), plus 2% imprecise fixes (45 m)
 Standing still for 90 s with the same noise model, over 20 draws, is never a gap. The counted drift averages 0.8 m (max 5 m).
 Not asserted: with an independent jitter of 1.0 m per second, the error reaches +2.9 to +3.5% (an over-count, from the noise).
 
+## Gates after the merge of `origin/claude/v1-ios-swiftui` (7dcc591d: #187, #190, #203), HEAD `5fa83c29`, clean tree
+- pbxproj: the ID lists of both sides were united (`CC…01/02/03/0E`). `INFOPLIST_FILE`, the `191AD` phase, `RepMileAppTests`, `PlanI176UITests`
+  and `StartDateUITests` are all kept.
+- RunRecorder `swift test`: **32/32**. RepMileUI unit tests: **399/399** (`unit-manifest.json`).
+- `sim.sh all --sim RepMile-C-SwiftUI`: **133/133**, 0 skipped (`sim-manifest.json`, `test-summary.json`).
+- `sim.sh test --only RepMileUITests/RunGPSRouteUITests --gps-route`: **1/1**, 2,5 km for 2500.0 m (`route-ui-manifest.json`).
+- Built `RepMile.app`: `UIBackgroundModes: ["location"]` (`plist-after-merge.txt`).
+
 ## Gates after QRE P1-A (`8fdce374`, clean tree, package-only change)
-- RunRecorder `swift test`: **32/32** (`runrecorder-swift-test.txt`).
-- RepMileUI unit tests: **354/354** (`unit-manifest.json`).
+- RunRecorder `swift test`: **32/32**.
+- RepMileUI unit tests: **354/354**.
 - Run execution, focused (`sim.sh test --only RepMileUITests/RunScreenUITests --only RepMileUITests/ExecutionAndSafetyTests`): **13/13**
   (`run-focused-manifest.json`).
 
 ## Gates (HEAD `a9caf3ed`, clean tree; later commits are evidence only)
 - RunRecorder `swift test`: **31/31**.
 - RepMileUI unit tests: **354/354** (`sim.sh test --package ios/Packages/RepMileUI`).
-- `sim.sh all --sim RepMile-C-SwiftUI`: **123/123**, 0 skipped (`sim-manifest.json`, `test-summary.json`). That is 120 UI tests plus 3 of
+- `sim.sh all --sim RepMile-C-SwiftUI`: **123/123**, 0 skipped. That is 120 UI tests plus 3 of
   `RepMileAppTests` (app-hosted: `Bundle.main` of RepMile.app declares `UIBackgroundModes ∋ location`, and the generated keys are still
   merged). The opt-in route test is not part of it.
 - `sim.sh test --only RepMileUITests/RunGPSRouteUITests --gps-route`: **1/1**, 2,5 km.
