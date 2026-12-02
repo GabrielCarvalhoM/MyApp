@@ -76,9 +76,12 @@ struct TodayContent: Equatable {
     /// `paused`: a clinical hold, or a persistent host gate that starts nothing (outside V1 scope, clinical human required). Then no session
     /// is "next", the hero never invites training and no start is offered, and no other day takes the focus (the hold's headline stays).
     /// `focus`: the day the athlete tapped (#146); ignored when it is not a day of this week. Looking at a day replans nothing.
+    /// `selected`: on a double day, the session of today the athlete tapped (#147 B, QRE #188, provisional decision pending a Founder
+    /// Decision): it takes the highlight, the start and "Ver o treino". Without one, the session drawn on top (run above the line) has them:
+    /// a display position, never an order and never an engine criterion. Ignored unless it is a session of today still to do.
     static func build(plan: PlanView, logged: LoggedEntries?, presentation: PresentationSnapshot?, weekPlan: WeekPlanProjection?,
                       paused hostPaused: Bool = false, holdLayout: Bool = HoldPanel.layoutAvailable(), focus: String? = nil,
-                      startability: (PlannedSession) -> Startability) -> TodayContent {
+                      selected: String? = nil, startability: (PlannedSession) -> Startability) -> TodayContent {
         let today = plan.today
         let paused = hostPaused || plan.hold != nil || plan.state == .blocked
         let sessions = plan.week?.sessions ?? []
@@ -91,7 +94,8 @@ struct TodayContent: Equatable {
             entries.first { $0.sessionId == s.id && $0.date == s.date && !$0.completed }
         }
         let todaySessions = sessions.filter { $0.date == today }.sorted(by: dayOrder)
-        let nextSession = paused ? nil : todaySessions.first { doneEntry($0) == nil && missedEntry($0) == nil }
+        let toDo = paused ? [] : todaySessions.filter { doneEntry($0) == nil && missedEntry($0) == nil }
+        let nextSession = toDo.first { $0.id == selected } ?? toDo.first
 
         func mark(_ s: PlannedSession) -> Mark? {
             guard let sport = Sport(code: s.sport.raw) else { return nil }

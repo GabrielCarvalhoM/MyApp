@@ -30,6 +30,25 @@ that do not exist: not shown, nothing inferred in the UI.
 - `scratch/i147-turn-plan-diff.mjs` → `turn-plan-diff.txt`: with "" instead of PM/AM, LOWER and UPPER swap Monday/Wednesday in weeks 2–8
   (Lower on the eve of the double day). Week 1 identical. Accepted by SSCTR as interim until D2.
 
+- `race29` captures (regenerated from the golden with "" turns; for the D2 dossier, QRE #188 P3-4): in the week of 28 Dec (the week
+  before the 10 km of Tue 5 Jan) Monday becomes UPPER (34 min, 3 sets per main lift) and the lower session moves to Wednesday 30 Dec as
+  MAINTENANCE (13 min, goblet squat 1 + DB RDL 1); with PM/AM it was LOWER on Monday (goblet squat 3, DB RDL 3, split squat 2, calf raise
+  2) and an UPPER MAINTENANCE on Wednesday. The week's lower-body dose drops (from 10 lower sets to 2) and the lower work sits closer
+  to the race. Engine outcome, not a UI rule; it goes to the D2 dossier with the LOWER/UPPER swap above.
+
+## QRE #188 round 1 (CHANGES_NEEDED) — fixes
+
+- P2-1 Plano: on a day with two or more sessions still to do, none is "Próxima" (`PlanWeekSummary`); once one is done, the one left is
+  (`509:115`).
+- P2-1 Hoje, provisional decision of the coordinator (a Founder Decision will be opened with a Figma exploration): the structure of
+  `572:203` (one card highlighted with ▶ and halo, one start), but the highlight, the start and "Ver o treino" follow the athlete's pick:
+  tapping the other card of today moves them to it; without a tap they sit on the card drawn on top (a display position, never an engine
+  criterion). Both cards keep "Hoje"; no text speaks of an order; after one is done the highlight goes to the one left.
+  Canonical `572:203` itself highlights the strength card ("Hoje · Corpo inteiro · proxima", CTA "Começar corpo inteiro").
+- P3-1: `Captures/double-day-onboard` (the onboard answer with "" turns) decodes as a plan created with no question, no pending
+  change, nothing missing; the static scan also covers `CoachingPresentation/Sources`.
+- P3-5: the done card reads "Feito" (the canonical says "Feita · 7h00"): kept as is, noted.
+
 ## Gates (HEAD below)
 
 Code HEAD `bb59326d` (branch `claude/v1-ios-swiftui-i147-i174`), simulator RepMile-C-2 (iPhone 18 Pro, iOS 27.2), 01/12:

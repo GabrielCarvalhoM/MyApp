@@ -78,23 +78,43 @@ final class DayBasedUITests: XCTestCase {
     /// (`643:45`) has no order sheet.
     @MainActor
     func testTheDoubleDayOnHojePlanoAndTheSession() {
-        let app = launch(["-scenario", "double-day"])
+        var app = launch(["-scenario", "double-day"])
         let strength = app.buttons["today-card-w0-str-d3"], run = app.buttons["today-card-w0-run-d3"]
         XCTAssertTrue(strength.waitForExistence(timeout: 15))
         XCTAssertTrue(run.exists)
         XCTAssertTrue(anyLabel(app, containing: "Hoje · dia duplo"))
         for card in [strength, run] {
             XCTAssertTrue(card.label.contains("Hoje"), card.label)
-            XCTAssertFalse(card.label.contains("Próxima") || card.label.contains("Previsto"), card.label)
+            XCTAssertFalse(card.label.contains("Próxima") || card.label.contains("Previsto"), card.label)   // "Próxima" with or without "·"
         }
         assertDayBased(app, "Hoje")
         attach(app, "i147 572-203 hoje dia duplo")
+        // The highlight and the start follow the athlete's pick (QRE #188 P2-1, provisional decision): the card on top by default, the
+        // other one once tapped; nothing starts from the tap and no text speaks of an order.
+        let start = app.buttons["today-start"]
+        XCTAssertEqual(start.label, "Começar corrida leve")
+        strength.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'today-start' AND label == 'Começar corpo inteiro'")).firstMatch
+            .waitForExistence(timeout: 5), start.label)
+        XCTAssertFalse(el(app, "screen-session").exists, "the tap picks, it opens nothing")
+        XCTAssertTrue(strength.label.contains("Hoje") && run.label.contains("Hoje"), "both stay Hoje")
+        assertDayBased(app, "Hoje, força escolhida")
+        attach(app, "i147 572-203 hoje dia duplo forca escolhida")
+        let view = app.buttons["today-view-session"]
+        XCTAssertTrue(scrollClearOfTabBar(app, view))
+        view.tap()
+        XCTAssertTrue(el(app, "screen-session").waitForExistence(timeout: 10))
+        XCTAssertTrue(anyLabel(app, containing: "Corpo inteiro"), "Ver o treino follows the pick")
+        app.terminate()
+        app = launch(["-scenario", "double-day"])
+        XCTAssertTrue(app.buttons["tab-plan"].waitForExistence(timeout: 15))
         app.buttons["tab-plan"].tap()
         XCTAssertTrue(el(app, "plan-summary").waitForExistence(timeout: 10))
         let row = app.buttons["plan-session-w0-run-d3"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["plan-session-w0-str-d3"].exists)
         XCTAssertTrue(scrollClearOfTabBar(app, row))
+        for r in [row, app.buttons["plan-session-w0-str-d3"]] { XCTAssertFalse(r.label.contains("Próxima"), "no session of the double day is next: \(r.label)") }
         assertDayBased(app, "Plano")
         attach(app, "i147 509-115 plano dia duplo")
         row.tap()
@@ -111,6 +131,7 @@ final class DayBasedUITests: XCTestCase {
         XCTAssertTrue(strength.waitForExistence(timeout: 15))
         XCTAssertTrue(strength.label.contains("Feito"), strength.label)
         XCTAssertTrue(run.label.contains("Hoje"), run.label)
+        XCTAssertEqual(app.buttons["today-start"].label, "Começar corrida leve", "the one left")
         assertDayBased(app, "Hoje, força feita")
         attach(app, "i147 508-69 hoje forca feita")
     }

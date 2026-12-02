@@ -81,6 +81,47 @@ final class DayBasedTrainingTests: XCTestCase {
         assertNoSlot([c.heroLead, c.heroRest, c.body ?? "", c.weekLabel] + marks.map(\.label))
     }
 
+    /// QRE #188 P2-1 (provisional decision, Founder Decision to open): the highlight and the start follow the athlete's pick; without one
+    /// the session drawn on top has them (a display position). A pick that is not a session of today still to do is ignored.
+    func testTheAthletePicksWhichSessionOfTheDoubleDayToStart() throws {
+        let plan = try Repo.store.decode(PlanView.self, "double-day-plan", at: "view")
+        let logged = try Repo.store.decode(LoggedEntries.self, "double-day-logged")
+        func build(_ pick: String?) -> TodayContent {
+            TodayContent.build(plan: plan, logged: logged, presentation: nil, weekPlan: nil, holdLayout: true, selected: pick) { _ in .startable }
+        }
+        XCTAssertEqual(build(nil).next?.session.id, "w0-run-d3", "the card on top by default")
+        let picked = build("w0-str-d3")
+        XCTAssertEqual(picked.next?.session.id, "w0-str-d3")
+        let marks = try XCTUnwrap(picked.days.first { $0.isToday }).marks
+        XCTAssertEqual(marks.map(\.label), ["Hoje", "Hoje"], "both stay Hoje")
+        XCTAssertEqual(marks.filter { $0.status == .next }.map(\.session.id), ["w0-str-d3"])
+        XCTAssertEqual(build("w0-run-d5").next?.session.id, "w0-run-d3", "a session of another day is not a pick")
+        let done = try today("double-day-strength-done")
+        XCTAssertEqual(done.next?.session.id, "w0-run-d3")
+        let afterDone = TodayContent.build(plan: try Repo.store.decode(PlanView.self, "double-day-strength-done-plan", at: "view"),
+                                           logged: try Repo.store.decode(LoggedEntries.self, "double-day-strength-done-logged"), presentation: nil,
+                                           weekPlan: nil, holdLayout: true, selected: "w0-str-d3") { _ in .startable }
+        XCTAssertEqual(afterDone.next?.session.id, "w0-run-d3", "a pick already done gives way to the one left")
+    }
+
+    /// QRE #188 P2-1 on Plano (`509:115`): with both sessions of the double day open, neither is "Próxima"; once the strength is done, the
+    /// run left is.
+    func testPlanoTagsNoSessionOfAnOpenDoubleDayAsNext() throws {
+        func summary(_ name: String) throws -> WeekSummary {
+            let plan = try Repo.store.decode(PlanView.self, name + "-plan", at: "view")
+            return WeekSummary(week: try XCTUnwrap(plan.week), logged: try Repo.store.decode(LoggedEntries.self, name + "-logged"), weekPlan: nil,
+                               today: plan.today, currentIndex: plan.weekIndex)
+        }
+        func state(_ s: WeekSummary, _ id: String) -> WeekSummary.RowState? { s.days.flatMap(\.rows).first { $0.session.id == id }?.state }
+        let open = try summary("double-day")
+        XCTAssertEqual(open.days.flatMap(\.rows).filter { $0.state == .next }.count, 0)
+        XCTAssertEqual(state(open, "w0-run-d3"), .planned)
+        XCTAssertEqual(state(open, "w0-str-d3"), .planned)
+        let after = try summary("double-day-strength-done")
+        XCTAssertEqual(state(after, "w0-str-d3"), .done)
+        XCTAssertEqual(state(after, "w0-run-d3"), .next)
+    }
+
     private func assertNoSlot(_ texts: [String], file: StaticString = #filePath, line: UInt = #line) {
         for t in texts { for w in Self.slotWords { XCTAssertFalse(t.lowercased().contains(w), "\(t) names \(w)", file: file, line: line) } }
     }
@@ -94,7 +135,7 @@ final class DayBasedTrainingTests: XCTestCase {
     func testTheBoundaryAnswersTheAppReadsCarryNoShiftNegotiation() throws {
         let dir = Repo.captures
         let files = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasPrefix("double-day") }
-        XCTAssertEqual(files.count, 10)
+        XCTAssertEqual(files.count, 11)
         for f in files {
             let text = try String(contentsOf: dir.appendingPathComponent(f), encoding: .utf8)
             for id in Self.negotiationIds + ["negotiation", "backToBackOrder"] { XCTAssertFalse(text.contains(id), "\(f) carries \(id)") }
@@ -102,11 +143,24 @@ final class DayBasedTrainingTests: XCTestCase {
         }
     }
 
-    /// And no screen could show them: no source of the app, and no copy, names a negotiation, the back-to-back order or a session's shift.
+    /// QRE #188 P3-1: the onboard answer with "" turns, as the app decodes it, is a plan created with no question and nothing missing.
+    func testTheOnboardAnswerWithoutAShiftAsksNothing() throws {
+        let a = try Repo.store.decode(BoundaryAnswer.self, "double-day-onboard")
+        XCTAssertEqual(a.planOutcome, .planCreated)
+        XCTAssertEqual(a.missingInputs ?? [], [])
+        XCTAssertNil(a.view?.question)
+        XCTAssertNil(a.view?.pending)
+        XCTAssertEqual(a.warningSignScreen?.status.raw, "NOT_RAISED_BY_THIS_EXTENSION", "no screen raised by the enrolment")
+    }
+
+    /// And no screen could show them: no source of the app or of the shared types it decodes, and no copy, names a negotiation, the
+    /// back-to-back order or a session's shift.
     func testNoScreenReadsANegotiationTheOrderOrTheShift() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Sources/RepMileUI").standardized
-        let e = try XCTUnwrap(FileManager.default.enumerator(atPath: root.path))
+        let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         var swift = 0
+        for dir in ["../../Sources/RepMileUI", "../../../CoachingPresentation/Sources"] {
+        let root = here.appendingPathComponent(dir).standardized
+        let e = try XCTUnwrap(FileManager.default.enumerator(atPath: root.path))
         while let f = e.nextObject() as? String {
             guard f.hasSuffix(".swift") || f.hasSuffix(".strings") else { continue }
             let text = try String(contentsOf: root.appendingPathComponent(f), encoding: .utf8)
@@ -116,6 +170,7 @@ final class DayBasedTrainingTests: XCTestCase {
             }
             XCTAssertNil(text.range(of: #"\.turn\b"#, options: .regularExpression), "\(f) reads a session's shift")
         }
-        XCTAssertGreaterThan(swift, 100, "the scan reached the sources")
+        }
+        XCTAssertGreaterThan(swift, 110, "the scan reached both source trees (101 + 12 today)")
     }
 }

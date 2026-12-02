@@ -136,7 +136,8 @@ for(const [name,yes] of [['nf-hold-before-week1',null],['nf-hold-before-week1-ch
  const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf:'2026-10-24',startDate:golden.startDate,weeks:golden.weeks,timezoneOffsetMinutes:-180,
   learningConsent:false,athlete:golden.athlete,schedule:golden.schedule};
  const t=athlete({newId,id:golden.athlete.id,weeks:golden.weeks,start:'2026-10-24T12:00:00-03:00'});
- const o=t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c147-double-1'});
+ const o=save('double-day-onboard',t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c147-double-1'}),
+  '#147 B the onboard answer for Lucas with "" turns: PROPOSED, no question (QRE #188 P3-1)');
  if(o.status!=='PROPOSED')throw new Error('i147 '+o.status);
  const day='2026-10-29',both=t.doc().program.weeks[0].sessions.filter(x=>x.date===day);
  if(both.length!==2||!both.some(x=>x.sport==='RUN')||!both.some(x=>x.sport==='STRENGTH'))throw new Error('i147: 29 Oct is not a double day');
