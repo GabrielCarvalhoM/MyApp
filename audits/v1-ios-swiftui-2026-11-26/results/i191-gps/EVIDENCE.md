@@ -55,7 +55,7 @@ Standing still for 90 s with the same noise model, over 20 draws, is never a gap
 Not asserted: with an independent jitter of 1.0 m per second, the error reaches +2.9 to +3.5% (an over-count, from the noise).
 
 ## Gates
-- `sim.sh all --sim RepMile-C-SwiftUI`: 123/123 passed, 0 skipped (`sim-manifest.json`, `test-summary.json`). That is 120 UI tests plus 3 of
+- `sim.sh all --sim RepMile-C-SwiftUI` on `b7b6e037`: **124/124** passed, 0 skipped (`sim-manifest.json`, `test-summary.json`; the route run inside it again shows 2,5 km). That is 121 UI tests (incl. `RunGPSRouteUITests`) plus 3 of
   `RepMileAppTests` (app-hosted: `Bundle.main` of RepMile.app declares `UIBackgroundModes ∋ location`, and the generated keys are still merged).
 - RepMileUI unit tests: **354/354** (`sim.sh test --package ios/Packages/RepMileUI`, on `6a003660`; later commits do not touch packages) (`unit-manifest.json`).
 - `guard.mjs`: 0 forbidden. `swift-size.mjs`: 0 over the limit.
