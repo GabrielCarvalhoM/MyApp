@@ -40,7 +40,7 @@ struct PlanMonthNotes: Equatable {
             let title = n == 0 ? L.t("plan.month.race.today") : n == 1 ? L.t("plan.month.race.dayLeft") : L.f("plan.month.race.daysLeft", "\(n)")
             // The three weeks that end with the race week, never the plan's last three (QRE #190 P2-2).
             let raceWeek = PlanPhasesModel.raceWeekIndex(event: event, entries: weekPlan)
-            let last = weekPlan.filter { raceWeek.map { rw in $0.index <= rw } ?? true }.sorted { $0.index < $1.index }.suffix(3).compactMap(\.plannedRunMinutes)
+            let last = weekPlan.filter { e in raceWeek.map { e.index <= $0 } ?? true }.sorted { $0.index < $1.index }.suffix(3).compactMap(\.plannedRunMinutes)
             let falling = last.count == 3 && last[0] > last[1] && last[1] > last[2]
             card = Card(label: L.t("plan.month.race.label"), title: title,
                         body: falling ? L.f("plan.month.race.taper", Fmt.minutes(last[0]), Fmt.minutes(last[1]), Fmt.minutes(last[2])) : nil)
