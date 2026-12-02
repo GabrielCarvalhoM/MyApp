@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Etapa 2 · Rotina (Figma 10, row `835:2064`): 09 Sua semana, 10 Dia do longão, 11 Duração, 12 Onde treina força, 13 Onde corre, 14 O que
-/// você usa na corrida. 07 Prioridade, 15 Treinador and 09b Turno por dia are held (D08, D11, D10).
+/// você usa na corrida; 11b Quando começar (#178, `OnboardingStartDate`). 07 Prioridade, 15 Treinador and 09b Turno por dia are held (D08, D11, D10).
 extension OnboardingFormView {
     @ViewBuilder var routineContent: some View {
         switch vm.step {
@@ -33,6 +33,7 @@ extension OnboardingFormView {
             }
             .padding(.top, 20)
             OBFootnote(text: L.t("ob.duration.note"))
+        case .startDate: OnboardingStartDateStep(vm: vm)
         case .strengthPlace:
             OBQuestion(stage: 2, title: L.t("ob.place.title"))
             OBPills(items: StrengthPlace.allCases.map { ($0.rawValue, L.t("ob.place.\($0.rawValue)")) },

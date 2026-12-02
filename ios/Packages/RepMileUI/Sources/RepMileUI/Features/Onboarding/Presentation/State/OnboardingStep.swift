@@ -6,7 +6,7 @@ import Foundation
 enum OnboardingStep: String, Codable, CaseIterable, Sendable {
     case opening                                                              // 01 `835:2069`
     case train, runAim, raceDate, goalTime, strengthAim, goalDone             // 02–06, 08
-    case week, longRun, duration, strengthPlace, runPlace, runDevice, routineDone   // 09–14, 16
+    case week, longRun, duration, startDate, strengthPlace, runPlace, runDevice, routineDone   // 09–14 (11b #178), 16
     case name, age, bodySize, appleHealth                                     // 17–20
     case runStart, runRecentDays, runNow, runYears, result, resultDetail      // 21 (iniciante), 21b, 21, 22, 23, 24
     case strengthYears, care, youDone                                         // 25, 27, 28
@@ -17,7 +17,7 @@ enum OnboardingStep: String, Codable, CaseIterable, Sendable {
         switch self {
         case .opening: 0
         case .train, .runAim, .raceDate, .goalTime, .strengthAim, .goalDone: 1
-        case .week, .longRun, .duration, .strengthPlace, .runPlace, .runDevice, .routineDone: 2
+        case .week, .longRun, .duration, .startDate, .strengthPlace, .runPlace, .runDevice, .routineDone: 2
         case .name, .age, .bodySize, .appleHealth, .runStart, .runRecentDays, .runNow, .runYears, .result, .resultDetail, .strengthYears, .care, .youDone: 3
         case .dataUse: 4
         }
@@ -52,6 +52,8 @@ enum OnboardingStep: String, Codable, CaseIterable, Sendable {
         s.append(.week)
         if runs { s.append(.longRun) }
         s.append(.duration)
+        // 11b "Quando você quer começar?" (#178 A): right after 11 Duração.
+        s.append(.startDate)
         if lifts { s.append(.strengthPlace) }
         if runs { s += [.runPlace, .runDevice] }
         s += [.routineDone, .name, .age, .bodySize, .appleHealth]

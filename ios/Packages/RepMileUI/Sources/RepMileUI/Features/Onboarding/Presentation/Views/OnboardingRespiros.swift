@@ -43,7 +43,7 @@ extension OnboardingFormView {
                 timeline(weeks: weeks, race: day).padding(.top, 20)
                 // "até os seus 10 km" is drawn for the 5 and 10 km (D22): the half and the marathon show no title.
                 respiroText(stage: 1, title: [.fiveK, .tenK].contains(race) ? L.f("ob.goalDone.title", "\(weeks)", OBText.race(race)) : nil,
-                            body: L.f("ob.goalDone.body", OBText.onDay(day), OBText.onDay(vm.startDay)))
+                            body: L.f("ob.goalDone.body", OBText.onDay(day), OBText.onDay(vm.raceStart ?? vm.today)))
             }
         }
     }
@@ -78,7 +78,7 @@ extension OnboardingFormView {
             }
             .padding(.horizontal, RM.Space.gutter).padding(.top, 120)
             .accessibilityElement(children: .combine)
-            respiroText(stage: 1, title: title, body: lead + " " + L.f("ob.goalDone.firstWorkout", OBText.onDay(vm.startDay)))
+            respiroText(stage: 1, title: title, body: lead + " " + L.f("ob.goalDone.firstWorkout", OBText.onDay(vm.raceStart ?? vm.today)))
         }
     }
 
