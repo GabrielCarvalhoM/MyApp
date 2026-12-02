@@ -14,20 +14,16 @@ struct HistoryDetail: View {
     /// The one rule (`PlanStart.signsRoute`, QRE #188 P1-1/P2-b): where a "sim" goes now. Required: no default that opens.
     let signsRoute: () -> PlanStart.SignsRoute
     @State private var showSigns = false
-    /// A "sim" before the plan's first day with the safety path closed: the interim instruction instead (`PreStartUrgentNotice`).
-    @State private var preStartUrgent = false
+    /// SSCTR_PRESTART_NOTICE C3: "Responder à triagem" before the plan's first day shows the five urgent lines here, and their answers.
+    @State private var preStartAsked = false
+    @State private var preStartAnswers: [String: Bool] = [:]
 
     init(viewModel: HistoryCorrectionViewModel, title: String, signs: @escaping () -> NotFeeling100ViewModel,
          signsRoute: @escaping () -> PlanStart.SignsRoute) {
         _viewModel = State(initialValue: viewModel); self.title = title; self.signs = signs; self.signsRoute = signsRoute
     }
 
-    private func openSigns() {
-        switch signsRoute() {
-        case .notFeeling: showSigns = true
-        case .interimNotice: preStartUrgent = true
-        }
-    }
+    private func openSigns() { if signsRoute() == .notFeeling { showSigns = true } else { preStartAsked = true } }
 
     private var entry: LoggedEntry { viewModel.entry }
 
@@ -81,11 +77,13 @@ struct HistoryDetail: View {
             // A clinical route is not "send again" (SSCTR #59 P2-2): only its banner, never an invitation to withdraw the answer.
             if viewModel.signUndelivered {
                 // QRE #96 P1: a "sim" past the limit is never left at "nothing changed".
-                ClinicalRouteBanner(reportKept: false, guidance: .professionalAssessment).accessibilityIdentifier("contest-sign-undelivered")
+                // C7: an urgent sign "sim" in the lines below outranks the flag's professional assessment (never two levels at once).
+                if !PreStartSigns.anyUrgentYes(preStartAnswers) {
+                    ClinicalRouteBanner(reportKept: false, guidance: .professionalAssessment).accessibilityIdentifier("contest-sign-undelivered")
+                }
+                // C6: before the start the professional-assessment banner alone (the flag's level), no urgent notice, no button.
                 if signsRoute() == .notFeeling {
                     SecondaryPillButton(L.t("nf.title"), icon: .lista) { showSigns = true }.accessibilityIdentifier("contest-not-feeling")
-                } else {
-                    PreStartUrgentNotice()
                 }
             } else if viewModel.limitReached && !viewModel.clinical {
                 Text(L.t("history.contest.limit")).rmText(.detalhe, RM.Palette.negativo).fixedSize(horizontal: false, vertical: true)
@@ -100,7 +98,9 @@ struct HistoryDetail: View {
                 StateBanner(tone: .safety, icon: .lista, title: L.t("state.screenRequired.title"), message: L.t("screen.required"),
                             actionTitle: L.t("state.screenRequired.action")) { openSigns() }
                     .accessibilityIdentifier("contest-screen-required")
-                if preStartUrgent { PreStartUrgentNotice() }
+                if preStartAsked || PreStartSigns.anyUrgentYes(preStartAnswers) {
+                    PreStartSignsBlock(answers: $preStartAnswers, guidance: PreStartSigns.guidance(asked: true, signs: preStartAnswers, eligibilityFlag: false))
+                }
             }
         case .editing, .submitting:
             RMCard {
