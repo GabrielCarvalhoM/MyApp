@@ -128,6 +128,48 @@ Se a UX quiser manter a relação visual, ela vira dias de calendário. Só pode
 - **Clínico.** Nenhum item é CLINICAL_HUMAN_REQUIRED.
 - **Revisão de novo.** Na revisão do CCP de D1 e D2, ou numa nova meta-análise sobre ordem ou intervalo em corredores. Também se um texto aprovado for usado fora da condição definida aqui. No máximo até 2027-06-01. Dono: Chief.
 
+## Turno vazio (replay) — adendo de 2026-12-01
+
+**O que foi revisado.** O app envia `runTurn` e `strengthTurn` como `""`, e o motor congelado lê isso como null (`r6-intake.mjs:143`), sem CCP. A evidência é o replay em `.../myapp-v1-c-i147/MyApp/audits/v1-ios-swiftui-2026-11-26/results/i147-i174-day-based/engine-replay.txt`, que só mostra a semana 1. Para ver as 8 semanas, rodei uma cópia de leitura do mesmo script no meu scratchpad, sem alterar nada. O atleta é sintético (golden Lucas: meta 10K em 20/12, força STRENGTH). As variantes comparadas foram PM/AM e `""`.
+
+**O que o motor fez (OBSERVADO).** A tabela usa a contagem do coordenador: semana 1 = índice 0.
+
+| | Semanas 2 a 7, com PM/AM | Semanas 2 a 7, com `""` |
+|---|---|---|
+| Segunda | Inferior (agachamento goblet 3×5, RDL 3×5, RIR 3) | Superior |
+| Terça | Limiar ou 10K específico, da semana 4 à 7 | igual |
+| Quarta | Superior | **Inferior** |
+| Quinta (dia duplo) | Full B (inclui RDL 3×5) e corrida **leve** de 40 a 45 min | Full B e corrida **leve**, com `b2b=1` (força primeiro) |
+| Sábado | Longão | igual |
+
+- Contagem de sessões, minutos, famílias, taper e semana 8 ficam iguais. Na semana 8, quarta e quinta de força ficam REST_BY_DESIGN.
+- `costs` vem vazio nas duas variantes.
+- Aparecem duas negociações não bloqueantes: `SHARED_DAY_TURN_UNKNOWN` ("Which shift…?") e `BACK_TO_BACK_CONFIRMATION` ("confirmation required").
+
+**(a) Violação?**
+
+- **A condição do #151 não é violada, e o plano melhora.** O dia duplo da véspera é sempre **corrida leve** com Full B; nunca é qualidade nem longão. A condição do #151 cobre só a véspera de qualidade e de longão.
+  - O plano com PM/AM é que colocava Inferior na segunda, **véspera do limiar** de terça. Isso dependia dos 35 h fictícios: o padrão C5.
+  - Sem turno, o motor conta 1 dia (<30 h) e move a Inferior para quarta, **depois** da qualidade.
+  - O longão de sábado continua a 2 dias da última força com pernas.
+- **Nenhum limite de segurança é tocado.** Não há aumento de volume, elegibilidade e taper ficam iguais, e o intervalo antes da prova se mantém.
+- **Custo residual (não é segurança).** A Inferior de quarta e a Full B de quinta repetem o RDL 3×5 em dias seguidos, a RIR 3.
+  - Isso pode tirar um pouco da qualidade da Full B de quinta e deixar a corrida leve dela um pouco mais pesada.
+  - Status: PLAUSIBLE_BUT_UNCERTAIN.
+  - Não fere `heavyLowerRepeatGapHours`, porque o motor não classificou as sessões como pesadas.
+- **Corrida leve depois da força no mesmo dia:** custo LOW (C4). O `b2b=1` é só a ordem sugerida na tela; o atleta escolhe.
+
+**(b) Veredito: ACEITO como estado intermediário até a emenda D2.** É reversível, cumpre o #151 melhor que o plano com turnos e não precisa de CCP agora.
+
+Condições que entram na D2:
+1. **Adjacência em dias.** Reescrever a adjacência em dias, para que a proteção de véspera de qualidade e de longão seja explícita. Hoje ela é um efeito colateral da aritmética com null.
+2. **Força de pernas em dias seguidos.** Checar força de pernas em dias consecutivos (o padrão Inferior → Full B). Opções: rodar o padrão de dobradiça (hinge) ou divulgar o custo. A D2 decide.
+3. **Negociações.** `SHARED_DAY_TURN_UNKNOWN` e `BACK_TO_BACK_CONFIRMATION` não podem virar pergunta na UI (decisão do fundador). A D2 remove "confirmation required" e trata o `b2b` só como ordem de exibição.
+4. **Testes de regressão.** Com este golden: nunca força de pernas na véspera de qualidade ou de longão quando houver alternativa.
+5. **Mudança de plano.** O plano com turno vazio difere do plano com PM/AM. Para quem já tem plano, a troca é só daqui para frente, sem reescrever o histórico.
+
+**Efeito na linha 15b.** Para este atleta, o motor sem turno não gera mais o frame "Inferior na véspera do limiar". A 15b continua condicional (D1, D2), e o frame pode ficar sem frase.
+
 ## Tabela final (linha → texto aprovado)
 
 | # | Texto aprovado |
