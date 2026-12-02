@@ -37,8 +37,6 @@ enum OBText {
     /// "no domingo, 20 de dezembro" / "na segunda, 26 de outubro"
     static func onDay(_ day: String) -> String { Fmt.onWeekday(day) + ", " + formatted(day, "dMMMM") }
 
-    static func turn(_ t: DayTurn) -> String { L.t("ob.turnPhrase.\(t.rawValue)") }
-
     /// "4 corridas e 3 de força"
     static func counts(runs: Int, strength: Int) -> String {
         let r = runs == 1 ? L.t("ob.count.run") : L.f("ob.count.runs", "\(runs)")
@@ -50,18 +48,29 @@ enum OBText {
         }
     }
 
-    /// 09 / 30: "Quinta: força de manhã, corrida à noite" for each day with both.
-    static func sharedDays(_ d: OnboardingDraft) -> [String] {
-        guard let rt = d.runTurn, let st = d.strengthTurn else { return [] }
-        return d.runDays.intersection(d.strengthDays).sorted().map { L.f("ob.week.shared", OBDays.full($0), turn(st), turn(rt)) }
+    /// The days with both sports, "Quinta" / "Terça e quinta" (sentence case), nil when none. Day-Based Training (#147 B): a day, never a
+    /// shift or an order; the athlete picks the hour and the order.
+    static func sharedDayNames(_ d: OnboardingDraft) -> (names: String, count: Int)? {
+        let days = d.runDays.intersection(d.strengthDays).sorted()
+        guard !days.isEmpty else { return nil }
+        let names = days.enumerated().map { i, day in i == 0 ? OBDays.full(day) : OBDays.full(day).lowercased(with: Fmt.locale) }
+        return (list(names), days.count)
     }
 
-    /// 16: "4 corridas e 3 de força. Quinta com os dois, em turnos diferentes. Sexta livre."
+    /// 09 (`862:2271`, "Leitura da semana"): "Quinta tem corrida e força. A ordem e a hora ficam com você."
+    static func sharedDays(_ d: OnboardingDraft) -> String? {
+        sharedDayNames(d).map { L.f($0.count == 1 ? "ob.week.shared" : "ob.week.shared.many", $0.names) }
+    }
+
+    /// 30 "Coordenando os dois" (`837:1059`): "Quinta: corrida e força no mesmo dia".
+    static func sharedDaysBuilding(_ d: OnboardingDraft) -> String? {
+        sharedDayNames(d).map { L.f("ob.building.shared", $0.names) }
+    }
+
+    /// 16 (`836:882`): "4 corridas e 3 de força. Quinta com os dois; a hora e a ordem são suas. Sexta livre."
     static func routineBody(_ d: OnboardingDraft) -> String {
         var parts = [counts(runs: d.runDays.count, strength: d.strengthDays.count) + "."]
-        if let rt = d.runTurn, let st = d.strengthTurn, rt.engineTurn != st.engineTurn {
-            for day in d.runDays.intersection(d.strengthDays).sorted() { parts.append(L.f("ob.routineDone.shared", OBDays.full(day))) }
-        }
+        if let shared = sharedDayNames(d) { parts.append(L.f("ob.routineDone.shared", shared.names)) }
         let free = (0..<7).filter { !d.runDays.contains($0) && !d.strengthDays.contains($0) }
         if free.count == 1, let f = free.first { parts.append(L.f("ob.routineDone.free", OBDays.full(f))) }
         return parts.joined(separator: " ")

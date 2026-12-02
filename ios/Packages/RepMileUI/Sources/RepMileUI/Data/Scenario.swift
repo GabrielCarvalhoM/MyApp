@@ -78,6 +78,15 @@ public extension Scenario {
     static let race29Onboarded = Scenario(id: "race29-onboarded", title: "Cadastro · prova 29 dias depois do início", plan: .file("race29-plan"),
                                           allWeeks: .file("race29-sessions"), presentation: .file("race29-presentation"), history: base.history,
                                           logged: .file("race29-logged"), weekPlan: .file("race29-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// #147 B: Lucas on his double day (Thu 29 Oct, run and strength) as the engine plans him without a shift (`Captures/double-day-*`), before
+    /// anything is done and after the strength was reported at 07:00 (`Captures/double-day-strength-done-*`): no shift, no order on Hoje/Plano.
+    static let doubleDay = Scenario(id: "double-day", title: "Dia duplo · corrida e força, sem turno", plan: .file("double-day-plan"),
+                                    allWeeks: .file("double-day-sessions"), presentation: .file("double-day-presentation"), history: base.history,
+                                    logged: .file("double-day-logged"), weekPlan: .file("double-day-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    static let doubleDayStrengthDone = Scenario(id: "double-day-strength-done", title: "Dia duplo · força feita às 7h00", plan: .file("double-day-strength-done-plan"),
+                                                allWeeks: .file("double-day-strength-done-sessions"), presentation: .file("double-day-strength-done-presentation"),
+                                                history: base.history, logged: .file("double-day-strength-done-logged"),
+                                                weekPlan: .file("double-day-strength-done-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
     static let firstWeek = Scenario(id: "first-week", title: "Plano criado · véspera da semana 1", plan: .file("02-plan-w0"), allWeeks: base.allWeeks,
                                     presentation: .file("04-presentation-after-onboard"), history: base.history, logged: .file("P-logged-two-voices"),
                                     weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
@@ -140,7 +149,7 @@ public extension Scenario {
     }
     static let zoneVariants = ["age30", "declared", "custom", "strap-above", "strap-below", "lab", "conflict", "noage", "hold", "optical", "after-erase"]
 
-    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
+    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .doubleDay, .doubleDayStrengthDone, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
                                   .clockUntrusted, .notEnrolled, .accountErased, .staleVersion, .integrityFailure, .recordLost]
 
     static func named(_ id: String?) -> Scenario { all.first { $0.id == id } ?? .today }

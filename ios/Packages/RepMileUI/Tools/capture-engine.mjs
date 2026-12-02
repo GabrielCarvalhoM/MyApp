@@ -128,5 +128,27 @@ for(const [name,yes] of [['nf-hold-before-week1',null],['nf-hold-before-week1-ch
  const r=t.it.read({actor:t.actor});
  save('race29-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#159: nothing logged yet');}
 
+// 9. #147 B (Day-Based Training): Lucas as the app sends him after #147 B (the golden: no shift, "" turns), on Thursday 29 Oct 2026, his
+// double day (run and strength): nothing done yet (scenario `double-day`), then the strength reported done at 07:00 (`double-day-strength-done`).
+// The engine plans by day; the app shows neither a shift nor an order (`572:203`, `508:69`).
+{const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
+ if(golden.schedule.runTurn!==''||golden.schedule.strengthTurn!=='')throw new Error('i147: the golden still sends a shift');
+ const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf:'2026-10-24',startDate:golden.startDate,weeks:golden.weeks,timezoneOffsetMinutes:-180,
+  learningConsent:false,athlete:golden.athlete,schedule:golden.schedule};
+ const t=athlete({newId,id:golden.athlete.id,weeks:golden.weeks,start:'2026-10-24T12:00:00-03:00'});
+ const o=t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c147-double-1'});
+ if(o.status!=='PROPOSED')throw new Error('i147 '+o.status);
+ const day='2026-10-29',both=t.doc().program.weeks[0].sessions.filter(x=>x.date===day);
+ if(both.length!==2||!both.some(x=>x.sport==='RUN')||!both.some(x=>x.sport==='STRENGTH'))throw new Error('i147: 29 Oct is not a double day');
+ if(t.doc().program.weeks.some(w=>w.sessions.some(x=>x.turn)))throw new Error('i147: a session carries a shift');
+ const all=(name,what)=>{const v=t.api.plan({actor:t.actor});save(name+'-plan',v,what+': plan view');save(name+'-sessions',t.api.sessions({actor:t.actor}),what+': every week');
+  save(name+'-presentation',t.it.presentation({actor:t.actor}),what+': presentation');
+  save(name+'-week-plan',{ok:true,projections:PROJECTIONS_VERSION,...weekPlan(t.doc(),{today:v.view.today})},what+': projection weekPlan');
+  save(name+'-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(t.it.read({actor:t.actor}).doc))},what+': logged entries');};
+ t.set(day,'06:30');all('double-day','#147 B Lucas on his double day (Thu 29 Oct), nothing done');
+ const str=t.sessions(0).find(x=>x.date===day&&x.sport==='STRENGTH');t.set(day,'07:00');
+ const r=t.submit({kind:'WEEKLY_REVIEW',eligibility:ELIG(day),observations:[t.form(str)]});if(!r.ok)throw new Error('i147 strength report '+(r.error?.code??r.status));
+ all('double-day-strength-done','#147 B Lucas on his double day, the strength reported done at 07:00');}
+
 fs.writeFileSync(path.join(OUT,'INDEX.json'),JSON.stringify({generator:'ios/Packages/RepMileUI/Tools/capture-engine.mjs',files:index},null,1)+'\n');
 console.log(`${index.length} captures → ${path.relative(process.cwd(),OUT)||'.'}`);
