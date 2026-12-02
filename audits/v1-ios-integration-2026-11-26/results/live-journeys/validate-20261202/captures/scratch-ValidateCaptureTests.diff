@@ -1,0 +1,147 @@
+diff --git a/ios/App/RepMile/UITests/LiveSafetyJourneyTests.swift b/ios/App/RepMile/UITests/LiveSafetyJourneyTests.swift
+index e3ff28be..4b1e71c4 100644
+--- a/ios/App/RepMile/UITests/LiveSafetyJourneyTests.swift
++++ b/ios/App/RepMile/UITests/LiveSafetyJourneyTests.swift
+@@ -186,3 +186,142 @@ extension LiveTestCase {
+         attach(app, "\(tag) — Hoje depois da prontidão")
+     }
+ }
++
++// ---- Scratch validation captures (#148 pass, 2026-12-01). NOT committed to the app: appended locally to
++// LiveSafetyJourneyTests.swift in the validation worktree, run with -only-testing, source kept in the evidence folder.
++// Live composition only (no -scenario): real CoachingHost/engine, isolated stores (LiveTestCase.launch).
++final class ValidateCaptureTests: LiveTestCase {
++
++    /// #127: the composed app's icon on the Home Screen after install.
++    @MainActor
++    func testV127HomeScreenIcon() {
++        let app = launch()
++        assertOnboarding(app, "v127 — app aberto (instalação nova)")
++        XCUIDevice.shared.press(.home)
++        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
++        _ = springboard.wait(for: .runningForeground, timeout: 10)
++        var icon = springboard.icons["RepMile"].firstMatch
++        var swipes = 0
++        while !(icon.exists && icon.isHittable) && swipes < 4 { springboard.swipeLeft(); swipes += 1; icon = springboard.icons["RepMile"].firstMatch }
++        let shot = XCTAttachment(screenshot: springboard.screenshot()); shot.name = "v127 — tela de início com o ícone do RepMile"
++        shot.lifetime = .keepAlways; add(shot)
++        XCTAssertTrue(icon.exists, "the RepMile icon is on the Home Screen")
++        if icon.exists {
++            let i = XCTAttachment(screenshot: icon.screenshot()); i.name = "v127 — ícone RepMile (recorte)"; i.lifetime = .keepAlways; add(i)
++        }
++    }
++
++    /// #8: "Gestação atual ou parto" on 27 reaches the real engine → "Esta versão ainda não monta um plano para você"; relaunch keeps it.
++    @MainActor
++    func testV8PregnancyOrPostpartumIsOutsideTheVersion() {
++        func title(_ text: String) -> XCUIElement { app.staticTexts[text] }
++        let app = launch()
++        assertOnboarding(app, "v8 — boas-vindas")
++        app.buttons["ob-start"].tap()
++        XCTAssertTrue(title("O que você quer treinar?").waitForExistence(timeout: 10))
++        el(app, "ob-train-strengthOnly").tap()
++        tapNext(app, expecting: title("E na força?"), "06")
++        app.buttons["ob-pill-GENERAL"].tap()
++        attach(app, "v8 — 06 objetivo na força (#126 notas)")
++        tapNext(app, expecting: title("Objetivo · etapa 1 de 4 concluída"), "08")
++        tapNext(app, expecting: title("Em quais dias você treina?"), "09")
++        for d in [1, 3] { tapScrolling(app, app.buttons["ob-day-strength-\(d)"]) }
++        tapScrolling(app, app.buttons["ob-turn-strength-night"])
++        tapNext(app, expecting: title("Quanto tempo cabe em cada treino?"), "11")
++        count(app, "ob-duration-strength", times: 8, reads: "45 min")
++        tapNext(app, expecting: title("Onde você treina força?"), "12")
++        app.buttons["ob-pill-fullGym"].tap()
++        attach(app, "v8 — 12 onde treina força (#113 D14, #120 item 1)")
++        tapNext(app, expecting: title("Rotina · etapa 2 de 4 concluída"), "16")
++        tapNext(app, expecting: title("Como podemos te chamar?"), "17")
++        tapNext(app, expecting: title("Qual é a sua idade?"), "18")
++        turnWheel(app, "ob-age", to: 32 - 9, row: { Int($0).map { $0 - 9 } })
++        tapNext(app, expecting: title("Altura e peso"), "19")
++        tapNext(app, expecting: title("Quer usar seus dados do Apple Saúde?"), "20", button: "ob-skip")
++        tapNext(app, expecting: title("Há quanto tempo você treina força?"), "25", button: "ob-skip")
++        app.buttons["ob-pill-sixMonthsToTwoYears"].tap()
++        count(app, "ob-strength-days", times: 3, reads: "2 dias")
++        tapNext(app, expecting: title("Algum destes vale para você hoje?"), "27")
++        tapScrolling(app, app.buttons["ob-care-pregnancyOrPostpartum"])
++        attach(app, "v8 — 27 Cuidados: gestação atual ou parto")
++        // 27b may confirm a care item before 28.
++        app.buttons["ob-next"].tap()
++        if app.buttons["ob-care-confirm"].waitForExistence(timeout: 5) {
++            attach(app, "v8 — 27b confirmar")
++            app.buttons["ob-care-confirm"].tap()
++        }
++        XCTAssertTrue(title("Você · etapa 3 de 4 concluída").waitForExistence(timeout: 10), "28")
++        tapNext(app, expecting: title("Como seus dados são usados"), "29")
++        attach(app, "v8 — 29 Seus dados: envio retido (gestação ou parto sem código, #110)")
++        XCTAssertFalse(app.buttons["ob-build"].isEnabled, "the combined item has no engine code: the draft is held on 29")
++        app.swipeUp(); attach(app, "v8 — 29 rolado: motivo e Revisar resposta")
++        app.terminate()
++        let again = launch()
++        _ = again.wait(for: .runningForeground, timeout: 10); sleep(3)
++        attach(again, "v8 — relançado: sem plano")
++    }
++
++    /// Tour of the live app after a real onboarding (plan starts today, run due today): Hoje, Plano, session details, run execution,
++    /// report screen, strength session, History, Progress, Profile, HR zones, the "+" sheet. Screens for #4 #7 #9 #10 #12 #13 #102.
++    @MainActor
++    func testVTourOfTheLiveApp() {
++        let week = LiveWeek(runDays: [0, 2, 4], strengthDays: [1, 3], longRunDay: 4)
++        let app = launch([Self.startToday])
++        assertOnboarding(app, "tour — boas-vindas")
++        enroll(app, "tour", week: week)
++        attach(app, "tour — 01 Hoje (corrida de hoje)")
++        XCTAssertTrue(app.buttons["today-start"].waitForExistence(timeout: 30))
++        XCTAssertTrue(app.buttons["today-start"].isEnabled, "startable: due today")
++        XCTAssertFalse(el(app, "today-signal").exists, "watch signals hidden (notInV1)")
++        app.swipeUp(); attach(app, "tour — 02 Hoje rolado (cartão da prova)"); app.swipeDown()
++
++        // Plano
++        app.buttons["tab-plan"].tap()
++        XCTAssertTrue(el(app, "screen-plan").waitForExistence(timeout: 10))
++        attach(app, "tour — 03 Plano semana")
++        app.swipeUp(); attach(app, "tour — 04 Plano rolado"); app.swipeDown()
++        _ = openPlannedSession(app, sport: "run")
++        attach(app, "tour — 05 detalhe da corrida")
++        backToTabs(app)
++        _ = openPlannedSession(app, sport: "str")
++        attach(app, "tour — 06 detalhe da força")
++        app.swipeUp(); attach(app, "tour — 07 detalhe da força rolado")
++        backToTabs(app)
++
++        // Run execution from Hoje: steps from runSession(for:)
++        app.buttons["tab-today"].tap()
++        app.buttons["today-start"].tap()
++        XCTAssertTrue(el(app, "run-timer").waitForExistence(timeout: 10))
++        attach(app, "tour — 08 corrida em execução (passos do motor)")
++        if app.buttons["run-finish"].waitForExistence(timeout: 5) {
++            app.buttons["run-finish"].tap()
++            if app.buttons["run-finish-confirm"].firstMatch.waitForExistence(timeout: 5) { app.buttons["run-finish-confirm"].firstMatch.tap() }
++            _ = el(app, "screen-report").waitForExistence(timeout: 10)
++            attach(app, "tour — 09 relato da corrida (antes de enviar)")
++        }
++        app.terminate()
++        let again = relaunch(app, [Self.startToday])
++        attach(again, "tour — 10 Hoje depois de relançar")
++
++        again.buttons["tab-history"].tap()
++        XCTAssertTrue(el(again, "screen-history").waitForExistence(timeout: 10))
++        attach(again, "tour — 11 Histórico")
++        again.buttons["tab-progress"].tap()
++        XCTAssertTrue(el(again, "screen-progress").waitForExistence(timeout: 10))
++        attach(again, "tour — 12 Progresso")
++        again.buttons["tab-today"].tap()
++        again.buttons["open-profile"].tap()
++        XCTAssertTrue(el(again, "screen-profile").waitForExistence(timeout: 10))
++        attach(again, "tour — 13 Perfil")
++        tapScrolling(again, again.buttons["profile-hr-zones"])
++        XCTAssertTrue(el(again, "screen-hr-zones").waitForExistence(timeout: 10))
++        attach(again, "tour — 14 Zonas de FC")
++        backToTabs(again)
++        again.buttons["tab-add"].tap()
++        _ = again.buttons["add-run-now"].waitForExistence(timeout: 5)
++        attach(again, "tour — 15 botão + (treino avulso)")
++        if again.buttons["Fechar"].exists { again.buttons["Fechar"].firstMatch.tap() } else { again.swipeDown() }
++        eraseAccount(again, "tour")
++        again.terminate()
++    }
++}
