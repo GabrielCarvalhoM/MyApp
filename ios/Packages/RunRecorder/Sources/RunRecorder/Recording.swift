@@ -67,6 +67,8 @@ public struct RecordingState: Codable, Equatable, Sendable {
     public var distanceStepEnd: [Int: TimeInterval] = [:]
     /// Incremented on every resume.
     public var segment: Int
+    /// When each segment began and ended (#191: the edges of the signal gaps). nil in a recording written before it.
+    public var segmentSpans: [Int: SegmentSpan]?
     public var fixes: [Fix]
     public var reportedEventId: String?
 
@@ -82,6 +84,8 @@ public struct LocalMeasurement: Equatable, Sendable {
     public let route: [Fix]
     /// Average pace over the measured distance, seconds per km; nil without distance.
     public var paceSecondsPerKm: Double? = nil
+    /// Where the recording had no usable fix for long (#191): the distance is a lower bound across them. Data only, never shown or sent.
+    public var signalGaps: [SignalGap] = []
 }
 
 public struct FinishedRecording: Equatable, Sendable {
@@ -90,20 +94,4 @@ public struct FinishedRecording: Equatable, Sendable {
     public let sessionDate: String?
     public let movingMinutes: Double
     public let local: LocalMeasurement
-}
-
-enum Geo {
-    /// Great-circle distance in metres (haversine, mean Earth radius).
-    static func metres(_ a: Fix, _ b: Fix) -> Double {
-        let r = 6_371_000.0, p = Double.pi / 180
-        let dLat = (b.lat - a.lat) * p, dLon = (b.lon - a.lon) * p
-        let h = sin(dLat / 2) * sin(dLat / 2) + cos(a.lat * p) * cos(b.lat * p) * sin(dLon / 2) * sin(dLon / 2)
-        return 2 * r * asin(min(1, sqrt(h)))
-    }
-    /// The fixes the recorder trusts for distance (accuracy ≤ 30 m), the threshold of "precisão ruim".
-    static let usableAccuracy = 30.0
-    static func distance(_ fixes: [Fix]) -> Double {
-        let ok = fixes.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= usableAccuracy }
-        return zip(ok, ok.dropFirst()).reduce(0) { $1.0.segment == $1.1.segment ? $0 + metres($1.0, $1.1) : $0 }
-    }
 }

@@ -1,0 +1,12 @@
+# sim.sh run --sim RepMile-C-SwiftUI --arg -route --arg run (Debug, fixture composition, real CoreLocationSource), 02/12; CoreLocation calls of the app process (os_log), reduced
+2026-12-02 02:37:49.672 [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setActivityType:, "self":"0x101de43c0", "activityType":3}
+2026-12-02 02:37:49.676 [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setDesiredAccuracy:, "self":"0x101de43c0", "accuracy":"-1.000000"}
+2026-12-02 02:37:49.676 [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setDistanceFilter:, "self":"0x101de43c0", "distance":"-1.000000"}
+2026-12-02 02:37:50.096 [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":requestWhenInUseAuthorization, "self":"0x101de43c0"}
+2026-12-02 02:37:50.096 [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setAllowsBackgroundLocationUpdates:, "self":"0x101de43c0", "allows":1}
+2026-12-02 02:37:50.096 [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setShowsBackgroundLocationIndicator:, "self":"0x101de43c0", "shows":1}
+2026-12-02 02:37:50.101 [com.apple.locationd.Core:Client] {"msg":"CLBackgroundActivitySession #backgroundActivitySession", "event":activity, "_cmd":initWithLocationManager:queue:handler:, "self":"0x106794410", "manager":"0x101de58
+2026-12-02 02:37:50.103 [com.apple.locationd:Client] #backgroundActivitySession successfully created
+2026-12-02 02:37:50.103 [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":setPausesLocationUpdatesAutomatically:, "self":"0x101de43c0", "pausesLocationUpdatesAutomatically":0}
+2026-12-02 02:37:50.104 [com.apple.locationd.Core:Client] {"msg":"CLLocationManager", "event":activity, "_cmd":startUpdatingLocation, "self":"0x101de43c0"}
+2026-12-02 02:37:52.172 [com.apple.locationd.Core:Client] {"msg":"Location access was denied; but not bailing early"}
