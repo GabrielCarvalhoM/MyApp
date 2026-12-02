@@ -56,6 +56,9 @@ case "$APPEARANCE" in light|dark) ;; *) die "--appearance must be light or dark"
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git checkout" 2
 cd "$ROOT"
+# QRE #166 P3-3: the tree as it was when the run started (names) and the engine bundle the app links, not only a count at exit.
+DIRTY_START="$(git status --porcelain | head -100)"
+BUNDLE_PIN="$(sed -n 's/.*bundleSha256 = "\([0-9a-f]*\)".*/\1/p' ios/Packages/CoachingHost/Sources/CoachingHost/BundlePin.swift 2>/dev/null | head -1)"
 need node "used to read xcodebuild/simctl JSON"
 
 # ---- detect -------------------------------------------------------------------------------------------------------
@@ -124,12 +127,12 @@ write_manifest() {
   [ -n "${UDID:-}" ] && with_deadline 120 xcrun simctl status_bar "$UDID" clear >/dev/null 2>&1
   M_CMD="$CMD" M_RESULT="$RESULT" M_LABEL="$LABEL" M_BRANCH="$(git rev-parse --abbrev-ref HEAD)" M_COMMIT="$(git rev-parse HEAD)" \
   M_DIRTY="$(git status --porcelain | wc -l | tr -d ' ')" M_PROJECT="$PROJECT" M_SCHEME="$SCHEME" M_SIM="$SIM_PICKED" M_RT="$RUNTIME" \
-  M_UDID="$UDID" M_XCODE="$XCODE" M_APP="$APPEARANCE" M_LOCALE="$LOCALE" M_BUNDLE="$BUNDLE_ID" M_OUT="$OUT" M_TESTS="$TEST_SUMMARY" M_SIZE="$CONTENT_SIZE" M_ARGS="$(printf '%s\n' "${LAUNCH_ARGS[@]+"${LAUNCH_ARGS[@]}"}")" M_ONLY="$(printf '%s\n' "${ONLY[@]+"${ONLY[@]}"}")" \
+  M_UDID="$UDID" M_XCODE="$XCODE" M_APP="$APPEARANCE" M_LOCALE="$LOCALE" M_BUNDLE="$BUNDLE_ID" M_OUT="$OUT" M_TESTS="$TEST_SUMMARY" M_SIZE="$CONTENT_SIZE" M_ARGS="$(printf '%s\n' "${LAUNCH_ARGS[@]+"${LAUNCH_ARGS[@]}"}")" M_DIRTY_START="$DIRTY_START" M_BUNDLE_PIN="$BUNDLE_PIN" M_ONLY="$(printf '%s\n' "${ONLY[@]+"${ONLY[@]}"}")" \
   node -e '
     const e=process.env, fs=require("fs"), crypto=require("crypto");
     const sha=(f)=>crypto.createHash("sha256").update(fs.readFileSync(e.M_OUT+"/"+f)).digest("hex");
     const m={target:"simulator",command:e.M_CMD,result:e.M_RESULT,label:e.M_LABEL||null,generatedAt:new Date().toISOString(),
-      git:{branch:e.M_BRANCH,commit:e.M_COMMIT,uncommittedFiles:Number(e.M_DIRTY)},project:e.M_PROJECT,scheme:e.M_SCHEME,
+      git:{branch:e.M_BRANCH,commit:e.M_COMMIT,uncommittedFiles:Number(e.M_DIRTY),uncommittedAtStart:(e.M_DIRTY_START||"").split("\n").filter(Boolean)},coachingHostBundleSha256:e.M_BUNDLE_PIN||null,project:e.M_PROJECT,scheme:e.M_SCHEME,
       simulator:{name:e.M_SIM,runtime:e.M_RT,udid:e.M_UDID},xcode:e.M_XCODE,appearance:e.M_APP,locale:e.M_LOCALE,contentSize:e.M_SIZE||"default",launchArgs:(e.M_ARGS||"").split("\n").filter(Boolean),onlyTesting:(e.M_ONLY||"").split("\n").filter(Boolean),
       bundleId:e.M_BUNDLE||null,artifacts:fs.readdirSync(e.M_OUT).filter(f=>f!=="manifest.json").sort(),
       screenshots:Object.fromEntries(fs.readdirSync(e.M_OUT).filter(f=>f.endsWith(".png")).map(f=>[f,sha(f)])),
