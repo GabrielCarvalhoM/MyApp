@@ -101,7 +101,7 @@ final class PlanI176Tests: XCTestCase {
 
     func testTheMonthInCourseSaysWhichWeeksAreProvisionalAndWhatWasDoneSoFar() {
         let n = notes(offset: 0)
-        XCTAssertEqual(n.note, "Semanas 2 a 3 são provisórias: cada uma se confirma na virada, pela revisão de domingo.")
+        XCTAssertEqual(n.note, "Semanas 2 a 3 são provisórias: cada uma se confirma na virada, pela revisão semanal.")
         XCTAssertEqual(n.card?.label, "No plano até hoje")
         // Due so far: Monday to Saturday's five sessions and today's long run, already done; the record keeps five done.
         XCTAssertEqual(n.card?.title, "5 de 6 sessões feitas")
@@ -120,6 +120,6 @@ final class PlanI176Tests: XCTestCase {
     func testAMonthAheadWithoutTheRaceHasNoCard() {
         let jan = notes(offset: 2)
         XCTAssertNil(jan.card)
-        XCTAssertEqual(jan.note, "Semanas 7 a 11 são provisórias: cada uma se confirma na virada, pela revisão de domingo.")
+        XCTAssertEqual(jan.note, "Semanas 7 a 11 são provisórias: cada uma se confirma na virada, pela revisão semanal.")
     }
 }
