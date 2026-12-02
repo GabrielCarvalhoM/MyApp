@@ -10,6 +10,9 @@ struct PhasesChart: View {
     let current: Int
     let logged: LoggedEntries?
     let weeks: [Week]
+    /// "Fases até a prova" on the Semana (`509:354`); "Volume até a prova" on the Fases tab (`596:2156`), which has no legend line.
+    var title = L.t("plan.phases.title")
+    var legend = true
 
     /// What the record keeps as done in the week starting `start`: run minutes and strength sets of planned sessions completed.
     static func done(start: String?, weeks: [Week], logged: LoggedEntries?) -> (runMinutes: Double, strengthSets: Double) {
@@ -31,7 +34,7 @@ struct PhasesChart: View {
     var body: some View {
         RMCard {
             HStack {
-                Text(L.t("plan.phases.title")).rmText(.subtitulo)
+                Text(title).rmText(.subtitulo)
                 Spacer()
                 Text(L.t("plan.phases.unit")).rmText(.detalhe, RM.Palette.textoSecundario)
             }
@@ -56,7 +59,7 @@ struct PhasesChart: View {
                     }
                 }
             }
-            Text(L.t("plan.phases.legend")).rmText(.detalhe, RM.Palette.textoSecundario)
+            if legend { Text(L.t("plan.phases.legend")).rmText(.detalhe, RM.Palette.textoSecundario) }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("plan-phases")
     }
