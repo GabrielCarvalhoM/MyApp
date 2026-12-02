@@ -168,6 +168,31 @@ Condições que entram na D2:
 4. **Testes de regressão.** Com este golden: nunca força de pernas na véspera de qualidade ou de longão quando houver alternativa.
 5. **Mudança de plano.** O plano com turno vazio difere do plano com PM/AM. Para quem já tem plano, a troca é só daqui para frente, sem reescrever o histórico.
 
+**Adendo — `race29` (prova em 05/01), apontado pela QRE.** Fontes: `ios/Packages/RepMileUI/Captures/race29-sessions.json` no worktree `myapp-v1-c-i147` e a mesma captura em `origin/claude/v1-ios-swiftui`. Li as duas.
+
+*Semana de 28/12, a véspera da prova (OBSERVADO):*
+
+| | Com PM/AM | Com turno `""` |
+|---|---|---|
+| Segunda, 28/12 | Inferior, 10 séries de pernas | Superior |
+| Terça, 29/12 | Limiar | Limiar |
+| Quarta, 30/12 | Manutenção superior | Manutenção inferior: goblet 1×5 + RDL 1×5 |
+| Força de pernas na véspera do limiar | sim (o padrão de 35 h, C5) | não |
+| Última força de pernas antes da prova | 8 dias antes | 6 dias antes (cumpre `preRaceStrengthGapHours` 72) |
+
+*Duas semanas antes da prova:* foram 25 séries de pernas com PM/AM e passam a ser 17.
+
+**Veredito: ACEITÁVEL como estado intermediário. Não bloqueia o merge.**
+- A semana fica melhor pelo #151: some a força de pernas na véspera do limiar.
+- Na semana anterior à prova, 1 série por exercício mantendo a intensidade basta para manter a força. Fonte: Spiering et al. 2021, *J Strength Cond Res*, PMID 33629972, resumo lido. Status: SUPPORTED_WITH_LIMITS, porque os dados são da população geral e não de atletas.
+- Não há perda de força esperada em uma semana.
+
+**Condição nova para a D2 (não bloqueia o merge).** A captura também mostra o retorno pós-prova:
+- Com PM/AM, havia manutenção inferior em 11/01.
+- Com turno vazio, essa manutenção vira superior. A primeira força de pernas volta só em 20/01, com 4×5 de agachamento goblet e RDL, e a Full B de 21/01 repete o RDL 4×5 no dia seguinte.
+- São cerca de 3 semanas sem força de pernas, seguidas de duas sessões cheias em dias seguidos. O risco é dor muscular tardia e uma qualidade pior da Full B. Status: PLAUSIBLE_BUT_UNCERTAIN. Não é limite de segurança.
+- A D2 deve revisar a volta da força de pernas depois desse intervalo pós-prova (primeira sessão de pernas e dias seguidos), junto com a condição 2.
+
 **Efeito na linha 15b.** Para este atleta, o motor sem turno não gera mais o frame "Inferior na véspera do limiar". A 15b continua condicional (D1, D2), e o frame pode ficar sem frase.
 
 ## Tabela final (linha → texto aprovado)
