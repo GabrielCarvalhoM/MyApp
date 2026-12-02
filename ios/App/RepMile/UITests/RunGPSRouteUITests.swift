@@ -66,17 +66,20 @@ final class RunGPSRouteUITests: XCTestCase {
     func testA25KmRouteWithTwoMinutesInTheBackgroundIsMeasuredWithin2Percent() throws {
         let route = Route(), speed = 4.5   // 3:42 per km
         let app = XCUIApplication()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Durante o Uso' OR label CONTAINS[c] 'While Using'")).firstMatch
+        // A prompt left open by an earlier launch would take the next tap (its "Não Permitir" sits where "Começar" is): answer it first.
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
         app.resetAuthorizationStatus(for: .location)   // the prompt every time: a fresh install's path
         move(to: route.at(0))
         // Real CoreLocation (no -simulatedLocation); a recording store of its own, never resumed by another launch.
         app.launchArguments = ["-scenario", "today", "-recordingStore", "i191-route-\(UUID().uuidString)", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launch()
+        XCTAssertFalse(allow.waitForExistence(timeout: 2), "no prompt before the run starts")
         app.buttons["today-start"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["run-timer"].waitForExistence(timeout: 10))
 
-        // The permission prompt (system alert). While it is open nothing was denied.
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Durante o Uso' OR label CONTAINS[c] 'While Using'")).firstMatch
+        // The permission prompt (system alert), asked by the run's start. While it is open nothing was denied.
         XCTAssertTrue(allow.waitForExistence(timeout: 15), "the when-in-use prompt")
         Thread.sleep(forTimeInterval: 3)   // CoreLocation's early kCLErrorDenied arrives within ~2 s of the start
         shot("01 prompt aberto")
