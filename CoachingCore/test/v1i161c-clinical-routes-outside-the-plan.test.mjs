@@ -5,6 +5,10 @@
 // (C4). No new clinical rule: the routes are the existing ones (signRoute, the eligibility gate, the interruption-reason screen). A malformed
 // review still decides nothing (QRE-AIF-01, QRE-CORE-R2-01). Through the real integration boundary, synthetic athletes, both rule views.
 // The behaviour tests failed first on REPMILE-COACHINGCORE-V1-I161-REDFLAG-AMENDMENT-8 (failing-first-amendment-9.txt).
+// AMENDMENT-10 (#202 = SSCTR-I161-R2 C3b, QRE P2-1; QRE P2-2): every route also keeps the record a day of the plan keeps (actualLedger parity: the
+// session reports the review carries, the clinical hold and the declared break; CCP-79 item 5, CF-OBS-1), and a clinical break sent without an
+// eligibility screen outside the plan keeps the break (the HOLD there, the ASK on a day of the plan), so the next review reads its clinical screen.
+// Those tests failed first on AMENDMENT-9 (failing-first-amendment-10.txt).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {athlete,ELIG,S,spy,readiness,addDays} from './v1int-helpers.mjs';
@@ -22,6 +26,10 @@ function at(day,{planQuality=false,enrolledOn=day}={}){
 }
 const program=t=>t.doc().program;
 const lastDay=t=>addDays(program(t).weeks.at(-1).startDate,6);
+/** What the record keeps after a review (AMENDMENT-10 parity): the sessions reported, and the kinds of facts, sorted. */
+const ledgerOf=t=>({sessions:t.rows().filter(o=>!o.fact&&o.sessionId).map(o=>o.sessionId).sort(),facts:t.rows().filter(o=>o.fact).map(o=>o.fact).sort()});
+/** Two session reports of the plan's second-to-last week, in the past on both days compared. */
+const reports=t=>t.sessions(program(t).weeks.length-2).slice(0,2).map(s=>t.form(s));
 
 // The answers the app can send with a clinical meaning and no warning sign (C1 a: the eligibility screen; C1 b: a declared break).
 const CASES=[
@@ -42,16 +50,19 @@ for(const planQuality of [false,true]){
   assert.equal(rs.status,'CLINICAL_HUMAN_REQUIRED','the start-day reference is clinical');
   assert.deepEqual(route(rb),route(rs),`before week 1: ${rb.status} ${rb.decision?.reason??''}`);
   assert.notEqual(rb.decision?.reason,CHRONOLOGY);
+  assert.deepEqual(ledgerOf(before),ledgerOf(onStart),'the record keeps what the start day keeps');
   assert.equal(view(before)?.state,'BLOCKED','the plan view is the safety pause');assert.equal(executable(view(before)),0);
  });
  for(const [what,review] of CASES)test(`#193: after the plan's last week, ${what} takes the clinical route of a day of the plan (planQuality ${planQuality})`,()=>{
   const ref=at('2026-11-14',{planQuality}),after=at('2026-11-14',{planQuality});
   const inside=addDays(program(ref).weeks.at(-1).startDate,2),past=addDays(lastDay(after),9);
   ref.set(inside,'11:00');after.set(past,'11:00');
-  const rr=ref.submit(review(inside)),ra=after.submit(review(past));
+  const rr=ref.submit({...review(inside),observations:reports(ref)}),ra=after.submit({...review(past),observations:reports(after)});
   assert.equal(rr.status,'CLINICAL_HUMAN_REQUIRED','the reference inside the plan is clinical');
   assert.deepEqual(route(ra),route(rr),`after the plan: ${ra.status} ${ra.decision?.reason??''}`);
   assert.notEqual(ra.decision?.reason,CHRONOLOGY);
+  assert.equal(ledgerOf(ref).sessions.length,2,'the reference records the two reports');
+  assert.deepEqual(ledgerOf(after),ledgerOf(ref),'#202: the session reports, the hold and the break are recorded as on a day of the plan');
  });
 }
 
@@ -59,9 +70,28 @@ test('#193: a warning sign answered yes after the plan\'s last week takes the cl
  const ref=at('2026-11-14'),after=at('2026-11-14');
  const inside=addDays(program(ref).weeks.at(-1).startDate,2),past=addDays(lastDay(after),9);
  ref.set(inside,'11:00');after.set(past,'11:00');
- const rr=ref.submit({kind:'NOT_FEELING_100',eligibility:ELIG(inside),wellbeing:CHEST}),ra=after.submit({kind:'NOT_FEELING_100',eligibility:ELIG(past),wellbeing:CHEST});
+ const rr=ref.submit({kind:'NOT_FEELING_100',eligibility:ELIG(inside),wellbeing:CHEST,observations:reports(ref)}),ra=after.submit({kind:'NOT_FEELING_100',eligibility:ELIG(past),wellbeing:CHEST,observations:reports(after)});
  assert.equal(rr.status,'CLINICAL_HUMAN_REQUIRED');assert.equal(rr.decision?.guidance?.level,'URGENT_CARE_ADVISED');
  assert.deepEqual(route(ra),route(rr));
+ assert.equal(ledgerOf(ref).sessions.length,2);assert.deepEqual(ledgerOf(after),ledgerOf(ref),'#202: the sign route records the session reports');
+});
+
+// QRE P2-2: the case of CASES sent with no eligibility screen. On a day of the plan it is the ASK for the screen, which keeps the declared break; outside
+// the plan it is the chronology HOLD, which now keeps the break too, so the review that follows reads the break and its clinical screen.
+const NO_SCREEN=['break with a clinical reason category (injury) and no eligibility screen',d=>({kind:'RETURN_AFTER_PAUSE',interruption:{startedAt:addDays(d,-1)+'T08:00:00-03:00',reasonCategory:'INJURY',clinicalReason:true}})];
+for(const planQuality of [false,true])test(`QRE P2-2: ${NO_SCREEN[0]}, before week 1 or after the plan, keeps the break as the start day's ASK does; the next review routes it clinically (planQuality ${planQuality})`,()=>{
+ const onStart=at('2026-11-16',{planQuality}),rs=onStart.submit(NO_SCREEN[1]('2026-11-16'));
+ assert.equal(rs.status,'ASK','on a day of the plan the screen is asked');
+ const before=at('2026-11-14',{planQuality}),after=at('2026-11-14',{planQuality}),past=addDays(lastDay(after),9);after.set(past,'11:00');
+ for(const [t,d,next] of [[before,'2026-11-14','2026-11-17'],[after,past,addDays(past,1)]]){
+  const r=t.submit(NO_SCREEN[1](d));
+  assert.equal(r.status,'HOLD',`${d}: ${r.status} ${r.decision?.reason??''}`);assert.equal(r.decision?.reason,CHRONOLOGY);
+  assert.deepEqual(ledgerOf(t).facts,ledgerOf(onStart).facts,`${d}: the break is kept as on the start day`);
+  assert.ok(t.rows().some(o=>o.fact==='INTERRUPTION_DECLARED'),'the declared break is on the record');
+  t.set(next,'11:00');const w=t.submit({kind:'WEEKLY_REVIEW',eligibility:ELIG(next)});
+  assert.equal(w.status,'CLINICAL_HUMAN_REQUIRED',`${next}: the next review reads the kept break: ${w.status} ${w.decision?.reason??''}`);
+  assert.equal(view(t)?.state,'BLOCKED');assert.equal(executable(view(t)),0,'nothing is planned');
+ }
 });
 
 test('parity: without a clinical answer, a review before week 1 or after the plan is answered exactly as before (the chronology HOLD)',()=>{

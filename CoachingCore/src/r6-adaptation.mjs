@@ -560,25 +560,18 @@ export function evaluateProgram(program,input,options={}){
  // integer index past the last; or outside the week it names) takes the clinical routes a review on a day of the plan takes, and only those: a
  // warning sign answered yes (signRoute: its guidance level and the signs named), a clinical eligibility flag (the gate below), the clinical hold
  // or dependency the record or the reference state keeps (the guard below), and a declared break whose reason screens clinical (clinicalRoute,
- // before the decision step). Every other answer to it is the chronology HOLD, unchanged: nothing is planned from it. What a clinical route keeps is
- // kept as on any day: the clinical hold (CLINICAL_HOLD on the record) and a declared break, which persist until a readiness declaration on a day of
- // the plan releases the hold; no session report comes from such a review. A malformed review (contract, event, a week index that is not an
- // integer, or names no week while the date is inside the plan) still decides nothing (QRE-AIF-01, QRE-CORE-R2-01).
+ // before the decision step; it routes an exercise substitution reported with pain as well). Every other answer to it is the chronology HOLD,
+ // unchanged: nothing is planned from it. What a clinical route keeps is kept as on any day: the clinical hold (CLINICAL_HOLD on the record), a
+ // declared break, and (AMENDMENT-10, #202) the session reports the review carries, on all four routes (recordedFacts: CF-OBS-1, CCP-79 item 5). The
+ // hold persists until a readiness declaration releases it: on a day of the plan, or (AMENDMENT-10, #201) after the plan's last day, where the
+ // declaration is recorded (READINESS_DECLARED, bound to the holds on record) with nothing planned on the ended plan, and the new plan (restartIntake)
+ // applies the restart floor (C-Q08-2). Before week 1 a declaration still releases nothing (day 1 is a day of the plan). A malformed review
+ // (contract, event, a week index that is not an integer, or names no week while the date is inside the plan) still decides nothing (QRE-AIF-01,
+ // QRE-CORE-R2-01).
  const preStart=!!asOfLocal&&Number.isInteger(w)&&w<=0&&!!program.weeks[0]&&asOfLocal<program.weeks[0].startDate;
  const lastWeek=program.weeks[program.weeks.length-1],postEnd=!!asOfLocal&&Number.isInteger(w)&&w>=program.weeks.length&&!!lastWeek&&asOfLocal>onDate(lastWeek.startDate,6);
  const dateOnly=errors.length>0&&errors.every(e=>e==='weekIndex/asOf chronology'||(preStart||postEnd)&&e==='weekIndex');
  const dateHold=()=>finish('HOLD','HOLD','Review contract or chronology failed validation',{errors});
- if(dateOnly){const s=[...new Set([review.wellbeing,review.wellbeingCheck,review.readiness].flatMap(signsYesIn))];
-  if(s.length){const r=signRoute(s);return finish('CLINICAL_HUMAN_REQUIRED','CLINICAL_HUMAN_REQUIRED',r.reason,keep({guidance:r.guidance,warningSigns:r.warningSigns}));}}
- if(errors.length&&!dateOnly)return dateHold();
- const el=review.eligibility&&typeof review.eligibility==='object'?review.eligibility:null;
- // CCP-79 (#79 items 1, 2 and 5; Founder decision on #79, 2026-11-27): the warning signs and exercise-response items this review answers yes are read
- // before the eligibility screen. A sign answered yes takes its clinical route (signRoute: the higher guidance level of the items answered yes) when
- // the screen is missing, out of date or not after race day, instead of the ASK for the screen (item 1), and when the screen states a clinical flag,
- // instead of the flag's default professional assessment (item 2). Either clinical route records the session reports this review carries, as a
- // standing hold does (CF-OBS-1, recordedFacts): a safety alert never discards the facts of a session (item 5). Without a sign answered yes, every
- // answer below is the frozen one.
- const signsYes=[...new Set([review.wellbeing,review.wellbeingCheck,review.readiness].flatMap(signsYesIn))],signed=signsYes.length?signRoute(signsYes):null;
  // V1CIB CF-OBS-1 (PCG-V1CPFF-CFOBS1-r1 Q3: facts are still recorded): on a clinical route, the session reports this review carries are recorded as on
  // any review (normalized and bound), with the break it declares; nothing is planned. A malformed report keeps the record unchanged (null).
  const recordedFacts=()=>{
@@ -588,6 +581,20 @@ export function evaluateProgram(program,input,options={}){
    const {bound,unbound}=bindObservations(program,n.accepted,authority.policy.operational.hybrid,authority.policy,options[READS_COMPLETION]);
    return [...bound,...unbound,...n.supersededRows,...clone(carriedAll),...clone(f08Carried),...(declared?[declared]:[])];}catch{return null;}
  };
+ // AMENDMENT-10 (#202): the record a clinical route outside the plan returns: the session reports with the break (recordedFacts), else the break.
+ const recordedOr=extra=>{const recorded=recordedFacts();return recorded?{...extra,actualLedger:recorded}:keep(extra);};
+ if(dateOnly){const s=[...new Set([review.wellbeing,review.wellbeingCheck,review.readiness].flatMap(signsYesIn))];
+  if(s.length){const r=signRoute(s);return finish('CLINICAL_HUMAN_REQUIRED','CLINICAL_HUMAN_REQUIRED',r.reason,recordedOr({guidance:r.guidance,warningSigns:r.warningSigns}));}}
+ if(errors.length&&!dateOnly)return dateHold();
+ const el=review.eligibility&&typeof review.eligibility==='object'?review.eligibility:null;
+ // CCP-79 (#79 items 1, 2 and 5; Founder decision on #79, 2026-11-27): the warning signs and exercise-response items this review answers yes are read
+ // before the eligibility screen. A sign answered yes takes its clinical route (signRoute: the higher guidance level of the items answered yes) when
+ // the screen is missing, out of date or not after race day, instead of the ASK for the screen (item 1), and when the screen states a clinical flag,
+ // instead of the flag's default professional assessment (item 2). Either clinical route records the session reports this review carries, as a
+ // standing hold does (CF-OBS-1, recordedFacts): a safety alert never discards the facts of a session (item 5). Without a sign answered yes, every
+ // answer below is the frozen one.
+ const signsYes=[...new Set([review.wellbeing,review.wellbeingCheck,review.readiness].flatMap(signsYesIn))],signed=signsYes.length?signRoute(signsYes):null;
+ // V1CIB CF-OBS-1: the session reports a clinical route records (recordedFacts, above).
  const clinicalGate=reason=>{const recorded=recordedFacts(),extra=signed?{guidance:signed.guidance,warningSigns:signed.warningSigns}:{};
   return finish('CLINICAL_HUMAN_REQUIRED','CLINICAL_HUMAN_REQUIRED',signed?signed.reason:reason,recorded?{...extra,actualLedger:recorded}:keep(extra));};
  // A clinical flag that means yes in any form routes to a human; any other non-boolean flag is asked below (SSCTR R6).
@@ -595,7 +602,9 @@ export function evaluateProgram(program,input,options={}){
  // An assessment date that is not a date is no assessment at all (QRE-R6-05).
  const assessedDay=dayOf(el?.assessedAt);
  if(!el||el.status!=='NONCLINICAL_CONFIRMED'||!assessedDay||dayGap(assessedDay,asOfLocal)<0||dayGap(assessedDay,asOfLocal)>14||CLINICAL_KEYS.some(k=>typeof el[k]!=='boolean'))missing.push('eligibility.currentAssessment');
- if(missing.length)return signed?clinicalGate(null):dateOnly?dateHold():finish('ASK','ASK','Current eligibility must be assessed; unknown is neither clearance nor illness',keep({missingInputs:missing}));
+ // AMENDMENT-10 (QRE P2-2): outside the plan the answer is the chronology HOLD; it keeps the break this review declares, as the ASK does on a day of
+ // the plan, so the review that follows reads it (and its clinical screen) instead of losing it.
+ if(missing.length)return signed?clinicalGate(null):dateOnly?finish('HOLD','HOLD','Review contract or chronology failed validation',keep({errors})):finish('ASK','ASK','Current eligibility must be assessed; unknown is neither clearance nor illness',keep({missingInputs:missing}));
  // After the race, redevelopment needs an eligibility and function check dated on or after race day (SSCTR D04).
  const ph=program.phases,raceDate=Number.isInteger(ph?.raceWeek)?onDate(program.startDate,ph.raceWeek*7+ph.raceDay):null;
  if(!dateOnly&&raceDate&&asOfLocal>=raceDate&&(['RACE_WEEK','POST_EVENT'].includes(ph.phases[w])||ph.phases[w+1]==='NEXT_BLOCK')&&dayGap(raceDate,assessedDay)<0)return signed?clinicalGate(null):finish('ASK','ASK','After the race, an eligibility and function check dated on or after race day is needed before the next steps',keep({missingInputs:['eligibility.assessedOnOrAfterRace']}));
@@ -604,7 +613,9 @@ export function evaluateProgram(program,input,options={}){
  // An integrity refusal reads nothing of the review; a standing clinical route or a question still keeps the break it declares.
  // V1CP Fix-Forward cycle (SEC-FFR-02; D5, SSCTR-FF-Q9): while a clinical dependency stands, the items this review answers yes still set the guidance
  // level and the wording (a chest pain reported during a hold advises urgent care), as they do outside a hold.
- if(guard&&dateOnly&&guard.status!=='CLINICAL_HUMAN_REQUIRED')return dateHold();
+ // AMENDMENT-10 (QRE P3-4): outside the plan an integrity refusal (HOLD) is answered as on a day of the plan, with its own reason (below); any other
+ // non-clinical answer of the guard (a question) is the chronology HOLD.
+ if(guard&&dateOnly&&!['CLINICAL_HUMAN_REQUIRED','HOLD'].includes(guard.status))return dateHold();
  if(guard){const yes=guard.status==='CLINICAL_HUMAN_REQUIRED'?[...new Set([review.wellbeing,review.wellbeingCheck,review.readiness].flatMap(signsYesIn))]:[],sign=yes.length?signRoute(yes):null;
   // V1CIB CF-OBS-1: while a clinical dependency stands, the session reports this review carries are recorded (recordedFacts, above); nothing is planned.
   const recorded=guard.status==='CLINICAL_HUMAN_REQUIRED'?recordedFacts():null;
@@ -619,8 +630,11 @@ export function evaluateProgram(program,input,options={}){
  // V1CIB CF-OBS-1 (device change, a restored or stale plan): a readiness declaration on record is applied by the plan that follows it (its restart, or a
  // new plan made from it). A plan without it is older than the record: planning on it would drop the restart's floor and the sports still held, so
  // nothing is decided until the plan stored with this record is sent.
+ // AMENDMENT-10 (#201): a declaration recorded after this plan's last day was never this plan's to apply (the new plan applies it); a review after
+ // that day, the only one that can read it, plans nothing (dateOnly), so it is not held as behind the record.
  {const last=standingHolds(readableF08(f08Carried,{athleteId:program.athleteId,at:Date.parse(asOf)})).lastReady;
-  if(last&&!(program.decisions??[]).some(d=>d?.eventId===last.eventId)&&program.canonical?.restart?.readinessEventId!==last.eventId)return finish('HOLD','HOLD','This plan is older than your record: a readiness declaration on record is not in it. Nothing is planned on an older plan; send the plan stored with this record',{errors:['program.behindRecord']});}
+  const afterThisPlan=!!last&&postEnd&&localDate(utcTimestamp(last.declaredAt)??last.declaredAt,tz)>onDate(lastWeek.startDate,6);
+  if(last&&!afterThisPlan&&!(program.decisions??[]).some(d=>d?.eventId===last.eventId)&&program.canonical?.restart?.readinessEventId!==last.eventId)return finish('HOLD','HOLD','This plan is older than your record: a readiness declaration on record is not in it. Nothing is planned on an older plan; send the plan stored with this record',{errors:['program.behindRecord']});}
  // V1 Final Closure (Founder, 2026-11-11): the temporary reduction (F08 Situation 1) is outside V1. A V1 record never holds one of its reports; a
  // record that does was not kept by V1, and nothing is planned over rules V1 does not run (fail closed, typed).
  if(options.scope===V1_SCOPE&&(f08Carried.some(x=>x?.fact===WELLBEING_DECLARED)||program.weeks.some(x=>(x.adaptations??[]).some(a=>a?.kind==='WELLBEING_REDUCTION'))))return finish('HOLD','HOLD','This record holds a temporary-reduction report, which this version does not plan from: nothing is planned over it',{errors:['record.outsideV1Scope'],unavailable:clone(V1_UNAVAILABLE.TEMPORARY_REDUCTION)});
@@ -635,7 +649,20 @@ export function evaluateProgram(program,input,options={}){
  if(model!==undefined&&model!==null&&(typeof model!=='object'||!validateLearningModel(model)||model.athleteId!==program.athleteId||Date.parse(model.asOf)>Date.parse(asOf)))return finish('HOLD','HOLD','Athlete model integrity, ownership or clock is invalid');
  // AMENDMENT-9 (#161 C1 b, #193): a review whose only fault is its date reaches the clinical screen of a declared break here, as the decision step
  // reads it (clinicalRoute: the break's reason, or the clinical episode the record keeps); a readiness declaration has none. Nothing else is decided.
- if(dateOnly){const c=readinessOk?null:clinicalRoute(kind,review);return c?finish(c.status,c.action,c.reason,keep({})):dateHold();}
+ // AMENDMENT-10 (#202): the route records the session reports the review carries, as on a day of the plan. (#201): after the plan's last day, a
+ // readiness declaration with a clinical hold on record is decided by the checks of the readiness restart and, when they pass, recorded with nothing
+ // planned (readinessAfterPlan); with no hold on record it is the chronology HOLD as before.
+ if(dateOnly){
+  if(readinessOk&&postEnd){
+   const f08=readableF08(f08Carried,{athleteId:program.athleteId,at:Date.parse(asOf)});
+   const holds=[...(input?.referenceState?.pending?.status==='CLINICAL_HUMAN_REQUIRED'?[{kind:'CONTINUATION',eventId:input.referenceState.pending.eventId??null,eventKind:input.referenceState.pending.eventKind??null,asOf:input.referenceState.asOf??null}]:[]),
+    ...(kept?.groups??[]).filter(g=>g.clinicalCause&&!g.applied).map(g=>({kind:'EPISODE',identity:g.identity,start:g.live.i.startDate??null,end:g.live.i.endDate??null,days:Number.isInteger(g.live.i.days)?g.live.i.days:null}))];
+   for(const h of standingHolds(f08).holds)if(!holds.some(x=>x.eventId===h.eventId))holds.push({kind:'RECORD',eventId:h.eventId,asOf:h.declaredAt});
+   if(holds.length){const d=readinessAfterPlan({program,review,asOf,asOfLocal,f08,programmedSports,fullLedger:Array.isArray(review.actualLedger)?review.actualLedger:[]},holds);
+    if(d.status==='KEEP'&&d.recordFact)return finish('KEEP',d.action,d.reason,{readinessRestart:d.readinessRestart,actualLedger:[...(recordedFacts()??[...clone(input.actualLedger??[]),...(declared?[declared]:[])]),clone(d.recordFact)],counterfactuals:d.counterfactuals});
+    return finish(d.status??d.action,d.action,d.reason,recordedOr({missingInputs:d.missingInputs??[],...(d.guidance?{guidance:d.guidance,warningSigns:d.warningSigns}:{})}));}
+  }
+  const c=readinessOk?null:clinicalRoute(kind,review);return c?finish(c.status,c.action,c.reason,recordedOr({})):dateHold();}
  let out=null;
  // Any malformed fact inside the review gives a status, never an exception (QRE-R6-10).
  try{
@@ -1031,7 +1058,8 @@ function breakCarrierAsk(kind,recordedOn=null){
  return {action:'ASK',reason:`A break in training is declared with this ${what} report: report the break on its own (as a return report, or with the week’s review) and then the ${what} again; until then nothing changes and the plan is not valid`,missingInputs:['interruption.reportedOnItsOwn'],counterfactuals:[counter('APPLY_'+kind,'KEEP',false,'Applying the event over the plan would ignore the declared break'),counter('REESTABLISH','REESTABLISH',false,'The return re-entry would drop the event’s own change'),counter('ASK','ASK',true,'The break and the event are reported separately',{selected:true})]};
 }
 /** The clinical route the review's own handler screen takes (clinical-screen-first), or null; a review of another kind has no screen of its own,
- * except an interruption it declares (R7-D DX-02), which is screened as a return report screens it. */
+ * except an interruption it declares (R7-D DX-02), which is screened as a return report screens it. An exercise substitution reported with pain,
+ * injury, illness or a functional limitation (substitutionClinical) is the substitution handler's own screen (AMENDMENT-10, QRE P3-4: documented). */
 function clinicalRoute(kind,review){
  if(kind==='EXERCISE_SUBSTITUTION'){const sub=substitutionOf(review),own=sub&&typeof sub.exerciseId==='string'?substitutionClinical(sub):null;if(own)return own;}
  const stated=kind==='RETURN_AFTER_PAUSE'||declaresBreak(review)?interruptionScreen(interruptionOf(review)).clinical:null;
@@ -1876,24 +1904,8 @@ function readinessRestart(ctx){
  const holds0=[...(ctx.holds?.continuation?[{kind:'CONTINUATION',...ctx.holds.continuation}]:[]),...(ctx.holds?.episodes??[]).map(e=>({kind:'EPISODE',...e}))],open=v1HoldsOf(program,w);
  const holds=[...holds0,...(ctx.holds?.record??[]).filter(h=>!holds0.some(x=>x.eventId===h.eventId)).map(h=>({kind:'RECORD',...h}))];
  const replay=replayOf(ctx,READINESS_DECLARED,review.readiness,'declaration');if(replay)return replay;
- const r=readReadiness(review.readiness,{programmed:ctx.programmedSports});
- const hold=(reason,missingInputs=[])=>({action:'CLINICAL_HUMAN_REQUIRED',status:'CLINICAL_HUMAN_REQUIRED',reason,missingInputs});
- if(r.clinical)return r.clinical;
- if(r.ask)return holds.length?hold('To restart training, '+r.ask.reason[0].toLowerCase()+r.ask.reason.slice(1)+'; until then no training is planned and your record keeps being kept',r.ask.missingInputs):r.ask;
- if(!holds.length&&!open.length)return {action:'KEEP',reason:'No clinical hold, held sport or restriction is on record: there is nothing to restart. If you stopped training for a while, report the stop as a break',counterfactuals:[counter('KEEP','KEEP',true,'Nothing to restart',{selected:true})]};
- // The screening answers must be today's: a declaration is valid forward from its own current screen (RC-08; Q4-c).
- // SEC-V1CPI-09, QRE-V1CP-13: a declaration that names a hold names one on record.
- // V1CP Fix-Forward QRE-V1CPR-07 (SEC-V1CPI-09 residual): a named hold matches on every key the declaration names (an absent key never matches an absent one).
- const names=hold=>h=>(hold.eventId===undefined||h.eventId===hold.eventId)&&(hold.episodeId===undefined||h.identity===hold.episodeId);
- if(r.value?.hold&&!holds.some(names(r.value.hold)))return holds.length?hold('The hold this declaration names is not on record: send it for the hold you are returning from',['readiness.hold']):{action:'ASK',reason:'The hold this declaration names is not on record',missingInputs:['readiness.hold']};
- // SEC-V1CPI-07: the screen is today's by the program's clock, and answered after the latest hold opened.
- // V1CIB: the latest standing hold by the shared predicate (an erasure marker included, SEC-V1CPI-06).
- const assessed=review.eligibility?.assessedAt,holdAt=standingHolds(ctx.f08??[]).holds.map(x=>x.declaredAt).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1)??null;
- const afterHold=!holdAt||(typeof assessed==='string'&&assessed.includes('T')&&utcTimestamp(assessed)?Date.parse(utcTimestamp(assessed))>Date.parse(holdAt):screenDayOf(assessed,tz)>localDate(holdAt,tz));
- if(holds.length&&!afterHold&&screenDayOf(assessed,tz)===asOfLocal)return hold('Answer the screening questions again now, after the hold: a screen answered before it cannot answer it',['eligibility.assessedAfterHold']);
- if(screenDayOf(review.eligibility?.assessedAt,tz)!==asOfLocal)return holds.length?hold('To restart training, answer the screening questions today; until then no training is planned',['eligibility.assessedToday']):{action:'ASK',reason:'Answer the screening questions today with this declaration',missingInputs:['eligibility.assessedToday']};
- const v=r.value,ready=ctx.programmedSports.filter(s=>v.sports[s]?.ready),heldNow=new Set(open.filter(a=>a.kind==='SPORT_HELD').map(a=>a.sport));
- if(!ready.length)return holds.length?hold('No sport is declared ready: the hold continues, and your record keeps being kept. Tell us when you are ready, sport by sport'):{action:'KEEP',reason:'No sport is declared ready: the held sports stay held'};
+ const g=readinessChecks(ctx,holds,open);if(g.decision)return g.decision;
+ const {v,ready}=g,heldNow=new Set(open.filter(a=>a.kind==='SPORT_HELD').map(a=>a.sport));
  // The sports that restart: every ready sport after a clinical hold; after an earlier declaration, the sports it held, and strength when a
  // restriction ends (its restricted rows restart by the same rules).
  const restrictedBefore=new Set(open.filter(a=>a.kind==='STRENGTH_RESTRICTION').flatMap(a=>a.regions??[])),restrictionsNow=new Set((v.sports.STRENGTH?.restrictions??[]).map(c=>c==='AVOID_LOWER_BODY_STRENGTH'?'LOWER':'UPPER'));
@@ -1938,6 +1950,51 @@ function readinessRestart(ctx){
  return {action:decision.action,reason,proposal,readinessRestart:{eventId:review.event.id,holds:holds.map(h=>h.kind)},recordFact:readinessFact(program,review,ctx.asOf,v,holds.map(h=>({kind:h.kind,eventId:h.eventId??null,identity:h.identity??null}))),
   counterfactuals:[counter('HOLD','HOLD',false,'Holding a sport the athlete declared ready, with a current screen answered no, leaves no legitimate way back (DR-148)'),counter('RESTORE_PRIOR','RESTORE',false,'Prior doses come back only through executed return steps, never at once'),counter('READINESS_RESTART','REESTABLISH',true,'A conservative restart per sport from the declaration',{selected:true})],
   horizons:{H0_SESSION:'Ready sports restart at the return entry',H1_WEEK:'Held sports and restricted rows stay out',H2_BLOCK:'Return steps follow executed evidence',H3_GOAL_EVENT:'The goal is unchanged'},nextObservation:'Report each session; if a warning sign appears, stop and seek a professional assessment'};
+}
+/**
+ * The checks a readiness declaration passes before it opens a restart from a clinical hold (moved unchanged out of readinessRestart by AMENDMENT-10,
+ * #201, so the declaration after the plan's last day passes the same ones): its own signs and answers (readReadiness), the hold it names on record,
+ * a current screen answered today after the latest hold, and a sport declared ready. {decision} when the hold is kept (or there is nothing to
+ * restart), else {v,ready}.
+ */
+function readinessChecks(ctx,holds,open){
+ const {review,asOfLocal}=ctx,tz=ctx.program.timezoneOffsetMinutes??0;
+ const r=readReadiness(review.readiness,{programmed:ctx.programmedSports});
+ const hold=(reason,missingInputs=[])=>({decision:{action:'CLINICAL_HUMAN_REQUIRED',status:'CLINICAL_HUMAN_REQUIRED',reason,missingInputs}});
+ if(r.clinical)return {decision:r.clinical};
+ if(r.ask)return holds.length?hold('To restart training, '+r.ask.reason[0].toLowerCase()+r.ask.reason.slice(1)+'; until then no training is planned and your record keeps being kept',r.ask.missingInputs):{decision:r.ask};
+ if(!holds.length&&!open.length)return {decision:{action:'KEEP',reason:'No clinical hold, held sport or restriction is on record: there is nothing to restart. If you stopped training for a while, report the stop as a break',counterfactuals:[counter('KEEP','KEEP',true,'Nothing to restart',{selected:true})]}};
+ // The screening answers must be today's: a declaration is valid forward from its own current screen (RC-08; Q4-c).
+ // SEC-V1CPI-09, QRE-V1CP-13: a declaration that names a hold names one on record.
+ // V1CP Fix-Forward QRE-V1CPR-07 (SEC-V1CPI-09 residual): a named hold matches on every key the declaration names (an absent key never matches an absent one).
+ const names=hold=>h=>(hold.eventId===undefined||h.eventId===hold.eventId)&&(hold.episodeId===undefined||h.identity===hold.episodeId);
+ if(r.value?.hold&&!holds.some(names(r.value.hold)))return holds.length?hold('The hold this declaration names is not on record: send it for the hold you are returning from',['readiness.hold']):{decision:{action:'ASK',reason:'The hold this declaration names is not on record',missingInputs:['readiness.hold']}};
+ // SEC-V1CPI-07: the screen is today's by the program's clock, and answered after the latest hold opened.
+ // V1CIB: the latest standing hold by the shared predicate (an erasure marker included, SEC-V1CPI-06).
+ const assessed=review.eligibility?.assessedAt,holdAt=standingHolds(ctx.f08??[]).holds.map(x=>x.declaredAt).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1)??null;
+ const afterHold=!holdAt||(typeof assessed==='string'&&assessed.includes('T')&&utcTimestamp(assessed)?Date.parse(utcTimestamp(assessed))>Date.parse(holdAt):screenDayOf(assessed,tz)>localDate(holdAt,tz));
+ if(holds.length&&!afterHold&&screenDayOf(assessed,tz)===asOfLocal)return hold('Answer the screening questions again now, after the hold: a screen answered before it cannot answer it',['eligibility.assessedAfterHold']);
+ if(screenDayOf(review.eligibility?.assessedAt,tz)!==asOfLocal)return holds.length?hold('To restart training, answer the screening questions today; until then no training is planned',['eligibility.assessedToday']):{decision:{action:'ASK',reason:'Answer the screening questions today with this declaration',missingInputs:['eligibility.assessedToday']}};
+ const v=r.value,ready=ctx.programmedSports.filter(s=>v.sports[s]?.ready);
+ if(!ready.length)return holds.length?hold('No sport is declared ready: the hold continues, and your record keeps being kept. Tell us when you are ready, sport by sport'):{decision:{action:'KEEP',reason:'No sport is declared ready: the held sports stay held'}};
+ return {v,ready};
+}
+/**
+ * AMENDMENT-10 (#201; SSCTR-I161-R2 C7, QRE P1-1): a readiness declaration after the plan's last day, with a clinical hold on record (`holds`, read as
+ * the readiness restart reads them; never empty here). The plan has ended, so nothing is planned on it: the declaration passes the readiness
+ * restart's own checks (readinessChecks: signs, every answer, the hold it names, a screen answered today after the hold, a sport declared ready) and
+ * is recorded (READINESS_DECLARED, bound to the holds), which releases them; the new plan (restartIntake) reads it and applies the floor after a
+ * clinical hold (C-Q08-2: restart.minimumClass MODERATE, the restrictions in force, the sports not declared ready left out). Only the declaration
+ * releases: time or a new plan alone never does. Any check that fails keeps the hold, as on a day of the plan. No new clinical rule.
+ */
+function readinessAfterPlan(ctx,holds){
+ const {program,review}=ctx;
+ const replay=replayOf(ctx,READINESS_DECLARED,review.readiness,'declaration');if(replay)return replay;
+ const g=readinessChecks(ctx,holds,[]);if(g.decision)return g.decision;
+ const {v,ready}=g,notReady=ctx.programmedSports.filter(s=>!v.sports[s]?.ready),restrictions=ready.includes('STRENGTH')?[...new Set((v.sports.STRENGTH?.restrictions??[]).map(c=>c==='AVOID_LOWER_BODY_STRENGTH'?'lower':'upper'))].sort():[];
+ const reason=`You told us you are ready to train again${notReady.length?` for ${ready.map(sayS).join(' and ')}`:''}. Your plan has ended, so nothing is planned on it: your declaration is recorded, and the new plan you make next starts from it, with a conservative entry as after any clinical hold${notReady.length?`; ${notReady.map(sayS).join(' and ')} stays out until you tell us you are ready`:''}${restrictions.length?`; strength leaves out the ${restrictions.join(' and ')} body rows until you tell us the restriction ended`:''}. This is your own statement; the app makes no medical judgment. If a warning sign appears, stop and seek a professional assessment`;
+ return {status:'KEEP',action:'READINESS_RESTART',reason,readinessRestart:{eventId:review.event.id,holds:holds.map(h=>h.kind)},recordFact:readinessFact(program,review,ctx.asOf,v,holds.map(h=>({kind:h.kind,eventId:h.eventId??null,identity:h.identity??null}))),
+  counterfactuals:[counter('HOLD','HOLD',false,'Holding a sport the athlete declared ready, with a current screen answered no, leaves no legitimate way back (DR-148)'),counter('RESTART_ON_ENDED_PLAN','REESTABLISH',false,'The plan has ended: a restart planned on it would plan days that are not in it'),counter('READINESS_RECORDED','KEEP',true,'The declaration is recorded; the new plan applies the restart floor after a clinical hold',{selected:true})]};
 }
 /**
  * The context of the weeks from `start` after a change of the canonical facts (`canonical` maps them: a schedule or goal change; `goals`
