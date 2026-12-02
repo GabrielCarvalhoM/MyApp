@@ -1,0 +1,20 @@
+REPMILE-COACHINGCORE-V1-I161-CLINICAL-ROUTES-AMENDMENT-9 (#161 C1/C3/C4, #193) on PR #166: engine 84b6c855, record b998d03c, integrity pointer fda40d43,
+SANITIZATION-9 68a1eb56 (BASE 22c3d3c2, the #166 sync head). Gates on 68a1eb56.
+
+gate                       command                                                        result
+failing first              node --test test/v1i161c-clinical-routes-outside-the-plan.test.mjs on the AMENDMENT-8 runtime   28 fail, 4 pass (failing-first-amendment-9.txt)
+CoachingCore active        (cd CoachingCore && npm test)                                  2028/2028 pass (1996 + 32 new) (npm-test.txt)
+CoachingCore historical    npm run test:historical                                        53/53 (historical.txt)
+amendment verifier         node CoachingCore/scripts/v1-i161-clinical-routes-amendment.mjs --check   91/91 identical; 1 amended file (r6-adaptation.mjs) over AMENDMENT-8, diff as recorded;
+                                                                                          RECONCILIATION-3 binds AMENDMENT-8's runtime; AMENDMENT-8's change wording corrected beside it (amendment-9-check.txt)
+superseded verifiers       v1-integration-reconciliation-3.mjs and the earlier ones       fail only on declared files and the new bundle (v1san-runtime-integrity test 5, 5/5)
+CoachingHost bundle        build.sh --twice                                               deterministic; bundle 11af28e8d2d90ac4; manifest checked against AMENDMENT-9; facade 108/108 equal
+presentation fixtures      capture-fixtures.mjs (PLAN-2A view)                            110 files, byte-identical (no fixture changes)
+Swift packages             swift-packages.sh --fronts=test                                CoachingPresentation 41, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14: PASS; RepMileUI iOS build OK
+                                                                                          CoachingHost 72, 0 failures, 1 skipped = the documented opt-in real-Keychain test; bundle-boot pinned 11af28e8;
+                                                                                          facade-replay 247 calls, 0 diverged (swift-packages.txt)
+simulator                  sim.sh all --sim RepMile-INT --label "i161 C1 i193 AMENDMENT-9"   166/167, clean tree at 68a1eb56 (sim-all.txt, sim-manifest.json, sim-test-summary.json). The 1 failure:
+                           LiveSafetyJourneyTests.testNotFeeling100WithEverySignNoShowsTheEnginesAnswer, the documented known red of the integration ("FAILS until
+                           #160 is integrated": nf-held is on claude/v1-ios-swiftui via PR #165, not on claude/v1-ios-integration 5235013b). Same red on the #166 sync
+                           head before this amendment (../engine-stack-sync/pr166/gates.txt): not caused by AMENDMENT-9 (a review without a clinical answer keeps
+                           the chronology HOLD, unchanged).
