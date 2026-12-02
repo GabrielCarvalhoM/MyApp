@@ -11,6 +11,8 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
     public var onState: ((LocationState) -> Void)?
     public let configuration: LocationConfiguration
     private let manager = CLLocationManager()
+    /// Between `start()` and `stop()`: an authorisation answered meanwhile restarts the updates.
+    private var updating = false
     #if os(iOS)
     /// Held from `start()` to `stop()` (the whole recording, pauses included): with when-in-use authorisation it tells iOS the app is in an
     /// active location session, so updates keep arriving with the screen locked (iOS 17+, shows the location indicator). Created only while
@@ -31,6 +33,7 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
     }
 
     public func start() {
+        updating = true
         if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
         #if os(iOS)
         if configuration.backgroundUpdates {
@@ -46,6 +49,7 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
     }
 
     public func stop() {
+        updating = false
         manager.stopUpdatingLocation()
         #if os(iOS)
         backgroundSession?.invalidate(); backgroundSession = nil
@@ -64,6 +68,8 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
 
     public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         set(Self.map(manager.authorizationStatus))
+        // The updates were asked before the athlete answered the prompt: start them again now that they may run (idempotent).
+        if updating, Self.map(manager.authorizationStatus) == .noSignal { manager.startUpdatingLocation() }
     }
 
     public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -73,7 +79,13 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
     }
 
     public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        if (error as? CLError)?.code == .denied { set(.denied) } else { set(.noSignal) }
+        set(Self.state(after: error, authorization: manager.authorizationStatus))
+    }
+
+    /// #191: CoreLocation also reports `kCLErrorDenied` while the permission prompt is still open (updates started before the answer). The
+    /// authorisation decides: "not requested" until the athlete answers, "denied" only when they did (or it is restricted).
+    static func state(after error: Error, authorization: CLAuthorizationStatus) -> LocationState {
+        (error as? CLError)?.code == .denied ? map(authorization) : .noSignal
     }
 
     private func set(_ s: LocationState) { state = s; onState?(s) }

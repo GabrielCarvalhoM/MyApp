@@ -1,0 +1,116 @@
+import CoreLocation
+import XCTest
+
+/// #191: a run recorded with the real CoreLocation source while the simulator's location walks a SYNTHETIC 2.5 km curvy route at running
+/// pace (no real person's track: the repository is public). The app spends two minutes in the background mid-route (the screen-lock case of
+/// the bug). The distance on screen must match the route: shown with one decimal, "2,5 km" means 2.45–2.55 km, within 2% of 2.4998 km.
+/// Before #191 the app had no location background mode and was suspended: the background stretch became a straight line.
+/// Also #191: while the permission prompt is open the screen says "não pedida", never "desligada nos Ajustes".
+final class RunGPSRouteUITests: XCTestCase {
+    override func setUp() { continueAfterFailure = false; executionTimeAllowance = 900 }
+
+    /// The replay route of the RunRecorder package (`SyntheticTrack`): an ellipse with two wiggles around an arbitrary origin, 2500 m.
+    struct Route {
+        static let origin = (lat: -23.55, lon: -46.63), metresPerDegLat = 111_195.0
+        let points: [CLLocationCoordinate2D]
+        let cumulative: [Double]
+        var length: Double { cumulative.last! }
+
+        init(length target: Double = 2500, samples: Int = 20_000) {
+            func line(_ k: Double) -> [CLLocationCoordinate2D] {
+                (0...samples).map { i in
+                    let u = 2 * Double.pi * Double(i) / Double(samples)
+                    let x = (330 * cos(u) + 35 * cos(7 * u)) * k, y = (250 * sin(u) + 30 * sin(5 * u)) * k
+                    return CLLocationCoordinate2D(latitude: Self.origin.lat + y / Self.metresPerDegLat,
+                                                  longitude: Self.origin.lon + x / (Self.metresPerDegLat * cos(Self.origin.lat * .pi / 180)))
+                }
+            }
+            func lengths(_ l: [CLLocationCoordinate2D]) -> [Double] {
+                var acc = [0.0]
+                for (a, b) in zip(l, l.dropFirst()) {
+                    acc.append(acc.last! + CLLocation(latitude: a.latitude, longitude: a.longitude).distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude)))
+                }
+                return acc
+            }
+            let scale = target / lengths(line(1)).last!
+            points = line(scale); cumulative = lengths(points)
+        }
+
+        func at(_ metres: Double) -> CLLocationCoordinate2D {
+            let d = min(max(0, metres), length)
+            var lo = 0, hi = cumulative.count - 1
+            while hi - lo > 1 { let m = (lo + hi) / 2; if cumulative[m] <= d { lo = m } else { hi = m } }
+            let f = cumulative[hi] > cumulative[lo] ? (d - cumulative[lo]) / (cumulative[hi] - cumulative[lo]) : 0
+            return CLLocationCoordinate2D(latitude: points[lo].latitude + f * (points[hi].latitude - points[lo].latitude),
+                                          longitude: points[lo].longitude + f * (points[hi].longitude - points[lo].longitude))
+        }
+    }
+
+    private func move(to c: CLLocationCoordinate2D) {
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(coordinate: c, altitude: 760, horizontalAccuracy: 5, verticalAccuracy: 5,
+                                                                       timestamp: Date()))
+    }
+
+    @MainActor
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = "i191 \(name)"; a.lifetime = .keepAlways; add(a)
+    }
+
+    /// The number shown in a "2,5 km" label, in km.
+    private func km(_ label: String) -> Double? {
+        guard let r = label.range(of: #"[0-9]+,[0-9]"#, options: .regularExpression) else { return nil }
+        return Double(label[r].replacingOccurrences(of: ",", with: "."))
+    }
+
+    @MainActor
+    func testA25KmRouteWithTwoMinutesInTheBackgroundIsMeasuredWithin2Percent() throws {
+        let route = Route(), speed = 4.5   // 3:42 per km
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .location)   // the prompt every time: a fresh install's path
+        move(to: route.at(0))
+        // Real CoreLocation (no -simulatedLocation); a recording store of its own, never resumed by another launch.
+        app.launchArguments = ["-scenario", "today", "-recordingStore", "i191-route-\(UUID().uuidString)", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        app.launch()
+        app.buttons["today-start"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["run-timer"].waitForExistence(timeout: 10))
+
+        // The permission prompt (system alert). While it is open nothing was denied.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Durante o Uso' OR label CONTAINS[c] 'While Using'")).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 15), "the when-in-use prompt")
+        Thread.sleep(forTimeInterval: 3)   // CoreLocation's early kCLErrorDenied arrives within ~2 s of the start
+        shot("01 prompt aberto")
+        XCTAssertFalse(app.descendants(matching: .any)["run-location-DENIED"].exists, "the prompt is open: not 'desligada nos Ajustes'")
+        XCTAssertTrue(app.descendants(matching: .any)["run-location-NOT_REQUESTED"].exists, "not answered yet: 'não pedida'")
+        allow.tap()
+
+        // A few seconds standing at the start: the first fix arrives.
+        for _ in 0..<5 { move(to: route.at(0)); Thread.sleep(forTimeInterval: 1) }
+        XCTAssertTrue(app.descendants(matching: .any)["run-location-GOOD"].waitForExistence(timeout: 10), "GPS active before running")
+        shot("02 GPS ativo")
+
+        let seconds = Int((route.length / speed).rounded(.up)), background = 150..<270
+        let t0 = Date()
+        for k in 0...seconds {
+            let wait = t0.addingTimeInterval(Double(k)).timeIntervalSinceNow
+            if wait > 0 { Thread.sleep(forTimeInterval: wait) }
+            move(to: route.at(Double(k) * speed))
+            if k == background.lowerBound { XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 1); shot("03 app em segundo plano") }
+            if k == background.upperBound { app.activate(); XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10)) }
+        }
+        for _ in 0..<3 { move(to: route.at(route.length)); Thread.sleep(forTimeInterval: 1) }
+
+        let distance = app.descendants(matching: .any)["run-local-distance"]
+        XCTAssertTrue(distance.waitForExistence(timeout: 5))
+        shot("04 fim da rota")
+        let shown = try XCTUnwrap(km(distance.label), "a distance is shown: \(distance.label)")
+        print("#191 simulator route: true \(String(format: "%.1f", route.length)) m, shown \(shown) km (\(distance.label))")
+        XCTAssertEqual(shown, 2.5, accuracy: 0.001, "2,5 km shown: measured within 2.45–2.55 km of a 2.4998 km route")
+        XCTAssertTrue(app.descendants(matching: .any)["run-location-GOOD"].exists)
+
+        // Leave nothing running: pause, end, discard.
+        app.buttons["run-pause"].tap()
+        app.buttons["run-finish"].tap()
+        app.buttons["Descartar sem salvar"].firstMatch.tap()
+    }
+}

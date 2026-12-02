@@ -114,4 +114,15 @@ final class FixFilteringTests: XCTestCase {
         XCTAssertTrue(CoreLocationSource(info: ["UIBackgroundModes": ["location"]]).configuration.backgroundUpdates)
         XCTAssertFalse(CoreLocationSource(info: [:]).configuration.backgroundUpdates)
     }
+
+    /// The permission prompt still open: CoreLocation already reports kCLErrorDenied, but nothing was denied ("não solicitada", not
+    /// "desligada nos Ajustes"). Denied only when the authorisation says so.
+    func testADeniedErrorBeforeTheAnswerIsNotADenial() {
+        let denied = CLError(.denied), unknown = CLError(.locationUnknown)
+        XCTAssertEqual(CoreLocationSource.state(after: denied, authorization: .notDetermined), .notRequested)
+        XCTAssertEqual(CoreLocationSource.state(after: denied, authorization: .denied), .denied)
+        XCTAssertEqual(CoreLocationSource.state(after: denied, authorization: .restricted), .denied)
+        XCTAssertEqual(CoreLocationSource.state(after: denied, authorization: .authorizedAlways), .noSignal)
+        XCTAssertEqual(CoreLocationSource.state(after: unknown, authorization: .notDetermined), .noSignal, "no fix yet: no signal, never denied")
+    }
 }
