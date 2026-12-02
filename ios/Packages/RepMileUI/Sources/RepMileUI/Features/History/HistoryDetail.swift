@@ -51,8 +51,8 @@ struct HistoryDetail: View {
     private func voice(_ v: LoggedVoice) -> some View {
         RMCard {
             Text(L.t("history.voice." + v.channel.raw)).rmText(.subtitulo)
-            Text(([v.completed ? L.t("today.card.done") : L.t("history.notDone")] + [v.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }].compactMap { $0 })
-                .joined(separator: " · ")).rmText(.detalhe, RM.Palette.textoSecundario)
+            let line = HistoryRowDetail.voice(v)
+            if !line.isEmpty { Text(line).rmText(.detalhe, RM.Palette.textoSecundario) }
             ForEach(DistanceText.lines(measured: v.measuredKm, declared: v.declaredKm, contested: nil, measurement: v.measurement), id: \.self) { Text($0).rmText(.detalhe, RM.Palette.textoSecundario) }
             if let s = L.code("stop", v.stopReason) { Text(L.f("history.stopped", s)).rmText(.detalhe, RM.Palette.negativo) }
             if let r = v.rpe { Text(L.t("report.rpe") + ": " + Fmt.number(r)).rmText(.detalhe, RM.Palette.textoSecundario) }

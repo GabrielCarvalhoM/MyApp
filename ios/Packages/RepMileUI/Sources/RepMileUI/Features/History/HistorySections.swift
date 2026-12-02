@@ -162,8 +162,9 @@ struct HistoryWeekSection: View {
     }
 }
 
-/// "Marca do dia" of a Histórico day (`687:2389`): what the record keeps, run above the line and strength below, solid when done and an
-/// outline when reported as not done; the height follows the logged duration (up to 30 min, 31 to 60, more than 60). Decorative.
+/// "Marca do dia" of a Histórico day (`687:2389`): what the record keeps, run above the line and strength below, solid when done or partial
+/// (what the athlete did, #186) and an outline when reported as not done, the same rule as the week band's `DayMark`; the height follows the
+/// logged duration (up to 30 min, 31 to 60, more than 60). Decorative.
 struct HistoryDayMark: View {
     let entries: [LoggedEntry]
     var body: some View {
@@ -174,12 +175,14 @@ struct HistoryDayMark: View {
         }
         .accessibilityHidden(true)
     }
+    /// Solid when the record keeps every session of the sport that day as done or partial (`HistoryLogged`; the rule of `DayMark`).
+    static func filled(_ entries: [LoggedEntry]) -> Bool { !entries.isEmpty && entries.allSatisfy { $0.logged != .notDone } }
     static func height(minutes: Double?) -> CGFloat { guard let m = minutes else { return 10 }; return m <= 30 ? 8 : m <= 60 ? 14 : 20 }
     @ViewBuilder private func mark(_ sport: String, _ color: Color, radius: CGFloat) -> some View {
         let rows = entries.filter { $0.sport?.raw == sport }
         if !rows.isEmpty {
-            let done = rows.contains(where: \.completed)
-            let minutes = rows.filter(\.completed).compactMap(\.minutes).reduce(0, +)
+            let done = Self.filled(rows)
+            let minutes = rows.filter { $0.logged != .notDone }.compactMap(\.minutes).reduce(0, +)
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(done ? color : .clear)
                 .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(done ? .clear : color, lineWidth: 1.5))

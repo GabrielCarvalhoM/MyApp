@@ -86,6 +86,11 @@ public extension Scenario {
     static let startThursday = Scenario(id: "i178-thu-onboarded", title: "Cadastro · plano começa quinta", plan: .file("i178-thu-plan"),
                                         allWeeks: .file("i178-thu-sessions"), presentation: .file("i178-thu-presentation"), history: base.history,
                                         logged: .file("i178-thu-logged"), weekPlan: .file("i178-thu-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// #186: Lucas on Wednesday 2 Dec after two partial logs, read from the real engine's record (`Captures/i186-partial-*`): Tuesday's run
+    /// "Fiz só uma parte" (25 min) and today's strength session with two sets stated and 30 min (completed false: not every prescribed set).
+    static let historyPartial = Scenario(id: "history-partial", title: "Histórico · registros parciais", plan: .file("i186-partial-plan"),
+                                         allWeeks: .file("i186-partial-sessions"), presentation: .file("i186-partial-presentation"), history: base.history,
+                                         logged: .file("i186-partial-logged"), weekPlan: .file("i186-partial-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
     /// Week 1 under way (Tuesday 17, the real engine's plan after a kept "Não estou 100%"): its sessions can start, unlike the eve of week 1.
     static let weekOneUnderWay = Scenario(id: "week1-under-way", title: "Semana 1 em curso · terça", plan: .file("actions-D2-plan-after-nf"),
                                           allWeeks: base.allWeeks, presentation: .file("04-presentation-after-onboard"), history: base.history,
@@ -152,7 +157,7 @@ public extension Scenario {
     }
     static let zoneVariants = ["age30", "declared", "custom", "strap-above", "strap-below", "lab", "conflict", "noage", "hold", "optical", "after-erase"]
 
-    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .startToday, .startThursday, .weekOneUnderWay, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
+    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .historyPartial, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .startToday, .startThursday, .weekOneUnderWay, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
                                   .clockUntrusted, .notEnrolled, .accountErased, .staleVersion, .integrityFailure, .recordLost]
 
     static func named(_ id: String?) -> Scenario { all.first { $0.id == id } ?? .today }

@@ -140,18 +140,19 @@ struct HistorySinceStart: Equatable {
 }
 
 /// The detail line of a Histórico row (`687:2403`, `687:2418`, `687:2442`): time (today only, as Plano), duration, and for strength the logged
-/// sets and the first logged exercise with its load. Distances stay in `DistanceText` (measured, declared and contested apart).
+/// sets and the first logged exercise with its load. Distances stay in `DistanceText` (measured, declared and contested apart). A partial log
+/// shows the same facts with no status word (#186, `HistoryLogged`); only a record with nothing stated reads "Não feito".
 enum HistoryRowDetail {
-    static func line(_ e: LoggedEntry) -> String {
-        guard e.completed else { return L.t("history.notDone") }
-        let time = e.observedAt.flatMap { Fmt.timeToday($0) }
+    static func line(_ e: LoggedEntry, now: Date = Date()) -> String {
+        guard e.logged != .notDone else { return L.t("history.notDone") }
+        let time = e.observedAt.flatMap { Fmt.timeToday($0, now: now) }
         if e.sport?.raw == "STRENGTH" {
             let ex = e.exercises ?? []
-            let sets = ex.reduce(0) { $0 + $1.sets.count }
-            return [time, e.minutes.map { L.f("common.minutes", Fmt.minutes($0)) }, sets > 0 ? L.f("history.row.sets", "\(sets)") : nil, mainLift(ex)]
+            let sets = HistoryLogged.statedSets(ex)
+            return [time, minutes(e.minutes).map { L.f("common.minutes", Fmt.minutes($0)) }, sets > 0 ? L.f("history.row.sets", "\(sets)") : nil, mainLift(ex)]
                 .compactMap { $0 }.joined(separator: " · ")
         }
-        return [time, e.minutes.map { Fmt.clock($0 * 60) }].compactMap { $0 }.joined(separator: " · ")
+        return [time, minutes(e.minutes).map { Fmt.clock($0 * 60) }].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// "supino 4 × 5 a 72,5 kg": the first exercise with a logged load, its sets at the heaviest load's repetitions.
