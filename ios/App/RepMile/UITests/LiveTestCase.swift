@@ -122,7 +122,12 @@ class LiveTestCase: XCTestCase {
 
     @MainActor
     func closeSheet(_ app: XCUIApplication) {
-        app.buttons["Fechar"].firstMatch.tap()
+        let close = app.buttons["Fechar"].firstMatch
+        if close.waitForExistence(timeout: 2) { close.tap(); return }
+        // Front C: some answers close with their own button instead of "Fechar" (e.g. `nf-kept-close`, "Entendi").
+        let own = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-close'")).firstMatch
+        XCTAssertTrue(own.waitForExistence(timeout: 5), "the sheet has a way to close")
+        tapScrolling(app, own)
     }
 
     /// History after a relaunch: its rows (`history-row-<eventId>`), read from the real record.

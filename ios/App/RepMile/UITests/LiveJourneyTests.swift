@@ -162,7 +162,7 @@ final class LiveJourneyTests: LiveTestCase {
         XCTAssertFalse(el(again, "consent-failed-LEARNING").exists)
         XCTAssertFalse(el(again, "state-operational-error").exists)
         attach(again, "58 — consentimento registrado sem erro")
-        again.navigationBars.buttons.firstMatch.tap()
+        again.buttons["privacy-back"].tap()   // Dados e privacidade has its own back control, no navigation bar
         eraseAccount(again, "58")
         again.terminate()
     }

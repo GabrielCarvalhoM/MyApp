@@ -68,7 +68,8 @@ final class LiveDueJourneyTests: LiveTestCase {
         let again = relaunch(app)
         XCTAssertFalse(el(again, "screen-report").waitForExistence(timeout: 3), "a saved report does not come back")
         let row = openTheOnlyHistoryRow(again, "68d")
-        XCTAssertTrue(row.label.contains("5 min"), "the row reads the athlete's minutes: \(row.label)")
+        // Front C's History row reads the duration as m:ss ("Corrida leve, 11:34 · 5:00").
+        XCTAssertTrue(row.label.contains("· 5:00"), "the row reads the athlete's 5 minutes: \(row.label)")
         let voice = el(again, "history-voice-ATHLETE")
         XCTAssertTrue(voice.waitForExistence(timeout: 10), "the athlete's voice is in the record")
         XCTAssertTrue(voice.label.contains("5 min"), voice.label)
