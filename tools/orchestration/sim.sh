@@ -78,7 +78,7 @@ if [ "$CMD" = detect ]; then exit 0; fi
 grep -qxF "$SCHEME" <<<"$SCHEMES" || die "scheme '$SCHEME' does not exist in $PROJECT" 2
 
 # ---- simulator ----------------------------------------------------------------------------------------------------
-DEVICES_JSON="$(xcrun simctl list devices available -j)" || die "simctl failed"
+DEVICES_JSON="$(perl -e 'alarm 120; exec @ARGV' xcrun simctl list devices available -j)" || die "simctl failed"
 IFS=$'\t' read -r UDID SIM_PICKED RUNTIME < <(PREF="$SIM_NAME" node -e '
   const j=JSON.parse(require("fs").readFileSync(0,"utf8"));
   const prefs=process.env.PREF?[process.env.PREF]:["iPhone 17 Pro","iPhone 18 Pro","iPhone 17"];
@@ -103,8 +103,8 @@ mkdir -p "$OUT"
 # ---- evidence manifest (written on every exit after this point) ---------------------------------------------------
 RESULT=failed BUNDLE_ID="" TEST_SUMMARY=""
 write_manifest() {
-  [ -n "$CONTENT_SIZE" ] && xcrun simctl ui "$UDID" content_size large >/dev/null 2>&1   # restore the default category
-  [ -n "${UDID:-}" ] && xcrun simctl status_bar "$UDID" clear >/dev/null 2>&1
+  [ -n "$CONTENT_SIZE" ] && with_deadline 120 xcrun simctl ui "$UDID" content_size large >/dev/null 2>&1   # restore the default category
+  [ -n "${UDID:-}" ] && with_deadline 120 xcrun simctl status_bar "$UDID" clear >/dev/null 2>&1
   M_CMD="$CMD" M_RESULT="$RESULT" M_LABEL="$LABEL" M_BRANCH="$(git rev-parse --abbrev-ref HEAD)" M_COMMIT="$(git rev-parse HEAD)" \
   M_DIRTY="$(git status --porcelain | wc -l | tr -d ' ')" M_PROJECT="$PROJECT" M_SCHEME="$SCHEME" M_SIM="$SIM_PICKED" M_RT="$RUNTIME" \
   M_UDID="$UDID" M_XCODE="$XCODE" M_APP="$APPEARANCE" M_LOCALE="$LOCALE" M_BUNDLE="$BUNDLE_ID" M_OUT="$OUT" M_TESTS="$TEST_SUMMARY" M_SIZE="$CONTENT_SIZE" M_ARGS="$(printf '%s\n' "${LAUNCH_ARGS[@]+"${LAUNCH_ARGS[@]}"}")" \
@@ -144,19 +144,26 @@ release_slot() { [ -n "$SLOT" ] && rm -rf "$SLOT"; SLOT=""; }
 reboot_sim() {
   echo "sim: rebooting $SIM_PICKED ($UDID)"
   with_deadline 90 xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
-  xcrun simctl boot "$UDID" >/dev/null 2>&1 || true
+  with_deadline 180 xcrun simctl boot "$UDID" >/dev/null 2>&1 || true
 }
 
 boot_sim() {
-  xcrun simctl boot "$UDID" >/dev/null 2>&1 || true            # already booted is fine
+  # Every simctl call has a deadline: on 01-02/12 a wedged CoreSimulatorService left
+  # `simctl boot` hanging for hours while holding all machine slots.
+  local brc=0
+  with_deadline 180 xcrun simctl boot "$UDID" >/dev/null 2>&1 || brc=$?   # already booted is fine
+  if [ "$brc" = 142 ]; then
+    echo "sim: simctl boot timed out (CoreSimulatorService may be wedged; ask the orchestrator to restart it)" >&2
+    RESULT=boot_failed; exit 1
+  fi
   if ! with_deadline 240 xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1; then
     reboot_sim
     with_deadline 240 xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || { RESULT=boot_failed; exit 1; }
   fi
-  xcrun simctl ui "$UDID" appearance "$APPEARANCE" >/dev/null 2>&1 || echo "sim: could not set appearance (continuing)"
-  if [ -n "$CONTENT_SIZE" ]; then xcrun simctl ui "$UDID" content_size "$CONTENT_SIZE" >/dev/null || { RESULT=content_size_failed; exit 1; }; fi
+  with_deadline 60 xcrun simctl ui "$UDID" appearance "$APPEARANCE" >/dev/null 2>&1 || echo "sim: could not set appearance (continuing)"
+  if [ -n "$CONTENT_SIZE" ]; then with_deadline 60 xcrun simctl ui "$UDID" content_size "$CONTENT_SIZE" >/dev/null || { RESULT=content_size_failed; exit 1; }; fi
   # Deterministic screenshots: standard status bar (cleared on exit).
-  xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 >/dev/null 2>&1 || true
+  with_deadline 60 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 >/dev/null 2>&1 || true
 }
 
 build_app() {
@@ -179,26 +186,26 @@ build_app() {
 
 run_app() {
   boot_sim
-  xcrun simctl install "$UDID" "$APP_PATH" || { RESULT=install_failed; exit 1; }
+  with_deadline 120 xcrun simctl install "$UDID" "$APP_PATH" || { RESULT=install_failed; exit 1; }
   local exe; exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")"
   xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate "process == \"$exe\"" >"$OUT/app.log" 2>&1 &
   local logpid=$!
   local lang="${LOCALE%%_*}"; [ "$LOCALE" = pt_BR ] && lang=pt-BR
-  xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+  with_deadline 120 xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
   # Any other user app left in the foreground would put a "◀ <app>" breadcrumb in the screenshot: terminate them (simulator only).
-  local others; others="$(xcrun simctl listapps "$UDID" 2>/dev/null | plutil -convert json -o - - 2>/dev/null | node -e '
+  local others; others="$(with_deadline 120 xcrun simctl listapps "$UDID" 2>/dev/null | plutil -convert json -o - - 2>/dev/null | node -e '
     let j={};try{j=JSON.parse(require("fs").readFileSync(0,"utf8"))}catch{}
     console.log(Object.entries(j).filter(([k,v])=>v.ApplicationType==="User"&&k!==process.argv[1]).map(([k])=>k).join("\n"))' "$BUNDLE_ID")"
-  while IFS= read -r other; do [ -n "$other" ] && xcrun simctl terminate "$UDID" "$other" >/dev/null 2>&1; done <<<"$others"
-  if ! xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "($lang)" -AppleLocale "$LOCALE" ${LAUNCH_ARGS[@]+"${LAUNCH_ARGS[@]}"} >"$OUT/launch.txt" 2>&1; then
+  while IFS= read -r other; do [ -n "$other" ] && with_deadline 120 xcrun simctl terminate "$UDID" "$other" >/dev/null 2>&1; done <<<"$others"
+  if ! with_deadline 120 xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "($lang)" -AppleLocale "$LOCALE" ${LAUNCH_ARGS[@]+"${LAUNCH_ARGS[@]}"} >"$OUT/launch.txt" 2>&1; then
     kill "$logpid" 2>/dev/null; cat "$OUT/launch.txt" >&2; RESULT=launch_failed; exit 1
   fi
   sleep "$WAIT"
   local shot; shot="$OUT/screenshot-$(tr ' ' '-' <<<"$SIM_PICKED")-$LOCALE-$APPEARANCE${CONTENT_SIZE:+-$CONTENT_SIZE}.png"
-  xcrun simctl io "$UDID" screenshot "$shot" >/dev/null 2>&1 || { kill "$logpid" 2>/dev/null; RESULT=screenshot_failed; exit 1; }
+  with_deadline 120 xcrun simctl io "$UDID" screenshot "$shot" >/dev/null 2>&1 || { kill "$logpid" 2>/dev/null; RESULT=screenshot_failed; exit 1; }
   # Still running? A crash during the wait is a failure, not a screenshot of the home screen.
   # Capture first: with pipefail, `grep -q` closing the pipe early would make a running app look dead (SIGPIPE).
-  local running; running="$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null)"
+  local running; running="$(with_deadline 120 xcrun simctl spawn "$UDID" launchctl list 2>/dev/null)"
   if ! grep -qF "UIKitApplication:$BUNDLE_ID[" <<<"$running"; then
     kill "$logpid" 2>/dev/null; echo "sim: the app is not running after ${WAIT}s (crash?) — see $OUT/app.log" >&2; RESULT=app_not_running; exit 1
   fi
