@@ -11,6 +11,7 @@ import XCTest
 /// Opt-in (~10 min, QRE P2-1): it runs only with `RM_GPS_ROUTE=1` in the runner (`sim.sh --gps-route` exports
 /// `TEST_RUNNER_RM_GPS_ROUTE=1`). Otherwise the class has no test at all instead of a skipped one, so `sim.sh all` (which fails any skip)
 /// stays green, and `sim.sh --only` of this class without the flag runs nothing and fails ("no tests ran").
+/// Do not add any other test to this class: without the flag the whole class is empty, so a test added here would silently never run.
 final class RunGPSRouteUITests: XCTestCase {
     static var enabled: Bool { ProcessInfo.processInfo.environment["RM_GPS_ROUTE"] == "1" }
     override class var defaultTestSuite: XCTestSuite { enabled ? super.defaultTestSuite : XCTestSuite(name: "RunGPSRouteUITests (opt-in: --gps-route)") }

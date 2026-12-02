@@ -60,6 +60,32 @@ final class PauseAndPersistTests: XCTestCase {
         XCTAssertEqual(store.loadActive()?.fixes.count, 31, "a pause writes everything")
     }
 
+    /// QRE P1-A: a run ended while paused (finish or discard) or erased never hands its idle mode to the next run in the same process.
+    func testANewRunNeverInheritsThePausedPrecision() throws {
+        let endings: [(String, (RunRecorder) throws -> Void)] = [
+            ("finish + close", { r in r.finish(); r.close() }),
+            ("discard", { r in r.discard() }),
+            ("erase", { r in try r.eraseAllRecordings() }),
+        ]
+        for (name, end) in endings {
+            let manager = FakeLocationManager()
+            let source = CoreLocationSource(info: ["UIBackgroundModes": ["location"]], manager: manager)
+            let r = RunRecorder(source: source, store: RecordingStore(directory: dir), clock: TestClock())
+            r.start(sessionId: nil, sessionDate: nil, steps: []); r.pause()
+            XCTAssertEqual(manager.desiredAccuracy, kCLLocationAccuracyHundredMeters, name)
+            try end(r)
+            XCTAssertEqual(manager.desiredAccuracy, kCLLocationAccuracyBest, "\(name): stopped at run precision")
+            r.start(sessionId: nil, sessionDate: nil, steps: [])
+            XCTAssertEqual(manager.desiredAccuracy, kCLLocationAccuracyBest, "\(name): the next run")
+            XCTAssertEqual(manager.distanceFilter, kCLDistanceFilterNone, "\(name): the next run")
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let src = SimulatedLocationSource(), r = RunRecorder(source: src, store: RecordingStore(directory: dir), clock: TestClock())
+        r.start(sessionId: nil, sessionDate: nil, steps: []); r.pause(); r.discard()
+        r.start(sessionId: nil, sessionDate: nil, steps: [])
+        XCTAssertFalse(src.idle, "the recorder itself asks every new run for run precision")
+    }
+
     /// After a killed process at most `persistInterval` of fixes is lost; the recording itself, its time and steps come back.
     func testAKilledProcessLosesAtMostTheLastInterval() throws {
         let clock = TestClock(), store = RecordingStore(directory: dir)

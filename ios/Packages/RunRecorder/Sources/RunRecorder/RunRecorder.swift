@@ -46,7 +46,7 @@ public final class RunRecorder {
     public func resumeIfNeeded() {
         guard state == nil, let saved = store.loadActive() else { return }
         state = saved
-        if saved.phase == .running { source.start() }
+        if saved.phase == .running { source.start(); source.setIdle(false) }
     }
 
     /// The finished recording in memory (e.g. restored after a process death on the report screen).
@@ -62,6 +62,7 @@ public final class RunRecorder {
                                reportedEventId: nil)
         persist()
         source.start()
+        source.setIdle(false)   // a new run never inherits the idle mode of a run that ended while paused (QRE P1-A)
     }
 
     public func pause() {

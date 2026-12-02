@@ -38,6 +38,7 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
 
     public func start() {
         updating = true
+        setIdle(false)   // a run always starts at run precision, whatever a previous paused run left (QRE P1-A)
         if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
         #if os(iOS)
         if configuration.backgroundUpdates {
@@ -55,6 +56,7 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
     public func stop() {
         updating = false
         manager.stopUpdatingLocation()
+        setIdle(false)
         #if os(iOS)
         backgroundSession?.invalidate(); backgroundSession = nil
         #endif
