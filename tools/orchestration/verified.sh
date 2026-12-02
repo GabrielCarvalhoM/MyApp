@@ -49,6 +49,9 @@ case "${1:-status}" in
     ( cd "$DIR/ios/App" && xcodebuild -project RepMile.xcodeproj -scheme RepMile -configuration "$cfg" -destination 'generic/platform=iOS' \
         -derivedDataPath "$dd" -allowProvisioningUpdates DEVELOPMENT_TEAM="$team" build -quiet ) || die "build failed"
     app="$(find "$dd/Build/Products/$cfg-iphoneos" -maxdepth 1 -name '*.app' | head -1)"
+    # #191: without the location background mode the iPhone suspends a run when the screen locks and the distance collapses to chords.
+    plutil -extract UIBackgroundModes json -o - "$app/Info.plist" 2>/dev/null | grep -q '"location"' \
+      || die "the built app has no UIBackgroundModes=location (#191); not installing"
     "$REPO/tools/device-lock/with-device.sh" integration --wait -- xcrun devicectl device install app --device "$dev" "$app" >/dev/null && echo "verified: installed $(git -C "$DIR" rev-parse --short HEAD) ($cfg) on the iPhone";;
   advance)
     sha="${2:?sha}"; git -C "$REPO" fetch -q origin "$INT"; sha="$(git -C "$REPO" rev-parse "$sha^{commit}")"

@@ -17,6 +17,7 @@
 #   --scheme <name>       default: the only scheme; several schemes → you must choose
 #   --sim "<name>"        simulator model (default $SIM_DEVICE, else first available of: iPhone 17 Pro, iPhone 18 Pro, iPhone 17)
 #   --package <dir>   test a Swift package (e.g. ios/Packages/RepMileUI) instead of the app project; `test` only
+#   --gps-route       also run the ~10 min GPS route UI test (opt-in; RunRecorder/Info.plist changes, post-integration, before a device build)
 #   --only <Target/Class[/test]>  test only these (repeatable; xcodebuild -only-testing) — never call xcodebuild test directly
 #   --appearance light|dark   (default light)     --locale pt_BR|en_US|es_ES   (default pt_BR)
 #   --wait <seconds>      time between launch and screenshot (default 8)
@@ -42,6 +43,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --project) PROJECT="$2"; shift 2;; --scheme) SCHEME="$2"; shift 2;; --sim) SIM_NAME="$2"; shift 2;;
     --package) PKG="$2"; shift 2;;
+    --gps-route) export TEST_RUNNER_RM_GPS_ROUTE=1; shift;;
     --only) ONLY+=("-only-testing:$2"); shift 2;;
     --appearance) APPEARANCE="$2"; shift 2;; --locale) LOCALE="$2"; shift 2;; --wait) WAIT="$2"; shift 2;;
     --session) SESSION="$2"; shift 2;; --out) OUT="$2"; shift 2;; --label) LABEL="$2"; shift 2;; --content-size) CONTENT_SIZE="$2"; shift 2;;
