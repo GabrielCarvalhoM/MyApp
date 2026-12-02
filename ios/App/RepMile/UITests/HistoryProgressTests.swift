@@ -42,6 +42,30 @@ final class HistoryProgressTests: XCTestCase {
         attach(app, "Histórico — vozes do atleta e do relógio")
     }
 
+    /// #186 (Histórico `687:2298`): a partial log of a due session (the real engine's record, `Captures/i186-partial-*`: today's strength with
+    /// two sets stated and 30 min, yesterday's run "Fiz só uma parte" with 25 min) is never "Não feito" in the athlete's voice. The row and the
+    /// voice say only what was declared; the Figma's "Parcial" waits for the engine's partial field (FD-3, #135).
+    @MainActor
+    func testAPartialLogSaysOnlyWhatTheAthleteDeclared() {
+        let app = launch("history-partial")
+        app.buttons["tab-history"].tap()
+        let strength = app.buttons["history-row-ob_cc16ce1b30beac486c48e56559"], run = app.buttons["history-row-ob_4351c6f773fa183ee0efeb0bd8"]
+        XCTAssertTrue(strength.waitForExistence(timeout: 10))
+        XCTAssertTrue(strength.label.contains("30 min · 2 séries"), strength.label)
+        XCTAssertFalse(strength.label.contains("Não feito"), strength.label)
+        XCTAssertTrue(run.exists)
+        XCTAssertTrue(run.label.contains("25:00"), run.label)
+        XCTAssertFalse(run.label.contains("Não feito"), run.label)
+        attach(app, "#186 Histórico — registros parciais")
+        strength.tap()
+        let voice = el(app, "history-voice-ATHLETE")
+        XCTAssertTrue(voice.waitForExistence(timeout: 5))
+        XCTAssertTrue(voice.label.contains("30 min"), voice.label)
+        XCTAssertFalse(voice.label.contains("Não feito"), voice.label)
+        XCTAssertFalse(voice.label.contains("Feito"), "a partial log is never said to be done: \(voice.label)")
+        attach(app, "#186 Histórico — detalhe: Você · 30 min")
+    }
+
     /// Scrolls until `e` lies whole in the band the athlete sees: below the sheet's navigation bar and above the keyboard. "Hittable" alone
     /// is not enough: a swipe can leave a row under the inline bar, which then takes the tap (the answer is never given).
     @MainActor

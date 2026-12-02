@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {athlete,ELIG,athleteA,CONSENTS} from '../../../../CoachingCore/test/v1int-helpers.mjs';
+import {athlete,ELIG,athleteA,CONSENTS,at} from '../../../../CoachingCore/test/v1int-helpers.mjs';
 import {URGENT_SIGNS} from '../../../../CoachingCore/src/v1-f08.mjs';
 import {warningSignSet,weekPlan,loggedEntries,PROJECTIONS_VERSION} from '../../CoachingPresentation/Facade/app-projections.mjs';
 
@@ -150,6 +150,41 @@ for(const [name,yes] of [['nf-hold-before-week1',null],['nf-hold-before-week1-ch
   save(name+'-presentation',t.it.presentation({actor:t.actor}),`#178 Lucas, plan starting ${start}: presentation`);
   const r=t.it.read({actor:t.actor});
   save(name+'-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(r.doc))},'#178: nothing logged yet');}}
+
+// 10. #186: partial logs of due sessions, as the app sends them, for Lucas starting on Tuesday 1 Dec (the schedule of section 9). Tuesday's run
+// with "Fiz só uma parte" (RunReportViewModel: completed false, the athlete's 25 min); Wednesday's strength session with only two sets of its
+// first exercise stated and 30 min (StrengthLogViewModel.actual: only stated sets; `completed` = every prescribed set stated, so false). Each
+// with the screen, through the engine. The record keeps both rows with completed false and the athlete's minutes and sets (asserted below).
+{const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
+ const mon0=d=>(new Date(d+'T12:00:00Z').getUTCDay()+6)%7,rot=(xs,s)=>xs.map(x=>(x-mon0(s)+7)%7).sort((a,b)=>a-b);
+ const asOf='2026-12-01',start=asOf,sch=golden.schedule,athleteIntake={...golden.athlete,eligibility:{...golden.athlete.eligibility,assessedAt:asOf},
+  goals:{...golden.athlete.goals,run:{kind:'RACE',event:{kind:'10K',date:'2027-02-14'}}}};
+ const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf,startDate:start,weeks:12,timezoneOffsetMinutes:-180,learningConsent:false,
+  athlete:athleteIntake,schedule:{...sch,runDays:rot(sch.runDays,start),strengthDays:rot(sch.strengthDays,start),longRunDay:rot([sch.longRunDay],start)[0]}};
+ const t=athlete({newId,id:golden.athlete.id,weeks:12,start:asOf+'T12:00:00-03:00'});
+ const o=t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c186-partial'});
+ if(o.status!=='PROPOSED')throw new Error('i186 '+o.status);
+ const week=t.api.sessions({actor:t.actor}).weeks[0].sessions;
+ const run=week.find(x=>x.sport==='RUN'&&x.date===start),str=week.find(x=>x.sport==='STRENGTH'&&x.prescription?.exercises?.length);
+ if(!run||!str)throw new Error('i186: no due run on the start day or no prescribed strength session in week 1');
+ const U={performance:'UNKNOWN',recovery:'UNKNOWN',effort:'UNKNOWN',nextDayFunction:'UNKNOWN'};
+ t.set(run.date,'20:30');
+ const r1=t.weekly(run.date,[{sessionId:run.id,occurrenceDate:run.date,observedAt:at(run.date,'20:25'),actual:{completed:false,minutes:25},response:U}]);
+ if(!r1.ok)throw new Error('i186 run '+JSON.stringify(r1.error??r1.status));
+ const ex=str.prescription.exercises[0],load=()=>({value:16,unit:'KG',convention:ex.load?.convention??'TOTAL'});
+ t.set(str.date,'08:40');
+ const r2=t.weekly(str.date,[{sessionId:str.id,occurrenceDate:str.date,observedAt:at(str.date,'08:35'),
+  actual:{completed:false,minutes:30,exercises:[{id:ex.id,sets:[{reps:5,load:load()},{reps:3,load:load()}]}]},response:U}]);
+ if(!r2.ok)throw new Error('i186 strength '+JSON.stringify(r2.error??r2.status));
+ save('i186-partial-plan',t.api.plan({actor:t.actor}),'#186 Lucas on Wednesday 2 Dec after two partial logs (run "Fiz só uma parte" 25 min; strength 2 sets, 30 min): plan view');
+ save('i186-partial-sessions',t.api.sessions({actor:t.actor}),'#186 after two partial logs: every week');
+ save('i186-partial-presentation',t.it.presentation({actor:t.actor}),'#186 after two partial logs: presentation');
+ save('i186-partial-week-plan',{ok:true,projections:PROJECTIONS_VERSION,...weekPlan(t.doc(),{today:t.api.plan({actor:t.actor}).view.today})},'#186 after two partial logs: projection weekPlan');
+ const r=t.it.read({actor:t.actor}),entries=loggedEntries(t.it.visible(r.doc));
+ save('i186-partial-logged',{ok:true,projections:PROJECTIONS_VERSION,entries},'#186 the record keeps both partial logs: completed false, the athlete\'s minutes and only the stated sets');
+ const er=entries.find(e=>e.sessionId===run.id),es=entries.find(e=>e.sessionId===str.id);
+ if(!er||er.completed!==false||er.minutes!==25)throw new Error('i186: the partial run is not kept as stated '+JSON.stringify(er));
+ if(!es||es.completed!==false||es.minutes!==30||es.exercises?.length!==1||es.exercises[0].sets.length!==2)throw new Error('i186: the partial strength log is not kept as stated '+JSON.stringify(es));}
 
 fs.writeFileSync(path.join(OUT,'INDEX.json'),JSON.stringify({generator:'ios/Packages/RepMileUI/Tools/capture-engine.mjs',files:index},null,1)+'\n');
 console.log(`${index.length} captures → ${path.relative(process.cwd(),OUT)||'.'}`);

@@ -111,8 +111,10 @@ struct HistoryRow: View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 7) {
-                    RMIconView(sport.icon, size: 16).foregroundStyle(entry.completed ? sport.color : RM.Palette.negativo)
-                    Text(title).rmText(.subtitulo, entry.completed ? RM.Palette.textoPrimario : RM.Palette.textoSecundario)
+                    // Only the athlete's own "não fiz" is drawn as not done; a partial log is what they did (#186).
+                    let notDone = entry.logged == .notDone
+                    RMIconView(sport.icon, size: 16).foregroundStyle(notDone ? RM.Palette.negativo : sport.color)
+                    Text(title).rmText(.subtitulo, notDone ? RM.Palette.textoSecundario : RM.Palette.textoPrimario)
                     if HistoryDigest.isImported(entry) { TagLabel(text: L.t("history.filter.imported")) }
                 }
                 let line = HistoryRowDetail.line(entry)
