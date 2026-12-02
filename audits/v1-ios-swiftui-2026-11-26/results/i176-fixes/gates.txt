@@ -1,16 +1,14 @@
-# #176 #177 #181 (teste do fundador no iPhone, 01/12) · código em 2aa19c35 (commits seguintes: só evidência)
-guard: 1715 caminhos alterados · 1715 OK · 0 exigem aprovação · 0 proibidos · exit 0
-swift-size: 204 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline (maiores deste incremento: WeekPanels 234, PlanWeekView 176, PlanPhasesModel 162)
-copy: 1241 chaves x 3 idiomas; novas chaves en/es = PENDING_TRANSLATION (66 exercícios, plan.phases.*, plan.month.*)
-  merge da base (#170, #183): o #183 tinha editado Localizable.strings sem o copy.psv; copy.psv voltou a gerar exatamente as strings da base
-  (35 chaves restauradas, 14 removidas, profile.consent.COACHING = Treino) + as deste incremento; única diferença intencional: exercise.dead-bug pt-BR "Inseto morto"
-RepMileUI unit tests (xcodebuild test -scheme RepMileUI, RepMile-C-i176, 2aa19c35): Executed 367 tests, with 0 failures (unit-tests.txt)
-  novos: PlanI176Tests 9, ExerciseNameTests 4 (lê CoachingCore/r7/b0/REPERTOIRE_CATALOG_B0.json: 76 ids, todos com nome pt-BR)
-XCUITest: PlanI176UITests 5 + TodayFocusUITests 6 (testSwipeMovesTheFocus substituído por testSwipeScrollsTheStripWithoutMovingTheFocus)
-sim.sh all --sim RepMile-C-i176 em 2aa19c35: exit 0 · 125/125 passed · 0 failed · 0 skipped · sim-manifest-all.json
-  simulador: RepMile-C-SwiftUI ficou ocupado por um runner travado de outro agente (PID 31554, laço de swipe por 3h40) e depois preso em
-  "Shutting Down" no CoreSimulator; as rodadas foram no simulador dedicado RepMile-C-i176 (mesmo iPhone 18 Pro / iOS 27.2).
-  Rodadas anteriores: f5ba1b6d em RepMile-C-SwiftUI 119/120 (ExecutionAndSafetyTests.testPlannedStrengthConfirmedAsPrescribed instável;
-  a suíte passou 11/11 duas vezes em seguida); f5ba1b6d em RepMile-C-i176 116/120 (AppearanceUITests: XCUIDevice.appearance sem efeito no
-  simulador recém-criado; passou 125/125 na rodada final).
-captures/: claro e escuro, nome com o nó do Figma, meia resolução, SHA256SUMS (captures.sh)
+# #176 #177 #181 + correções da QRE do #190 · código em ba134d0b (base #187 mesclada; commits seguintes: só evidência)
+Todos os testes rodaram só pelo tools/orchestration/sim.sh (vagas da máquina), na árvore limpa (uncommittedFiles 0), simulador RepMile-C-i176.
+guard: 1789 caminhos alterados · 1789 OK · 0 exigem aprovação · 0 proibidos · exit 0
+swift-size: 213 arquivos Swift em HEAD · limite 350 · 0 acima do limite fora do baseline (maiores deste incremento: WeekPanels 234, PlanWeekView 177, PlanPhasesModel 170)
+RepMileUI unit (sim.sh test --scheme RepMileUIUnitTests, workspace de scratch com o pacote; unit-manifest.json): 397/397 · unit-tests.txt
+  novos na QRE: PlanI176ReviewTests 5 (race29: antes do início sem "Em curso"/"Agora"; 5 semanas, 4 fases; janeiro com sessões depois da prova;
+  revisão semanal; copy.psv = Localizable.strings dos três idiomas, com o fallback de PENDING_TRANSLATION)
+sim.sh all --scheme RepMile --sim RepMile-C-i176 em ba134d0b: exit 0 · 129/129 passed · 0 failed · 0 skipped · sim-manifest-all.json
+sim.sh test --appearance dark em ba134d0b: 124/129; os 5 que falham são AppearanceUITests (XCUIDevice.appearance sem efeito no simulador
+  recém-criado); a rodada clara anterior teve as mesmas 5 falhas e, depois de reiniciar o simulador, a rodada clara final passou 129/129.
+  Essa rodada escura serve só para as capturas escuras (sim-manifest-test-dark.json).
+captures/: 15 telas × claro/escuro, extraídas dos Tests.xcresult das rodadas do sim.sh (captures.sh), meia resolução, SHA256SUMS
+  regra 12 (QRE): Fases antes do início e janeiro do race29 → "i176 596-2125 fases antes do início race29", "i176 596-1812 janeiro race29*"
+copy: o copy.psv parte da base (#187) com as chaves deste incremento; Dead bug, Dead bug (técnica) e Bird dog (card #194, provisório)
