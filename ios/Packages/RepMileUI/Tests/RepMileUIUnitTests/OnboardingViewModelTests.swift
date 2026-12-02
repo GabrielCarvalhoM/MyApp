@@ -37,12 +37,19 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(m.step, .train)
     }
 
-    func testTheStartIsTheNextMondayAndARaceBeyondSixteenWeeksBlocks() {
+    func testTheStartIsTheAthletesAndARaceBeyondSixteenWeeksBlocks() {
         let m = vm()
-        XCTAssertEqual(m.startDay, "2026-10-26")
+        XCTAssertNil(m.startDay, "#178: nothing is preselected")
         m.draft = OnboardingTests.lucas()
+        XCTAssertEqual(m.startDay, "2026-10-26", "Lucas chose \"Próxima segunda-feira\"")
         XCTAssertEqual(m.planWeeks, 8)
+        // #178: 04 accepts a race some start of 11b (today to +28, Saturday 21 Nov) holds within 16 weeks; 11b then offers only those starts.
         m.draft.raceDay = "2027-03-07"
+        XCTAssertFalse(m.raceBeyondPlan, "a start on 21 Nov holds it (day 106)")
+        XCTAssertEqual(m.startIssue, .raceBeyondPlan, "but not from Monday 26 Oct")
+        XCTAssertEqual(m.heldReason, .startDate)
+        XCTAssertEqual(m.startOptions.map(\.available), [false, false, true])
+        m.draft.raceDay = "2027-03-13"   // 21 Nov + 112 days: no start of the window holds it
         XCTAssertTrue(m.raceBeyondPlan)
         m.walk(to: .raceDate)
         XCTAssertFalse(m.canContinue, "`838:3864`: Continuar disabled")

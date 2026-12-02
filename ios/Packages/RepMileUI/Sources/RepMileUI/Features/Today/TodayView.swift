@@ -49,12 +49,18 @@ struct TodayView: View {
                     }
                     actions(content)
                     if let race = content.race { raceCard(race, content: content).padding(.top, 28).padding(.horizontal, RM.Space.gutter).id(TodayAnchor.race) }
-                    VStack(spacing: 16) {
-                        RMDivider()
-                        Button(action: openChanges) { ChevronRow(title: L.t("today.changed.title"), detail: L.t("today.changed.detail")) }
-                            .buttonStyle(.plain).accessibilityIdentifier("today-changed")
+                    // #175 A (`1791:4888`): before the plan's first day the entry is "Algo mudou antes de começar?", closed behind
+                    // `PreStartSafetyGate` until #161 (QRE #187 P1-2): before the start Hoje shows the date and the way to the Plano only.
+                    let notStarted = PlanStart.notStarted(plan) != nil
+                    if !notStarted || PreStartSafetyGate.isOpen {
+                        VStack(spacing: 16) {
+                            RMDivider()
+                            Button(action: openChanges) { ChevronRow(title: L.t(notStarted ? "today.changed.title.beforeStart" : "today.changed.title"),
+                                                                     detail: L.t("today.changed.detail")) }
+                                .buttonStyle(.plain).accessibilityIdentifier("today-changed")
+                        }
+                        .padding(.top, 22).padding(.horizontal, 24)
                     }
-                    .padding(.top, 22).padding(.horizontal, 24)
                 }
             }
             .scrollIndicators(.hidden)
@@ -165,16 +171,20 @@ struct TodayView: View {
                 .id(pending.decisionId)
         case .state(.pendingConfirmation):
             StateBanner(tone: .milestone, icon: .marco, title: L.t("state.pending.title"), message: L.t("state.pending.body"),
-                        actionTitle: L.t("state.pending.action"), action: openChanges)
+                        actionTitle: changesAction(plan).map { _ in L.t("state.pending.action") }, action: changesAction(plan))
         case .state(.returning):
             StateBanner(tone: .neutral, icon: .repetir, title: L.t("state.returning.title"), message: L.t("state.returning.body"))
         case .state(.needsInput):
             StateBanner(tone: .neutral, icon: .lista, title: L.t("state.needsInput.title"), message: L.t("state.needsInput.body"),
-                        actionTitle: L.t("state.needsInput.action"), action: openChanges)
+                        actionTitle: changesAction(plan).map { _ in L.t("state.needsInput.action") }, action: changesAction(plan))
         case .state:
             EmptyView()
         }
     }
+
+    /// QRE #187 P2-A: a banner offers "Algo mudou?" only where it may open (`PlanStart.changesOpen`); before the start with the gate closed it
+    /// has no action rather than an inert one.
+    private func changesAction(_ plan: PlanView?) -> (() -> Void)? { PlanStart.changesOpen(plan) ? openChanges : nil }
 
     @ViewBuilder private func gateBanner(_ gate: NotStartableReason) -> some View {
         switch gate {
@@ -183,7 +193,7 @@ struct TodayView: View {
                 .accessibilityIdentifier("banner-outside-scope")
         case .screenRequired:
             StateBanner(tone: .safety, icon: .lista, title: L.t("state.screenRequired.title"), message: L.t("state.screenRequired.body"),
-                        actionTitle: L.t("state.screenRequired.action"), action: openChanges)
+                        actionTitle: changesAction(model.plan).map { _ in L.t("state.screenRequired.action") }, action: changesAction(model.plan))
         case .clockUntrusted:
             StateBanner(tone: .neutral, icon: .relogio, title: L.t("state.clock.title"), message: L.t("reason.CLOCK_UNTRUSTED"))
         default:

@@ -158,8 +158,8 @@ struct TodayContent: Equatable {
         } else if let m = todayMarks.first {
             lead = todayMarks.allSatisfy { $0.status == .done || $0.status == .missed } ? L.t("today.hero.done") : L.t("today.hero.one")
             rest = L.f("today.hero.single", m.title)
-        } else if beforeStart, let first = days.first(where: { !$0.isRest }) {
-            (lead, rest) = Self.eveHero(first, today: today)
+        } else if beforeStart, let s = plan.week?.startDate {
+            (lead, rest) = Self.eveHero(start: s, first: days.first(where: { !$0.isRest }), today: today)
         } else {
             lead = L.t("today.hero.rest")
             let upcoming = days.first { $0.date > today && !$0.isRest }
@@ -247,6 +247,12 @@ enum TodayBanner: Equatable {
 }
 
 extension TodayContent {
+    /// #175 A: before the plan's first day, NEEDS_INPUT left by a HOLD that asks nothing (the engine holding a report before week 1, #160:
+    /// `missingInputs` empty) is no question for the athlete, so "Falta uma resposta sua" (`598:2601`) is never shown for it (QRE #187 P3-1).
+    static func heldNothingToAnswer(_ plan: PlanView) -> Bool {
+        PlanStart.notStarted(plan) != nil && plan.state == .needsInput && plan.lastDecision?.status.raw == "HOLD" && (plan.question?.missingInputs ?? []).isEmpty
+    }
+
     /// Today's banners, in order: a hold at URGENT_CARE_ADVISED first and never hidden, not even by a host gate (QRE P3-2); then the host's
     /// gate; else the plan state's own banner (the urgent banner already stands for a blocked plan).
     static func banners(plan: PlanView, gate: NotStartableReason?) -> [TodayBanner] {
@@ -254,7 +260,7 @@ extension TodayContent {
         var out: [TodayBanner] = urgent ? [.urgentHold] : []
         if let gate, gate != .blocked {
             out.append(.gate(gate))
-        } else if !urgent, [ClientState.blocked, .pendingConfirmation, .returning, .needsInput].contains(plan.state) {
+        } else if !urgent, [ClientState.blocked, .pendingConfirmation, .returning, .needsInput].contains(plan.state), !heldNothingToAnswer(plan) {
             out.append(.state(plan.state))
         }
         return out

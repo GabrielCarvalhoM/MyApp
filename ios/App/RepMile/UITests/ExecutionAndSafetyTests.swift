@@ -265,7 +265,8 @@ final class ExecutionAndSafetyTests: XCTestCase {
 
     @MainActor
     private func openPlannedStrength() -> XCUIApplication {
-        let app = launch("first-week")
+        // Week 1 under way: before the plan's first day ("first-week") nothing of it starts (#175 A).
+        let app = launch("week1-under-way")
         app.buttons["tab-plan"].tap()
         let row = app.buttons["plan-session-w0-str-d2"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))

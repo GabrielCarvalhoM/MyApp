@@ -22,12 +22,14 @@ final class WeeksToRaceTests: XCTestCase {
 
     func testScreen04ReadsFiveWeeksWhileThePlanRequestsTheEnginesEight() {
         let m = OnboardingViewModel(writer: FixtureCoachingWriter(store: Repo.store), store: MemoryOnboardingStore(), athleteId: "i159", now: tuesday)
-        XCTAssertEqual(m.startDay, "2026-12-07")
+        XCTAssertNil(m.startDay)
         m.draft = OnboardingTests.lucas()
+        m.draft.pickStart(.nextMonday, day: "2026-12-07")   // "Próxima segunda-feira" chosen on this Tuesday
+        XCTAssertEqual(m.startDay, "2026-12-07")
         m.draft.raceDay = "2027-01-05"
         XCTAssertEqual(m.weeksToRace, 5, "04 / 08: \"5 semanas até lá\", not 8")
         XCTAssertEqual(m.planWeeks, 8, "the request: the shortest horizon the engine accepts for this race")
-        m.draft.raceDay = "2027-03-29"
+        m.draft.raceDay = "2027-04-20"   // #178: 112 days after the last start 11b offers (Tuesday 29 Dec)
         XCTAssertNil(m.weeksToRace, "a race beyond the longest plan has no weeks line (`838:3864` instead)")
         XCTAssertTrue(m.raceBeyondPlan)
     }

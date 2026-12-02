@@ -87,6 +87,18 @@ public extension Scenario {
                                                 allWeeks: .file("double-day-strength-done-sessions"), presentation: .file("double-day-strength-done-presentation"),
                                                 history: base.history, logged: .file("double-day-strength-done-logged"),
                                                 weekPlan: .file("double-day-strength-done-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// #178: Lucas starting on the day picked on 11b (`Captures/i178-*`, real engine, schedule counted from the start): "Hoje" on Tuesday
+    /// 1 Dec (week 1 from today) and Thursday 3 Dec picked on that Tuesday (before week 1, #175 A).
+    static let startToday = Scenario(id: "i178-today-onboarded", title: "Cadastro · plano começa hoje", plan: .file("i178-today-plan"),
+                                     allWeeks: .file("i178-today-sessions"), presentation: .file("i178-today-presentation"), history: base.history,
+                                     logged: .file("i178-today-logged"), weekPlan: .file("i178-today-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    static let startThursday = Scenario(id: "i178-thu-onboarded", title: "Cadastro · plano começa quinta", plan: .file("i178-thu-plan"),
+                                        allWeeks: .file("i178-thu-sessions"), presentation: .file("i178-thu-presentation"), history: base.history,
+                                        logged: .file("i178-thu-logged"), weekPlan: .file("i178-thu-week-plan"), hostGate: .none, pendingReports: 0, healthQueued: 0)
+    /// Week 1 under way (Tuesday 17, the real engine's plan after a kept "Não estou 100%"): its sessions can start, unlike the eve of week 1.
+    static let weekOneUnderWay = Scenario(id: "week1-under-way", title: "Semana 1 em curso · terça", plan: .file("actions-D2-plan-after-nf"),
+                                          allWeeks: base.allWeeks, presentation: .file("04-presentation-after-onboard"), history: base.history,
+                                          logged: .file("P-logged-two-voices"), weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
     static let firstWeek = Scenario(id: "first-week", title: "Plano criado · véspera da semana 1", plan: .file("02-plan-w0"), allWeeks: base.allWeeks,
                                     presentation: .file("04-presentation-after-onboard"), history: base.history, logged: .file("P-logged-two-voices"),
                                     weekPlan: base.weekPlan, hostGate: .none, pendingReports: 0, healthQueued: 0)
@@ -149,7 +161,7 @@ public extension Scenario {
     }
     static let zoneVariants = ["age30", "declared", "custom", "strap-above", "strap-below", "lab", "conflict", "noage", "hold", "optical", "after-erase"]
 
-    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .doubleDay, .doubleDayStrengthDone, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
+    static let all: [Scenario] = zoneVariants.map(zones) + [.today, .weekDone, .historyUnplanned, .historyConflict, .firstWeek, .lucasOnboarded, .lucas10Onboarded, .race29Onboarded, .startToday, .startThursday, .weekOneUnderWay, .doubleDay, .doubleDayStrengthDone, .blocked, .blockedUrgent, .blockedAfterErase, .returning, .pending, .needsInput, .screenRequired, .restartOutsideScope,
                                   .clockUntrusted, .notEnrolled, .accountErased, .staleVersion, .integrityFailure, .recordLost]
 
     static func named(_ id: String?) -> Scenario { all.first { $0.id == id } ?? .today }
