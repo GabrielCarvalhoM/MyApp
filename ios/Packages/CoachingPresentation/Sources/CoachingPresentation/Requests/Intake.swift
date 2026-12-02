@@ -136,10 +136,18 @@ public struct PerformanceAnchor: Codable, Equatable, Sendable {
     public var lab: LabReport?
     /// CCP-ONB-1 (Figma 24 "Condições"): `[]` = "Normais"; `nil` = not asked. A condition makes the result not comparable for calibration.
     public var conditions: [RunCondition]?
+    /// CCP-ANCHOR-1 (#179, SSCTR I179 A): the facts the engine's recent-race reading needs (`r6-intake` V1CP E2: `sport` RUN, `completed`
+    /// true, `durationMinutes`). Additive and optional: `nil` is OMITTED, never `false` (a result the athlete did not say was tolerated is not
+    /// "not completed"). The calibration reads `seconds` first and treats a missing `completed` as completed, so it is unchanged.
+    public var sport: String?
+    public var completed: Bool?
+    public var durationMinutes: Double?
     public init(id: String? = nil, kind: String, distance: String? = nil, seconds: Double? = nil, date: String, measurement: String? = nil,
-                rpe: Double? = nil, tolerated: Bool? = nil, heartRate: AnchorHeartRate? = nil, lab: LabReport? = nil, conditions: [RunCondition]? = nil) {
+                rpe: Double? = nil, tolerated: Bool? = nil, heartRate: AnchorHeartRate? = nil, lab: LabReport? = nil, conditions: [RunCondition]? = nil,
+                sport: String? = nil, completed: Bool? = nil, durationMinutes: Double? = nil) {
         self.id = id; self.kind = kind; self.distance = distance; self.seconds = seconds; self.date = date; self.measurement = measurement
         self.rpe = rpe; self.tolerated = tolerated; self.heartRate = heartRate; self.lab = lab; self.conditions = conditions
+        self.sport = sport; self.completed = completed; self.durationMinutes = durationMinutes
     }
 }
 public struct AnchorHeartRate: Codable, Equatable, Sendable {
