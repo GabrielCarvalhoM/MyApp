@@ -1,0 +1,12 @@
+#161 gates (engine ac208aeb, I161-REDFLAG-AMENDMENT-8 1d19b7f4, integrity pointer 7dee7087, SANITIZATION-8 18dd77e2)
+
+gate                                   command                                                   result
+failing-first                          v1i161-redflag-before-week1.test.mjs on 99ed8ad3          2/3 fail (before week 1: HOLD), the parity test passes   failing-first-161.txt
+CoachingCore active suite              (cd CoachingCore && npm test)          on 18dd77e2        1996/1996 pass (QRE-AIF-01 and QRE-CORE-R2-01 included: a malformed review still decides nothing)   suite-final.txt
+CoachingCore historical                npm run test:historical                on 18dd77e2        53/53                                              historical-run.txt
+amendment verifier                     node CoachingCore/scripts/v1-i161-amendment.mjs --check   91/91 identical; bundle 060b8c55 as recorded; 1 amended file   amendment-8-check.txt
+CoachingHost bundle                    build.sh --twice                                          deterministic; manifest checked; 98/98 fixtures equal   coachinghost-build.txt
+Swift packages                         swift-packages.sh --fronts=test        on 18dd77e2        CoachingPresentation 29, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14: PASS;
+                                                                                                 CoachingHost 69, 0 failures, 1 skipped = the documented opt-in real-Keychain test   swift-packages.txt
+simulator                              sim.sh all --sim RepMile-INT                              88/88 passed, 0 skipped, on 18dd77e2 (orchestration sim.sh with machine slots)   sim-all.txt, sim-manifest.json
+                                                                                                 (RepMile-C-SwiftUI held 4 h by another session's xcodebuild: launch_failed, Mach -308; moved to the INT simulator)
