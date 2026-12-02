@@ -157,6 +157,7 @@ struct AppTabs: View {
     @State private var afterDismiss: (() -> Void)?
     @State private var runLaunch: Launch?
     @State private var planSegment: PlanScreen.Segment = .week
+    @State private var progressTab: ProgressScreen.Tab = .general
     /// Set only by the Debug `-route today/week` (#98) or `today/race` (#122).
     @State private var todayScrollTo: TodayAnchor?
     #if DEBUG
@@ -221,7 +222,7 @@ struct AppTabs: View {
                             .navigationDestination(for: Route.self, destination: destination)
                     }
                 case .history: NavigationStack { HistoryScreen().tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom)) }
-                case .progress: NavigationStack { ProgressScreen().tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom)) }
+                case .progress: NavigationStack { ProgressScreen(tab: progressTab).tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom)) }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -289,7 +290,7 @@ struct AppTabs: View {
     private func apply(_ route: DebugRoute) {
         guard runLaunch == nil, sheet == nil, DebugRoute.claim() else { return }   // a resumed recording comes first; once per process
         let landing = route.landing(current: model.plan?.week?.sessions ?? [], weeks: model.weeks)
-        planSegment = landing.planSegment; todayScrollTo = landing.todayScrollTo
+        planSegment = landing.planSegment; progressTab = landing.progressTab; todayScrollTo = landing.todayScrollTo
         todayPath = landing.todayPath; planPath = landing.planPath; tab = landing.tab
         switch route {
         case .run:

@@ -6,24 +6,28 @@ import SwiftUI
 /// time split, the capacity range for the plan's race and the main loads. Corrida (`729:478`, partial): the capacity range, the estimates by
 /// distance and the results the athlete ran. Força (`730:748`, partial): every main load and the sets by muscle. Hidden in V1: watch signals
 /// (`notInV1`), "Mapa híbrido" (GAP-25), time in zone (C10). The plan-scenario forecast is in no Progresso frame and is not shown.
+/// #208: every card drawn is always on screen, with the record's value (zero included) or its empty state (`ProgressCardStates`).
 struct ProgressScreen: View {
     enum Tab: String, CaseIterable { case general, run, strength }
 
     @Environment(AppModel.self) private var model
-    @State private var tab: Tab = .general
+    @State private var tab: Tab
     @State private var drawn = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var calibration: RunCalibration? { model.presentation?.readings?.runCalibration }
+    /// `tab`: the tab shown first (Geral; the Debug `-route progress/…` may open another, as Plano's segments).
+    init(tab: Tab = .general) { _tab = State(initialValue: tab) }
+
     private var digest: ProgressDigest {
         ProgressDigest(weeks: model.weeks, logged: model.logged, weekPlan: model.weekPlan, today: model.plan?.today, currentIndex: model.plan?.weekIndex,
                        totalWeeks: model.plan?.weeks)
     }
-    private var loads: [LoadProgress] { LoadProgress.from(model.logged?.entries ?? []) }
-    private var capacity: (String, DistanceEstimate)? {
-        guard let k = ProgressDigest.goalEvent(weeks: model.weeks, forecast: model.presentation?.readings?.runForecast), let e = calibration?.estimates?[k] else { return nil }
-        return (k, e)
+    /// #208: each card's value or empty state, decided once (pure, `ProgressCardStates`).
+    private func states(_ d: ProgressDigest) -> ProgressCardStates {
+        ProgressCardStates(digest: d, weeks: model.weeks, entries: model.logged?.entries ?? [], readings: model.presentation?.readings, paused: paused)
     }
+    /// A hold, a block or a run-safety gate (nil plan included: fail closed): counts and empty states promise nothing (QRE #213 P1).
+    private var paused: Bool { model.countPaused }
 
     var body: some View {
         ScrollView {
@@ -52,29 +56,27 @@ struct ProgressScreen: View {
     }
 
     @ViewBuilder private var general: some View {
-        let d = digest
+        let d = digest, st = states(d)
         if !d.weeks.isEmpty {
-            ProgressSummaryCards(d: d)
-            ProgressConstancy(d: d)
-            ProgressPlannedDone(d: d, drawn: drawn).padding(.top, 24)
+            ProgressSummaryCards(d: d, paused: paused)
+            ProgressConstancy(d: d, paused: paused)
+            ProgressPlannedDone(d: d, split: st.split, drawn: drawn).padding(.top, 24)
         }
-        if let (k, e) = capacity { ProgressCapacityCard(kind: k, estimate: e, more: { tab = .run }) }
-        if !loads.isEmpty {
-            ProgressLoadsCard(loads: Array(loads.prefix(3)), more: { tab = .strength }).padding(.top, 24)
-        }
+        if let c = st.capacity { ProgressCapacityCard(capacity: c, more: { tab = .run }) }
+        ProgressLoadsCard(state: st.loads.map { Array($0.prefix(3)) }, more: { tab = .strength }).padding(.top, 24)
     }
 
     @ViewBuilder private var run: some View {
-        if let (k, e) = capacity { ProgressCapacityCard(kind: k, estimate: e) }
-        if let est = calibration?.estimates, !est.isEmpty { ProgressEstimatesCard(estimates: est).padding(.top, 24) }
-        if let r = calibration?.actualResults, !r.isEmpty { ProgressResultsCard(results: r).padding(.top, 16) }
+        let st = states(digest)
+        if let c = st.capacity { ProgressCapacityCard(capacity: c) }
+        ProgressEstimatesCard(state: st.estimates).padding(.top, 24)
+        ProgressResultsCard(state: st.results).padding(.top, 16)
     }
 
     @ViewBuilder private var strength: some View {
-        if !loads.isEmpty { ProgressLoadsCard(loads: loads).padding(.top, 20) }
-        if let s = model.presentation?.readings?.strengthExposure, s.isDescriptiveOnly, let planned = s.planned?.byPrimaryMuscle, !planned.isEmpty {
-            ProgressStrengthExposureCard(exposure: s, planned: planned).padding(.top, 16)
-        }
+        let st = states(digest)
+        ProgressLoadsCard(state: st.loads).padding(.top, 20)
+        ProgressStrengthExposureCard(state: st.exposure).padding(.top, 16)
     }
 }
 

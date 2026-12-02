@@ -10,6 +10,9 @@ struct PlanMonthView: View {
     let logged: LoggedEntries?
     let weekPlan: [WeekPlanEntry]
     var currentIndex: Int?
+    /// QRE #213: a hold/block/run-safety gate pauses the count; any host gate drops "Próxima".
+    var paused = false
+    var gated = false
     @State private var offset = 0
 
     private var model: PlanMonthModel { PlanMonthModel(weeks: weeks, today: today, weekPlan: weekPlan, offset: offset) }
@@ -52,7 +55,8 @@ struct PlanMonthView: View {
                 }
             }
             .padding(.top, 14)
-            let notes = PlanMonthNotes(weeks: weeks, weekPlan: weekPlan, logged: logged, today: today, currentIndex: currentIndex, isInMonth: m.isInMonth)
+            let notes = PlanMonthNotes(weeks: weeks, weekPlan: weekPlan, logged: logged, today: today, currentIndex: currentIndex, isInMonth: m.isInMonth,
+                                      paused: paused, gated: gated)
             if let note = notes.note {
                 Text(note).rmText(.detalhe, RM.Palette.textoTerciario).fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10).padding(.horizontal, 6).accessibilityIdentifier("plan-month-note")

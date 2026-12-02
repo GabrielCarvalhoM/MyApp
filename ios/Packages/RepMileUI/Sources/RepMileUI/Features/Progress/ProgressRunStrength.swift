@@ -2,24 +2,27 @@ import CoachingPresentation
 import SwiftUI
 
 /// "Corrida · capacidade atual estimada" (`728:331`) for the plan's race distance: the range is the message (central never alone, never a
-/// promise). No goal marker: the goal time is not in the contract (K2). An unavailable estimate shows its reason, never a number.
+/// promise). No goal marker: the goal time is not in the contract (K2). An unavailable estimate shows its reason, never a number; no
+/// estimate at all shows the card's empty state (#208).
 struct ProgressCapacityCard: View {
-    let kind: String
-    let estimate: DistanceEstimate
+    let capacity: ProgressCardStates.Capacity
     var more: (() -> Void)?
+    private var kind: String { capacity.kind }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L.f("progress.capacity.label", L.code("event", Code(raw: kind)) ?? kind)).rmText(.micro, RM.Palette.textoTerciario)
-            if estimate.status.raw == "AVAILABLE", let lo = estimate.lowSeconds, let hi = estimate.highSeconds {
+            if let estimate = capacity.estimate, estimate.status.raw == "AVAILABLE", let lo = estimate.lowSeconds, let hi = estimate.highSeconds {
                 Text(Fmt.clock(lo) + "–" + Fmt.clock(hi)).rmText(.numeroXL).lineLimit(1).minimumScaleFactor(0.6)
                 HStack { Spacer(); Text(L.t("progress.capacity.faster")).rmText(.tab, RM.Palette.textoTerciario) }
                 band(lo: lo, hi: hi, central: estimate.centralSeconds)
                 if let c = estimate.centralSeconds {
                     Text(L.f("progress.capacity.note", Fmt.clock(c))).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
                 }
-            } else {
+            } else if let estimate = capacity.estimate {
                 Text(L.code("progress.estimate.unavailable", estimate.reason) ?? L.t("progress.estimate.unavailable")).rmText(.detalhe, RM.Palette.textoSecundario)
                     .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ProgressEmptyText(key: capacity.emptyKey)
             }
             if let more {
                 RMDivider().padding(.top, 6)
@@ -61,14 +64,18 @@ struct ProgressCapacityCard: View {
 /// "Força · cargas principais" (`728:355`): per exercise, the latest logged load at its most logged repetitions, the change since the
 /// first comparable record, and the last three loads as small bars. Descriptive: no 1RM, no recommendation.
 struct ProgressLoadsCard: View {
-    let loads: [LoadProgress]
+    let state: CardState<[LoadProgress]>
     var more: (() -> Void)?
     var body: some View {
         RMCard {
             Text(L.t("progress.loads.label")).rmText(.micro, RM.Palette.textoTerciario)
-            ForEach(Array(loads.enumerated()), id: \.element.exerciseId) { i, l in
-                if i > 0 { RMDivider() }
-                row(l)
+            switch state {
+            case .value(let loads):
+                ForEach(Array(loads.enumerated()), id: \.element.exerciseId) { i, l in
+                    if i > 0 { RMDivider() }
+                    row(l)
+                }
+            case .empty(let key): ProgressEmptyText(key: key)
             }
             if let more {
                 RMDivider()
@@ -117,10 +124,12 @@ struct ProgressLoadsCard: View {
 
 /// "Estimativas de prova" (Corrida, `729:478`): every distance the engine estimates, range first; an unavailable one says why.
 struct ProgressEstimatesCard: View {
-    let estimates: [String: DistanceEstimate]
+    let state: CardState<[String: DistanceEstimate]>
+    private var estimates: [String: DistanceEstimate] { if case .value(let e) = state { e } else { [:] } }
     var body: some View {
         RMCard {
             Text(L.t("progress.estimates.title")).rmText(.subtitulo)
+            if case .empty(let key) = state { ProgressEmptyText(key: key) }
             ForEach(["5K", "10K", "HALF_MARATHON", "MARATHON"].filter { estimates[$0] != nil }, id: \.self) { k in
                 let e = estimates[k]!
                 HStack(alignment: .firstTextBaseline) {
@@ -143,10 +152,12 @@ struct ProgressEstimatesCard: View {
 
 /// "Resultados e marcas registradas" (Corrida, `729:478`): results the athlete ran, never estimates.
 struct ProgressResultsCard: View {
-    let results: [RunResult]
+    let state: CardState<[RunResult]>
+    private var results: [RunResult] { if case .value(let r) = state { r } else { [] } }
     var body: some View {
         RMCard {
             Text(L.t("progress.results")).rmText(.subtitulo)
+            if case .empty(let key) = state { ProgressEmptyText(key: key) }
             ForEach(Array(results.enumerated()), id: \.offset) { _, x in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -164,29 +175,46 @@ struct ProgressResultsCard: View {
 
 /// "Séries por grupo" (Força, `730:748`): planned and executed sets by primary muscle, descriptive only.
 struct ProgressStrengthExposureCard: View {
-    let exposure: StrengthExposure
-    let planned: [String: Double]
+    let state: CardState<ProgressCardStates.Exposure>
     var body: some View {
         RMCard {
             Text(L.t("progress.strength")).rmText(.subtitulo)
-            let maxV = max(1, planned.values.max() ?? 1)
-            ForEach(planned.keys.sorted().filter { L.code("muscle", Code(raw: $0)) != nil }, id: \.self) { k in
-                HStack(spacing: 8) {
-                    Text(L.code("muscle", Code(raw: k)) ?? "").rmText(.detalhe, RM.Palette.textoSecundario).frame(width: 130, alignment: .leading)
-                    GeometryReader { g in
-                        Capsule().fill(RM.Palette.forcaPrevisto).frame(width: g.size.width * CGFloat((planned[k] ?? 0) / maxV), height: 6)
-                            .overlay(alignment: .leading) {
-                                Capsule().fill(RM.Palette.forca).frame(width: g.size.width * CGFloat((exposure.executed?.byPrimaryMuscle?[k] ?? 0) / maxV), height: 6)
-                            }
-                            .frame(maxHeight: .infinity)
-                    }
-                    .frame(height: 12)
-                    Text(Fmt.number(planned[k] ?? 0)).rmText(.tab, RM.Palette.textoSecundario).frame(width: 20, alignment: .trailing)
-                }
-                .accessibilityElement(children: .combine)
+            switch state {
+            case .value(let v): bars(v.exposure, v.planned)
+            case .empty(let key): ProgressEmptyText(key: key)
             }
             Text(L.t("progress.strength.note")).rmText(.detalhe, RM.Palette.textoTerciario)
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("progress-strength")
+    }
+
+    @ViewBuilder private func bars(_ exposure: StrengthExposure, _ planned: [String: Double]) -> some View {
+        let maxV = max(1, planned.values.max() ?? 1)
+        ForEach(planned.keys.sorted().filter { L.code("muscle", Code(raw: $0)) != nil }, id: \.self) { k in
+            HStack(spacing: 8) {
+                Text(L.code("muscle", Code(raw: k)) ?? "").rmText(.detalhe, RM.Palette.textoSecundario).frame(width: 130, alignment: .leading)
+                GeometryReader { g in
+                    Capsule().fill(RM.Palette.forcaPrevisto).frame(width: g.size.width * CGFloat((planned[k] ?? 0) / maxV), height: 6)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(RM.Palette.forca).frame(width: g.size.width * CGFloat((exposure.executed?.byPrimaryMuscle?[k] ?? 0) / maxV), height: 6)
+                        }
+                        .frame(maxHeight: .infinity)
+                }
+                .frame(height: 12)
+                // `730:748` "9 de 9": executed of planned (Visual #213 P2), never the planned figure alone.
+                Text(L.f("progress.constancy.cell", Fmt.number(exposure.executed?.byPrimaryMuscle?[k] ?? 0), Fmt.number(planned[k] ?? 0)))
+                    .rmText(.tab, RM.Palette.textoSecundario).lineLimit(1).fixedSize()
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// #208: a card's empty state, the milestone after which it has something to show (never a number, never a date).
+struct ProgressEmptyText: View {
+    let key: String
+    var body: some View {
+        Text(L.t(key)).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("progress-empty")
     }
 }

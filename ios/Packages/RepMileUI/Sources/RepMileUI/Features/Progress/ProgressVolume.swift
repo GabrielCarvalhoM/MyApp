@@ -6,6 +6,8 @@ import SwiftUI
 /// progressively (motion priority 4). Strength is in minutes, as the frame: the planned minutes are the sessions' prescribed durations.
 struct ProgressPlannedDone: View {
     let d: ProgressDigest
+    /// #208: "Divisão do tempo" is always under the bars, with the closed weeks' split or its empty state.
+    let split: CardState<ProgressDigest.TimeSplit>
     let drawn: Bool
 
     private let runH: CGFloat = 80, strH: CGFloat = 40
@@ -27,7 +29,17 @@ struct ProgressPlannedDone: View {
                 swatch(L.t("progress.legend.provisional"), RM.Palette.textoSecundario, dashed: true, fill: false)
             }
             if let s = summaryText { Text(s).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
-            if let t = d.timeSplit { RMDivider().padding(.vertical, 4); split(t) }
+            RMDivider().padding(.vertical, 4)
+            switch split {
+            case .value(let t): splitView(t)
+            case .empty(let key):
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L.t("progress.split.title")).rmText(.subtitulo)
+                    ProgressEmptyText(key: key)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("progress-split")
+            }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("progress-volume")
     }
@@ -37,7 +49,7 @@ struct ProgressPlannedDone: View {
         let (done, planned) = run ? (s.runDoneMinutes, s.runPlannedMinutes) : (s.strengthDoneMinutes, s.strengthPlannedMinutes)
         switch w.timing {
         case .past: return Fmt.minutes(done)
-        case .current: return done == planned ? Fmt.minutes(done) : Fmt.minutes(done) + "/\n" + Fmt.minutes(planned)   // two lines: 12 columns are narrow
+        case .current: return done == planned ? Fmt.minutes(done) : Fmt.minutes(done) + "/" + Fmt.minutes(planned)   // one line, scaled (Visual #213 P3)
         case .ahead, .unknown: return planned > 0 ? Fmt.minutes(planned) : ""
         }
     }
@@ -45,12 +57,12 @@ struct ProgressPlannedDone: View {
     private func column(_ w: ProgressDigest.WeekCell, maxRun: Double, maxStr: Double) -> some View {
         let s = w.summary, ahead = w.timing == .ahead || w.timing == .unknown, current = w.timing == .current
         return VStack(spacing: 3) {
-            Text(label(w, run: true)).rmText(.tab, RM.Palette.textoSecundario).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+            Text(label(w, run: true)).rmText(.tab, RM.Palette.textoSecundario).lineLimit(1).minimumScaleFactor(0.5).multilineTextAlignment(.center)
                 .frame(height: 26, alignment: .bottom)
             bar(planned: s.runPlannedMinutes / maxRun, done: s.runDoneMinutes / maxRun, height: runH, color: RM.Palette.corrida, ahead: ahead, up: true)
             Rectangle().fill(RM.Palette.linhaBase).frame(height: 1)
             bar(planned: s.strengthPlannedMinutes / maxStr, done: s.strengthDoneMinutes / maxStr, height: strH, color: RM.Palette.forca, ahead: ahead, up: false)
-            Text(label(w, run: false)).rmText(.tab, RM.Palette.textoSecundario).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+            Text(label(w, run: false)).rmText(.tab, RM.Palette.textoSecundario).lineLimit(1).minimumScaleFactor(0.5).multilineTextAlignment(.center)
                 .frame(height: 26, alignment: .top)
             Text(L.f("progress.week.short", "\(w.index + 1)")).rmText(.tab, current ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
         }
@@ -97,7 +109,7 @@ struct ProgressPlannedDone: View {
         return L.f("progress.plannedDone.summary", items(true), items(false))
     }
 
-    private func split(_ t: ProgressDigest.TimeSplit) -> some View {
+    private func splitView(_ t: ProgressDigest.TimeSplit) -> some View {
         let run = Int((t.runShare * 100).rounded())
         return VStack(alignment: .leading, spacing: 8) {
             Text(L.t("progress.split.title")).rmText(.subtitulo)
