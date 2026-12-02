@@ -1,36 +1,66 @@
 import CoreLocation
 import Foundation
+import os
 
 /// The device's location for a run: when-in-use authorisation, background updates while a run is active (the app declares the location
-/// background mode), fitness activity type. Denied, no signal and poor accuracy are visible states; none stops a run by time.
+/// background mode, checked by `RepMileAppTests`), fitness activity type. Denied, no signal and poor accuracy are visible states; none stops a
+/// run by time.
 public final class CoreLocationSource: NSObject, LocationSource, CLLocationManagerDelegate {
     public private(set) var state: LocationState = .notRequested
     public var onFix: ((Fix) -> Void)?
     public var onState: ((LocationState) -> Void)?
+    public let configuration: LocationConfiguration
     private let manager = CLLocationManager()
+    #if os(iOS)
+    /// Held from `start()` to `stop()` (the whole recording, pauses included): with when-in-use authorisation it tells iOS the app is in an
+    /// active location session, so updates keep arriving with the screen locked (iOS 17+, shows the location indicator). Created only while
+    /// the app is in the foreground (`start()` is called from the run screen or a tap). `CLServiceSession` (iOS 18) is not needed: it
+    /// governs the authorisation of the CLLocationUpdate/CLMonitor APIs, and this source uses `CLLocationManager`, whose when-in-use request
+    /// it already makes.
+    private var backgroundSession: CLBackgroundActivitySession?
+    #endif
 
-    public override init() {
+    public init(info: [String: Any]? = Bundle.main.infoDictionary) {
+        configuration = LocationConfiguration(info: info)
         super.init()
         manager.delegate = self
         manager.activityType = .fitness
         manager.desiredAccuracy = kCLLocationAccuracyBest
-        manager.distanceFilter = 5
+        manager.distanceFilter = configuration.distanceFilter
         state = Self.map(manager.authorizationStatus)
     }
 
     public func start() {
         if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
         #if os(iOS)
-        if Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes").map({ ($0 as? [String])?.contains("location") == true }) == true {
+        if configuration.backgroundUpdates {
             manager.allowsBackgroundLocationUpdates = true
             manager.showsBackgroundLocationIndicator = true
+            if backgroundSession == nil { backgroundSession = CLBackgroundActivitySession() }
+        } else {
+            Self.missingBackgroundMode()
         }
-        manager.pausesLocationUpdatesAutomatically = false
+        manager.pausesLocationUpdatesAutomatically = configuration.pausesAutomatically
         #endif
         manager.startUpdatingLocation()
     }
 
-    public func stop() { manager.stopUpdatingLocation() }
+    public func stop() {
+        manager.stopUpdatingLocation()
+        #if os(iOS)
+        backgroundSession?.invalidate(); backgroundSession = nil
+        #endif
+    }
+
+    /// Never silent (#191): without the background mode the distance of any run with the screen locked is cut. A fault in every build; a
+    /// Debug app stops here (not under XCTest, whose runner has no such mode).
+    static func missingBackgroundMode() {
+        let message = "UIBackgroundModes lacks location: GPS stops when the screen locks and the run's distance is cut (#191)"
+        Logger(subsystem: "fit.vilumo.repmile", category: "RunRecorder").fault("\(message, privacy: .public)")
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { assertionFailure(message) }
+        #endif
+    }
 
     public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         set(Self.map(manager.authorizationStatus))

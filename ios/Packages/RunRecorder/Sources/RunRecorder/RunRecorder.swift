@@ -50,20 +50,23 @@ public final class RunRecorder {
     public func start(sessionId: String?, sessionDate: String?, steps: [RecorderStep]) {
         let now = clock.now()
         state = RecordingState(id: UUID().uuidString, sessionId: sessionId, sessionDate: sessionDate, steps: steps, startedAt: now, phase: .running,
-                               accumulated: 0, segmentStart: now, endedAt: nil, segment: 0, fixes: [], reportedEventId: nil)
+                               accumulated: 0, segmentStart: now, endedAt: nil, segment: 0, segmentSpans: [0: SegmentSpan(start: now)], fixes: [],
+                               reportedEventId: nil)
         persist()
         source.start()
     }
 
     public func pause() {
         guard var s = state, s.phase == .running else { return }
-        s.accumulated = s.movingTime(at: clock.now()); s.segmentStart = nil; s.phase = .paused
+        let now = clock.now()
+        s.accumulated = s.movingTime(at: now); s.segmentStart = nil; s.phase = .paused; s.segmentSpans?[s.segment]?.end = now
         state = s; persist()
     }
 
     public func resume() {
         guard var s = state, s.phase == .paused else { return }
-        s.segmentStart = clock.now(); s.phase = .running; s.segment += 1
+        let now = clock.now()
+        s.segmentStart = now; s.phase = .running; s.segment += 1; s.segmentSpans?[s.segment] = SegmentSpan(start: now)
         state = s; persist()
         source.start()  // idempotent; needed after a process death while paused
     }
@@ -79,6 +82,7 @@ public final class RunRecorder {
     public func finish() -> FinishedRecording? {
         guard var s = state, s.phase != .finished else { return nil }
         let now = clock.now()
+        if s.phase == .running { s.segmentSpans?[s.segment]?.end = now }
         s.accumulated = s.movingTime(at: now); s.segmentStart = nil; s.phase = .finished; s.endedAt = now
         state = s
         source.stop()
@@ -115,6 +119,12 @@ public final class RunRecorder {
         return d > 0 ? d : nil
     }
 
+    /// The signal gaps so far (#191), a running segment counted up to now. Data only: nothing on screen reads it yet.
+    public var signalGaps: [SignalGap] {
+        guard let s = state else { return [] }
+        return Geo.gaps(s.fixes, spans: s.segmentSpans, now: s.phase == .running ? clock.now() : nil)
+    }
+
     /// The current step and its progress: by time for a timed step, by measured distance (or the athlete's advance) for a distance step.
     public var currentStep: (index: Int, step: RecorderStep, remaining: Double)? {
         guard let s = state, !s.steps.isEmpty else { return nil }
@@ -136,6 +146,10 @@ public final class RunRecorder {
 
     private func receive(_ f: Fix) {
         guard var s = state, s.phase == .running else { return }
+        // #191: CoreLocation's first delivery is often its last known position, from before this segment (from before the run even); and a
+        // repeated or out-of-order fix would draw a zigzag. Neither is a position of this run.
+        if let start = s.segmentStart, f.t < start { return }
+        if let last = s.fixes.last, f.t <= last.t { return }
         var fix = f; fix.segment = s.segment
         s.fixes.append(fix); state = s
         // A distance step starts counting at the first fix inside it, and ends when the measured distance reaches its target.
@@ -157,15 +171,9 @@ public final class RunRecorder {
 
     private func local(_ s: RecordingState) -> LocalMeasurement {
         let d = Geo.distance(s.fixes)
-        var splits: [Double] = []
-        let ok = s.fixes.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= Geo.usableAccuracy }
-        var acc = 0.0, lastSplitAt = ok.first?.t
-        for (a, b) in zip(ok, ok.dropFirst()) where a.segment == b.segment {
-            acc += Geo.metres(a, b)
-            if acc >= 1000, let start = lastSplitAt { splits.append(b.t.timeIntervalSince(start)); acc -= 1000; lastSplitAt = b.t }
-        }
-        return LocalMeasurement(distanceMetres: d > 0 ? d : nil, splitsSeconds: splits, route: s.fixes,
-                                paceSecondsPerKm: d > 0 ? s.accumulated / (d / 1000) : nil)
+        return LocalMeasurement(distanceMetres: d > 0 ? d : nil, splitsSeconds: Geo.splits(s.fixes), route: s.fixes,
+                                paceSecondsPerKm: d > 0 ? s.accumulated / (d / 1000) : nil,
+                                signalGaps: Geo.gaps(s.fixes, spans: s.segmentSpans, now: nil))
     }
 }
 
