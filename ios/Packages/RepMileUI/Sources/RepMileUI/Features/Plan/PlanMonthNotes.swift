@@ -17,7 +17,10 @@ struct PlanMonthNotes: Equatable {
     let note: String?
     let card: Card?
 
-    init(weeks: [Week], weekPlan: [WeekPlanEntry], logged: LoggedEntries?, today: String, currentIndex: Int?, isInMonth: (String) -> Bool) {
+    /// `paused`: a hold, a block or a run-safety gate (the count has no number); `gated`: any host gate (`AppModel.globalGate`), no "Próxima"
+    /// (QRE #213 P2: nothing reads as startable while the host stops every start).
+    init(weeks: [Week], weekPlan: [WeekPlanEntry], logged: LoggedEntries?, today: String, currentIndex: Int?, isInMonth: (String) -> Bool,
+         paused: Bool = false, gated: Bool = false) {
         let event = weeks.flatMap(\.sessions).compactMap { $0.prescription?.event }.first
         let eventName = event.flatMap { L.code("event", $0.kind) }
         let raceHere = event.map { isInMonth($0.date) } ?? false
@@ -45,7 +48,7 @@ struct PlanMonthNotes: Equatable {
             card = Card(label: L.t("plan.month.race.label"), title: title,
                         body: falling ? L.f("plan.month.race.taper", Fmt.minutes(last[0]), Fmt.minutes(last[1]), Fmt.minutes(last[2])) : nil)
         } else if isInMonth(today) {
-            card = Self.toDate(weeks: weeks, logged: logged, today: today)
+            card = Self.toDate(weeks: weeks, logged: logged, today: today, paused: paused, gated: gated)
         } else {
             card = nil
         }
@@ -54,7 +57,7 @@ struct PlanMonthNotes: Equatable {
     /// "18 de 18 sessões feitas" · "Corrida: 434 de 434 min previstos. Força: 358 de 358 min. Nenhuma sessão ficou por fazer. Próxima: …".
     /// #208 (Founder, 02/12; the card is always there): nothing due yet (the plan's first day) is a real zero against the week's planned
     /// sessions, "0 de 7 sessões feitas nesta semana"; with no session planned in today's week yet, the count has not started.
-    static func toDate(weeks: [Week], logged: LoggedEntries?, today: String) -> Card {
+    static func toDate(weeks: [Week], logged: LoggedEntries?, today: String, paused: Bool = false, gated: Bool = false) -> Card {
         let entries = (logged?.entries ?? []).filter { !$0.superseded && !$0.unplanned }
         func entry(_ s: PlannedSession) -> LoggedEntry? { entries.first { $0.sessionId == s.id && $0.date == s.date } }
         let sessions = weeks.flatMap(\.sessions).filter { $0.status.raw != "REST" && $0.status.raw != "SKIPPED" }.sorted(by: TodayContent.dayOrder)
@@ -67,19 +70,21 @@ struct PlanMonthNotes: Equatable {
         if planned("STRENGTH") > 0 { parts.append(L.f("plan.month.toDate.strength", Fmt.minutes(doneMinutes("STRENGTH")), Fmt.minutes(planned("STRENGTH")))) }
         if !due.isEmpty, done.count == due.count { parts.append(L.t("plan.month.toDate.allDone")) }
         let next = sessions.first { $0.date >= today && $0.status.raw == "PLANNED" && $0.executable && !$0.projected && entry($0) == nil }
-        if let next {
+        if let next, !gated, !paused {
             let title = TodayContent.title(next).lowercased(with: Fmt.locale)
             parts.append(next.date == today ? L.f("plan.month.toDate.next.today", title)
                          : L.f("plan.month.toDate.next", title, Fmt.weekdayLong(next.date).lowercased(with: Fmt.locale)))
         }
-        let title: String
-        if !due.isEmpty {
-            title = L.f("plan.month.toDate.title", "\(done.count)", "\(due.count)")
-        } else {
-            let week = weeks.first { days(of: $0.startDate).contains(today) }.map { w in sessions.filter { days(of: w.startDate).contains($0.date) } } ?? []
-            title = week.isEmpty ? L.t("plan.month.toDate.notStarted") : L.f("plan.month.toDate.title.week", "0", "\(week.count)")
+        // The same rule as Progresso (`PlanCount`): today's plan week, its sessions that can still be done.
+        let week = weeks.first { days(of: $0.startDate).contains(today) }.map { w in sessions.filter { days(of: w.startDate).contains($0.date) && PlanCount.countable($0) } } ?? []
+        let label: String, title: String
+        switch PlanCount.make(due: due.count, done: done.count, weekPlanned: week.count, paused: paused) {
+        case .due(let d, let of): (label, title) = (L.t("plan.month.toDate.label"), L.f("plan.month.toDate.title", "\(d)", "\(of)"))
+        case .week(let planned): (label, title) = (L.t("plan.month.toDate.label.week"), L.f("plan.month.toDate.title.week", "0", "\(planned)"))
+        case .paused: (label, title) = (L.t("plan.month.toDate.label"), L.t("plan.month.toDate.paused"))
+        case .notStarted: (label, title) = (L.t("plan.month.toDate.label"), L.t("plan.month.toDate.notStarted"))
         }
-        return Card(label: L.t("plan.month.toDate.label"), title: title, body: parts.isEmpty ? nil : parts.joined(separator: " "))
+        return Card(label: label, title: title, body: parts.isEmpty ? nil : parts.joined(separator: " "))
     }
 
     static func days(of weekStart: String) -> [String] {

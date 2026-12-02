@@ -49,7 +49,7 @@ struct ProgressPlannedDone: View {
         let (done, planned) = run ? (s.runDoneMinutes, s.runPlannedMinutes) : (s.strengthDoneMinutes, s.strengthPlannedMinutes)
         switch w.timing {
         case .past: return Fmt.minutes(done)
-        case .current: return done == planned ? Fmt.minutes(done) : Fmt.minutes(done) + "/\n" + Fmt.minutes(planned)   // two lines: 12 columns are narrow
+        case .current: return done == planned ? Fmt.minutes(done) : Fmt.minutes(done) + "/" + Fmt.minutes(planned)   // one line, scaled (Visual #213 P3)
         case .ahead, .unknown: return planned > 0 ? Fmt.minutes(planned) : ""
         }
     }
@@ -57,12 +57,12 @@ struct ProgressPlannedDone: View {
     private func column(_ w: ProgressDigest.WeekCell, maxRun: Double, maxStr: Double) -> some View {
         let s = w.summary, ahead = w.timing == .ahead || w.timing == .unknown, current = w.timing == .current
         return VStack(spacing: 3) {
-            Text(label(w, run: true)).rmText(.tab, RM.Palette.textoSecundario).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+            Text(label(w, run: true)).rmText(.tab, RM.Palette.textoSecundario).lineLimit(1).minimumScaleFactor(0.5).multilineTextAlignment(.center)
                 .frame(height: 26, alignment: .bottom)
             bar(planned: s.runPlannedMinutes / maxRun, done: s.runDoneMinutes / maxRun, height: runH, color: RM.Palette.corrida, ahead: ahead, up: true)
             Rectangle().fill(RM.Palette.linhaBase).frame(height: 1)
             bar(planned: s.strengthPlannedMinutes / maxStr, done: s.strengthDoneMinutes / maxStr, height: strH, color: RM.Palette.forca, ahead: ahead, up: false)
-            Text(label(w, run: false)).rmText(.tab, RM.Palette.textoSecundario).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+            Text(label(w, run: false)).rmText(.tab, RM.Palette.textoSecundario).lineLimit(1).minimumScaleFactor(0.5).multilineTextAlignment(.center)
                 .frame(height: 26, alignment: .top)
             Text(L.f("progress.week.short", "\(w.index + 1)")).rmText(.tab, current ? RM.Palette.textoPrimario : RM.Palette.textoTerciario)
         }

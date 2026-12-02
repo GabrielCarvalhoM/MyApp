@@ -174,5 +174,23 @@ for(const [name,yes] of [['nf-hold-before-week1',null],['nf-hold-before-week1-ch
  const r=t.submit({kind:'WEEKLY_REVIEW',eligibility:ELIG(day),observations:[t.form(str)]});if(!r.ok)throw new Error('i147 strength report '+(r.error?.code??r.status));
  all('double-day-strength-done','#147 B Lucas on his double day, the strength reported done at 07:00');}
 
+// 11. #208 (QRE #213 P2): Lucas with no running goal (strength only), plan starting Tuesday 1 Dec: the engine programs no run, so its run
+// calibration is NOT_APPLICABLE (RUNNING_NOT_PROGRAMMED) and Progresso's run cards must name no milestone (scenario `i208-strength-only`).
+{const golden=JSON.parse(fs.readFileSync(path.join(HERE,'../Tests/RepMileUIUnitTests/OnboardingTests.swift'),'utf8').match(/static let lucasGolden = #"(.*?)"#/)[1]);
+ const asOf='2026-12-01',start='2026-12-01',sch=golden.schedule;
+ const intake={version:'R6-INTAKE-1',synthetic:true,purpose:'SHADOW_REFERENCE',asOf,startDate:start,weeks:12,timezoneOffsetMinutes:-180,learningConsent:false,
+  athlete:{...golden.athlete,eligibility:{...golden.athlete.eligibility,assessedAt:asOf},goals:{strength:golden.athlete.goals.strength}},
+  schedule:{strengthDays:sch.strengthDays,strengthMinutes:sch.strengthMinutes,strengthTurn:sch.strengthTurn}};
+ const t=athlete({newId,id:golden.athlete.id,weeks:12,start:asOf+'T12:00:00-03:00'});
+ const o=t.api.onboard({actor:t.actor,intake,consents:{COACHING:true,HEALTH_SIGNALS:false,LEARNING:false},clientRequestId:'c208-strength-only'});
+ if(o.status!=='PROPOSED')throw new Error('i208 strength only '+o.status);
+ if(t.doc().program.weeks.some(w=>w.sessions.some(x=>x.sport==='RUN'&&x.status!=='REST')))throw new Error('i208: a run was programmed');
+ const v=t.api.plan({actor:t.actor});save('i208-strength-only-plan',v,'#208 strength only (no running goal), plan starting today: plan view week 0');
+ save('i208-strength-only-sessions',t.api.sessions({actor:t.actor}),'#208 strength only: every week');
+ const pr=save('i208-strength-only-presentation',t.it.presentation({actor:t.actor}),'#208 strength only: presentation (run calibration NOT_APPLICABLE)');
+ if(pr.readings?.runCalibration?.status!=='NOT_APPLICABLE')throw new Error('i208: run calibration '+pr.readings?.runCalibration?.status);
+ save('i208-strength-only-week-plan',{ok:true,projections:PROJECTIONS_VERSION,...weekPlan(t.doc(),{today:v.view.today})},'#208 strength only: projection weekPlan');
+ save('i208-strength-only-logged',{ok:true,projections:PROJECTIONS_VERSION,entries:loggedEntries(t.it.visible(t.it.read({actor:t.actor}).doc))},'#208 strength only: nothing logged yet');}
+
 fs.writeFileSync(path.join(OUT,'INDEX.json'),JSON.stringify({generator:'ios/Packages/RepMileUI/Tools/capture-engine.mjs',files:index},null,1)+'\n');
 console.log(`${index.length} captures → ${path.relative(process.cwd(),OUT)||'.'}`);

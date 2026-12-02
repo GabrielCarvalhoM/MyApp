@@ -1,0 +1,394 @@
+{
+ "ok": true,
+ "version": 1,
+ "inForce": {},
+ "pending": null,
+ "readings": {
+  "warningSignScreen": {
+   "status": "NOT_RAISED_BY_THIS_EXTENSION"
+  },
+  "runCalibration": {
+   "version": "V1X-RUN-CALIBRATION-STATE-1",
+   "extension": {
+    "id": "V1X-RUN-CALIBRATION-1",
+    "sha256": "d9f7429b9519de8dbe432e4b425c8c4a925fd93f495085bc240ed89370d784aa",
+    "source": "CURRENT_INDEPENDENT_REVIEW",
+    "boundaries": {
+     "CAPACITY": true,
+     "PACE": true,
+     "HR": true,
+     "ESTIMATE": true
+    }
+   },
+   "status": "NOT_APPLICABLE",
+   "reason": "RUNNING_NOT_PROGRAMMED",
+   "sessions": {}
+  },
+  "runForecast": {
+   "version": "V1X-RUN-FORECAST-STATE-1",
+   "modelId": "SSCTR-RFC-VALUES-r2",
+   "valuesSha256": "eae0111744d904211963ecc76a964a59d214dd84c541c9ac799480fd3f3de840",
+   "extension": {
+    "id": "V1X-RACE-FORECAST-1",
+    "sha256": "eae0111744d904211963ecc76a964a59d214dd84c541c9ac799480fd3f3de840",
+    "source": "CURRENT_INDEPENDENT_REVIEW",
+    "boundaries": {
+     "FORECAST": true,
+     "INSIGHTS": true,
+     "REVISION": false
+    }
+   },
+   "asOf": "2026-12-01T23:59:59.000Z",
+   "week": 0,
+   "status": "NOT_APPLICABLE",
+   "reason": "NO_RACE_EVENT_IN_THE_PLAN",
+   "weekStart": "2026-12-01",
+   "event": null,
+   "raceWeek": {
+    "status": "NOT_RACE_WEEK"
+   },
+   "neverFeeds": [
+    "pace bands",
+    "P1/P2/P3",
+    "Q8 factors",
+    "estimates",
+    "goal comparison",
+    "dose",
+    "progression",
+    "phase",
+    "eligibility",
+    "race-day mode"
+   ],
+   "hash": "de04a7da3a9965b3c6e1649cb1f1b3fa7652a21f5138cdeb71d393192e2a026b"
+  },
+  "paceInsights": {
+   "version": "V1X-PACE-INSIGHTS-STATE-1",
+   "extension": {
+    "id": "V1X-RACE-FORECAST-1",
+    "sha256": "eae0111744d904211963ecc76a964a59d214dd84c541c9ac799480fd3f3de840",
+    "source": "CURRENT_INDEPENDENT_REVIEW",
+    "boundaries": {
+     "FORECAST": true,
+     "INSIGHTS": true,
+     "REVISION": false
+    }
+   },
+   "asOf": "2026-12-01T23:59:59.000Z",
+   "week": 0,
+   "status": "ACTIVE",
+   "computedAt": "WEEK_BOUNDARY",
+   "weekStart": "2026-12-01",
+   "changesCapacity": false,
+   "changesEstimateOrForecast": false,
+   "heartRateInput": false,
+   "domains": {
+    "FIVE_K_EFFORT": {
+     "domain": "FIVE_K_EFFORT",
+     "state": "INSUFFICIENT_DATA",
+     "cue": {
+      "rpe": [
+       8,
+       8
+      ]
+     },
+     "sessions": [],
+     "excluded": [],
+     "votes": 0,
+     "spanDays": 0,
+     "median": null,
+     "MAD": null,
+     "exceptionalThreshold": null,
+     "harderThanCue": 0,
+     "shortBouts": 0,
+     "action": "INFORMATIVE_ONLY",
+     "namedFactors": [
+      "heat",
+      "hills",
+      "wind",
+      "fatigue"
+     ],
+     "id": "49bd563640ec4613291499c64b5388a0a27bfed8d424ac8ce958d8dd15773296"
+    },
+    "TEN_K_EFFORT": {
+     "domain": "TEN_K_EFFORT",
+     "state": "INSUFFICIENT_DATA",
+     "cue": {
+      "rpe": [
+       7,
+       8
+      ]
+     },
+     "sessions": [],
+     "excluded": [],
+     "votes": 0,
+     "spanDays": 0,
+     "median": null,
+     "MAD": null,
+     "exceptionalThreshold": null,
+     "harderThanCue": 0,
+     "shortBouts": 0,
+     "action": "INFORMATIVE_ONLY",
+     "namedFactors": [
+      "heat",
+      "hills",
+      "wind",
+      "fatigue"
+     ],
+     "id": "b8d6b234af529a3e9e918e6bf76742d81a0500b81e31d23e73cf9cf9f6b96046"
+    },
+    "THRESHOLD_CONTROLLED": {
+     "domain": "THRESHOLD_CONTROLLED",
+     "state": "INSUFFICIENT_DATA",
+     "cue": {
+      "rpe": [
+       6,
+       7
+      ]
+     },
+     "sessions": [],
+     "excluded": [],
+     "votes": 0,
+     "spanDays": 0,
+     "median": null,
+     "MAD": null,
+     "exceptionalThreshold": null,
+     "harderThanCue": 0,
+     "shortBouts": 0,
+     "action": "INFORMATIVE_ONLY",
+     "namedFactors": [
+      "heat",
+      "hills",
+      "wind",
+      "fatigue"
+     ],
+     "id": "c7f32d53d8d336b089b76021087484f0e2135110cbf7c913e2d368153810a4bd"
+    },
+    "HALF_MARATHON_EFFORT": {
+     "domain": "HALF_MARATHON_EFFORT",
+     "state": "INSUFFICIENT_DATA",
+     "cue": {
+      "rpe": [
+       6,
+       7
+      ]
+     },
+     "sessions": [],
+     "excluded": [],
+     "votes": 0,
+     "spanDays": 0,
+     "median": null,
+     "MAD": null,
+     "exceptionalThreshold": null,
+     "harderThanCue": 0,
+     "shortBouts": 0,
+     "action": "INFORMATIVE_ONLY",
+     "namedFactors": [
+      "heat",
+      "hills",
+      "wind",
+      "fatigue"
+     ],
+     "id": "2c2f9eb7554a91d720339635ab877ef70724f20ec76422e6899b9efb0ab7986f"
+    },
+    "MARATHON_EFFORT": {
+     "domain": "MARATHON_EFFORT",
+     "state": "INSUFFICIENT_DATA",
+     "cue": {
+      "rpe": [
+       5,
+       6
+      ]
+     },
+     "sessions": [],
+     "excluded": [],
+     "votes": 0,
+     "spanDays": 0,
+     "median": null,
+     "MAD": null,
+     "exceptionalThreshold": null,
+     "harderThanCue": 0,
+     "shortBouts": 0,
+     "action": "INFORMATIVE_ONLY",
+     "namedFactors": [
+      "heat",
+      "hills",
+      "wind",
+      "fatigue"
+     ],
+     "id": "86ff5217fed886ddd2ccc2a4ceb23f378de140bc6b082482cc60409efcb98972"
+    }
+   },
+   "hash": "504ccda028ef207b8d65f475392d15cdc5cc607aa7d15a814e904dd7d4c94b74"
+  },
+  "strengthExposure": {
+   "version": "V1X-STRENGTH-EXPOSURE-1",
+   "status": "ACTIVE",
+   "descriptiveOnly": true,
+   "weekIndex": 0,
+   "unit": "WORKING_SETS",
+   "label": "Working sets where the muscle is a primary mover. Descriptive only.",
+   "counts": "EACH_WORKING_SET_ONCE_PER_PRIMARY_MUSCLE",
+   "planned": {
+    "basis": "PRESCRIBED_ROWS",
+    "byPrimaryMuscle": {
+     "QUADRICEPS": 6,
+     "GLUTEUS_MAXIMUS": 10,
+     "HAMSTRINGS": 4,
+     "GASTROCNEMIUS": 2,
+     "PECTORALS": 4,
+     "ANTERIOR_DELTOID": 4,
+     "LATERAL_DELTOID": 2,
+     "TRICEPS": 6,
+     "LATISSIMUS": 6,
+     "UPPER_BACK": 4,
+     "ABDOMINALS": 6
+    },
+    "rows": [
+     {
+      "sessionId": "w0-str-d0",
+      "exerciseId": "goblet-squat",
+      "sets": 2,
+      "primary": [
+       "QUADRICEPS",
+       "GLUTEUS_MAXIMUS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d0",
+      "exerciseId": "db-rdl",
+      "sets": 2,
+      "primary": [
+       "HAMSTRINGS",
+       "GLUTEUS_MAXIMUS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d0",
+      "exerciseId": "bulgarian-split-squat-db",
+      "sets": 2,
+      "primary": [
+       "QUADRICEPS",
+       "GLUTEUS_MAXIMUS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d0",
+      "exerciseId": "db-calf-raise",
+      "sets": 2,
+      "primary": [
+       "GASTROCNEMIUS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d0",
+      "exerciseId": "dead-bug",
+      "sets": 2,
+      "primary": [
+       "ABDOMINALS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d2",
+      "exerciseId": "db-bench-press",
+      "sets": 2,
+      "primary": [
+       "PECTORALS",
+       "TRICEPS",
+       "ANTERIOR_DELTOID"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d2",
+      "exerciseId": "db-row",
+      "sets": 2,
+      "primary": [
+       "LATISSIMUS",
+       "UPPER_BACK"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d2",
+      "exerciseId": "db-floor-press",
+      "sets": 2,
+      "primary": [
+       "PECTORALS",
+       "TRICEPS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d2",
+      "exerciseId": "one-arm-db-row",
+      "sets": 2,
+      "primary": [
+       "LATISSIMUS",
+       "UPPER_BACK"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d2",
+      "exerciseId": "dead-bug",
+      "sets": 2,
+      "primary": [
+       "ABDOMINALS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d3",
+      "exerciseId": "db-rdl",
+      "sets": 2,
+      "primary": [
+       "HAMSTRINGS",
+       "GLUTEUS_MAXIMUS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d3",
+      "exerciseId": "lat-pulldown",
+      "sets": 2,
+      "primary": [
+       "LATISSIMUS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d3",
+      "exerciseId": "db-overhead-press",
+      "sets": 2,
+      "primary": [
+       "ANTERIOR_DELTOID",
+       "LATERAL_DELTOID",
+       "TRICEPS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d3",
+      "exerciseId": "bulgarian-split-squat-db",
+      "sets": 2,
+      "primary": [
+       "QUADRICEPS",
+       "GLUTEUS_MAXIMUS"
+      ]
+     },
+     {
+      "sessionId": "w0-str-d3",
+      "exerciseId": "dead-bug",
+      "sets": 2,
+      "primary": [
+       "ABDOMINALS"
+      ]
+     }
+    ],
+    "notCounted": []
+   },
+   "executed": {
+    "basis": "LOGGED_SETS",
+    "imputed": false,
+    "sessionsPlanned": 3,
+    "sessionsReported": 0,
+    "byPrimaryMuscle": {},
+    "rows": [],
+    "notCounted": []
+   }
+  },
+  "at": "2026-12-01T15:00:00.000Z"
+ }
+}

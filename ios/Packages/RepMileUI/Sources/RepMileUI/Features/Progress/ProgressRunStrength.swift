@@ -22,7 +22,7 @@ struct ProgressCapacityCard: View {
                 Text(L.code("progress.estimate.unavailable", estimate.reason) ?? L.t("progress.estimate.unavailable")).rmText(.detalhe, RM.Palette.textoSecundario)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                ProgressEmptyText(key: ProgressCardStates.emptyCapacity)
+                ProgressEmptyText(key: capacity.emptyKey)
             }
             if let more {
                 RMDivider().padding(.top, 6)
@@ -201,7 +201,9 @@ struct ProgressStrengthExposureCard: View {
                         .frame(maxHeight: .infinity)
                 }
                 .frame(height: 12)
-                Text(Fmt.number(planned[k] ?? 0)).rmText(.tab, RM.Palette.textoSecundario).frame(width: 20, alignment: .trailing)
+                // `730:748` "9 de 9": executed of planned (Visual #213 P2), never the planned figure alone.
+                Text(L.f("progress.constancy.cell", Fmt.number(exposure.executed?.byPrimaryMuscle?[k] ?? 0), Fmt.number(planned[k] ?? 0)))
+                    .rmText(.tab, RM.Palette.textoSecundario).lineLimit(1).fixedSize()
             }
             .accessibilityElement(children: .combine)
         }

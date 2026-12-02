@@ -24,8 +24,10 @@ struct ProgressScreen: View {
     }
     /// #208: each card's value or empty state, decided once (pure, `ProgressCardStates`).
     private func states(_ d: ProgressDigest) -> ProgressCardStates {
-        ProgressCardStates(digest: d, weeks: model.weeks, entries: model.logged?.entries ?? [], readings: model.presentation?.readings)
+        ProgressCardStates(digest: d, weeks: model.weeks, entries: model.logged?.entries ?? [], readings: model.presentation?.readings, paused: paused)
     }
+    /// A hold, a block or a run-safety gate (nil plan included: fail closed): counts and empty states promise nothing (QRE #213 P1).
+    private var paused: Bool { model.unplannedRunGate != nil }
 
     var body: some View {
         ScrollView {
@@ -56,8 +58,8 @@ struct ProgressScreen: View {
     @ViewBuilder private var general: some View {
         let d = digest, st = states(d)
         if !d.weeks.isEmpty {
-            ProgressSummaryCards(d: d)
-            ProgressConstancy(d: d)
+            ProgressSummaryCards(d: d, paused: paused)
+            ProgressConstancy(d: d, paused: paused)
             ProgressPlannedDone(d: d, split: st.split, drawn: drawn).padding(.top, 24)
         }
         if let c = st.capacity { ProgressCapacityCard(capacity: c, more: { tab = .run }) }

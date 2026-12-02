@@ -4,6 +4,8 @@ import SwiftUI
 /// "Plano atual · desde …" (`728:104`): run, strength and plan, from the planned sessions the record keeps as done.
 struct ProgressSummaryCards: View {
     let d: ProgressDigest
+    /// A hold, a block or a run-safety gate: the count is paused, with no number (QRE #213 P1).
+    let paused: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let s = d.start { Text(L.f("progress.summary.since", Fmt.dayMonthShort(s))).rmText(.micro, RM.Palette.textoTerciario) }
@@ -18,24 +20,29 @@ struct ProgressSummaryCards: View {
         .padding(.top, 20)
         .accessibilityElement(children: .contain).accessibilityIdentifier("progress-summary")
     }
-    /// #208: due so far ("14 de 15"), else the week's planned sessions with nothing done ("0 de 7"), else the count has not started.
+    /// #208: due so far ("14 de 15"), else paused (no number), else the week's sessions with nothing done ("0 de 7 previstas"), else the
+    /// count has not started (no number either).
     @ViewBuilder private var plan: some View {
-        switch d.planCount {
+        switch d.planCount(paused: paused) {
         case .due(let done, let due):
             column(L.t("progress.summary.plan"), "\(done)", L.f("progress.summary.of", "\(due)"),
                    L.t(done == due ? "progress.summary.plan.none" : "progress.summary.plan.some"))
         case .week(let planned):
-            column(L.t("progress.summary.plan"), "0", L.f("progress.summary.of", "\(planned)"), L.t("progress.summary.plan.week"))
+            column(L.t("progress.summary.plan"), "0", L.f("progress.summary.of.planned", "\(planned)"), L.t("progress.summary.plan.week"))
+        case .paused:
+            column(L.t("progress.summary.plan"), nil, "", L.t("progress.summary.plan.paused"))
         case .notStarted:
-            column(L.t("progress.summary.plan"), "0", "", L.t("progress.summary.plan.notStarted"))
+            column(L.t("progress.summary.plan"), nil, "", L.t("progress.summary.plan.notStarted"))
         }
     }
-    private func column(_ title: String, _ value: String, _ unit: String, _ note: String?) -> some View {
+    private func column(_ title: String, _ value: String?, _ unit: String, _ note: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).rmText(.detalhe, RM.Palette.textoSecundario)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value).rmText(.numeroM).lineLimit(1).fixedSize()
-                Text(unit).rmText(.detalhe, RM.Palette.textoSecundario).lineLimit(1)
+            if let value {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(value).rmText(.numeroM).lineLimit(1).fixedSize()
+                    Text(unit).rmText(.detalhe, RM.Palette.textoSecundario).lineLimit(1)
+                }
             }
             if let note { Text(note).rmText(.detalhe, RM.Palette.textoSecundario).fixedSize(horizontal: false, vertical: true) }
         }
@@ -48,13 +55,14 @@ struct ProgressSummaryCards: View {
 /// duration), done solid, planned outlined, weeks ahead dashed, the race in milestone colour.
 struct ProgressConstancy: View {
     let d: ProgressDigest
+    let paused: Bool
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let c = d.current {
                 Text(L.f("progress.constancy.label", "\(c.index + 1)", "\(d.totalWeeks)")).rmText(.micro, RM.Palette.textoTerciario)
                 (Text(L.f("progress.constancy.week", "\(c.index + 1)", "\(d.totalWeeks)") + " ").foregroundStyle(RM.Palette.textoSecundario)
-                    + Text(ProgressDigest.weekCount(c).map { L.f("progress.constancy.count", "\($0.done)", "\($0.of)") } ?? L.t("progress.constancy.none"))
+                    + Text(line(c))
                         .foregroundStyle(RM.Palette.textoPrimario))
                     .font(RMTextStyle.manchete.font).fixedSize(horizontal: false, vertical: true)
             }
@@ -83,8 +91,23 @@ struct ProgressConstancy: View {
     }
 
     /// A past week's due count; the current one's as its line says (#208: "0 de 7" before anything is due).
+    /// The current week's line by the shared rule (`PlanCount`): never a count of sessions a hold forbids.
+    private func line(_ c: ProgressDigest.WeekCell) -> String {
+        switch ProgressDigest.weekCount(c, paused: paused) {
+        case .due(let done, let due): L.f("progress.constancy.count", "\(done)", "\(due)")
+        case .week(let planned): L.f("progress.constancy.count.week", "0", "\(planned)")
+        case .paused: L.t("progress.constancy.paused")
+        case .notStarted: L.t("progress.constancy.none")
+        }
+    }
+
     private func count(_ w: ProgressDigest.WeekCell) -> (done: Int, of: Int)? {
-        w.timing == .current ? ProgressDigest.weekCount(w) : w.due.flatMap { $0 > 0 ? (w.done, $0) : nil }
+        guard w.timing == .current else { return w.due.flatMap { $0 > 0 ? (w.done, $0) : nil } }
+        switch ProgressDigest.weekCount(w, paused: paused) {
+        case .due(let done, let due): return (done, due)
+        case .week(let planned): return (0, planned)
+        case .paused, .notStarted: return nil
+        }
     }
 
     private func cell(_ w: ProgressDigest.WeekCell) -> some View {

@@ -40,8 +40,8 @@ final class ProgressEmptyCardsUITests: XCTestCase {
             // Geral: the plan's real zero against the week's 7 planned sessions, never "0 de 0".
             let summary = el(app, "progress-summary")
             XCTAssertTrue(summary.waitForExistence(timeout: 10))
-            XCTAssertTrue(text(app, "sessões feitas nesta semana").exists)
-            XCTAssertTrue(text(app, "Semana 1 de 12: 0 de 7 sessões feitas.").exists)
+            XCTAssertTrue(text(app, "de 7 previstas").exists)
+            XCTAssertTrue(text(app, "Semana 1 de 12: 0 feitas de 7 previstas.").exists)
             attach(app, "60 728-68 Geral (topo)", mode)
             scroll(app, to: el(app, "progress-split"))
             XCTAssertTrue(text(app, "A divisão do tempo aparece quando uma semana do plano fechar com treino feito.").exists)
@@ -72,7 +72,7 @@ final class ProgressEmptyCardsUITests: XCTestCase {
             let card = el(app, "plan-month-card")
             scroll(app, to: card)
             app.swipeUp()                                                    // the card clear of the floating tab bar
-            XCTAssertTrue(card.label.contains("0 de 7 sessões feitas nesta semana"), card.label)
+            XCTAssertTrue(card.label.contains("Nesta semana") && card.label.contains("0 feitas de 7 previstas"), card.label)
             XCTAssertFalse(card.label.contains("Nenhuma sessão ficou por fazer"), card.label)
             attach(app, "30 596-1403 Plano Mes", mode)
             app.terminate()
