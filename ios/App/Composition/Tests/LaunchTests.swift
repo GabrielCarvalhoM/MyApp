@@ -277,18 +277,3 @@ final class LiveStoresTests: XCTestCase {
     #endif
 }
 
-#if DEBUG
-/// #18: `-planStartToday` (Debug only) starts the plan today, and only in an isolated live launch; the standard stores never get it. Its
-/// absence from Release is the strings check `ios/App/Composition/Tools/release-plan-start-check.sh` (this suite runs in Debug).
-final class DebugPlanStartTests: XCTestCase {
-    private let tmp = URL(fileURLWithPath: "/tmp-of-the-test", isDirectory: true)
-
-    func testOnlyAnIsolatedLaunchWithTheArgumentStartsToday() {
-        let isolated = LiveStores.of(["-isolatedLiveStores", "run-1"], temporary: tmp)
-        XCTAssertTrue(DebugPlanStart.startsToday(["-isolatedLiveStores", "run-1", "-planStartToday"], stores: isolated))
-        XCTAssertFalse(DebugPlanStart.startsToday(["-isolatedLiveStores", "run-1"], stores: isolated), "no argument: the next Monday")
-        XCTAssertFalse(DebugPlanStart.startsToday(["-planStartToday"], stores: .standard), "never in the standard stores")
-        XCTAssertFalse(DebugPlanStart.startsToday([], stores: .standard))
-    }
-}
-#endif

@@ -17,15 +17,17 @@ struct OnboardingDraft: Codable, Equatable, Sendable {
     var goalSkipped = false
     var strengthAim: StrengthAim?
 
-    // Etapa 2 · Rotina (days: 0 = Monday … 6 = Sunday, the engine's convention)
+    // Etapa 2 · Rotina (days: 0 = Monday … 6 = Sunday; the engine counts its days from the plan's start, `OnboardingDraft.engineDay`)
     var runDays: Set<Int> = []
     var strengthDays: Set<Int> = []
-    var runTurn: DayTurn?
-    var strengthTurn: DayTurn?
     var longRunDay: Int?
     var runMinutes: Int?
     var longRunMinutes: Int?
     var strengthMinutes: Int?
+    /// 11b (#178): nil until the athlete chooses; nothing is preselected. `startDayChosen` is the concrete day the choice named when it was
+    /// made ("Hoje" and "Próxima segunda-feira" included, QRE #187 P2-3): a day that has passed by the send is never moved, it is asked again.
+    var startChoice: StartChoice?
+    var startDayChosen: String?
     var strengthPlace: StrengthPlace?
     var gymItems: Set<GymItem> = []
     var runPlaces: Set<RunPlace> = []
@@ -88,9 +90,10 @@ struct OnboardingDraft: Codable, Equatable, Sendable {
         case .raceDate: raceDay != nil
         case .goalTime: goalSkipped || (goalMinutes != nil && goalSeconds != nil)
         case .strengthAim: strengthAim != nil
-        case .week: train != nil && (!runs || (!runDays.isEmpty && runTurn != nil)) && (!lifts || (!strengthDays.isEmpty && strengthTurn != nil))
+        case .week: train != nil && (!runs || !runDays.isEmpty) && (!lifts || !strengthDays.isEmpty)
         case .longRun: longRunDay.map(runDays.contains) ?? false
         case .duration: train != nil && (!runs || (runMinutes != nil && longRunMinutes != nil)) && (!lifts || strengthMinutes != nil)
+        case .startDate: startChoice != nil && startDayChosen != nil
         case .strengthPlace: strengthPlace != nil && (strengthPlace?.asksEquipment != true || !gymItems.isEmpty)
         case .runPlace: !runPlaces.isEmpty
         case .runDevice: runDevice != nil
@@ -131,12 +134,12 @@ struct OnboardingDraft: Codable, Equatable, Sendable {
         train = t
         if !t.runs {
             runAim = nil; raceDay = nil; goalMinutes = nil; goalSeconds = nil; goalSkipped = false
-            runDays = []; runTurn = nil; longRunDay = nil; runMinutes = nil; longRunMinutes = nil; runPlaces = []; runDevice = nil
+            runDays = []; longRunDay = nil; runMinutes = nil; longRunMinutes = nil; runPlaces = []; runDevice = nil
             runStart = nil; recentRunDaysChoice = nil; recentRunDays = nil; recentRunMinutes = nil; longestRunMinutes = nil; runBand = nil
             hasResult = nil
         }
         if !t.lifts {
-            strengthAim = nil; strengthDays = []; strengthTurn = nil; strengthMinutes = nil; strengthPlace = nil; gymItems = []
+            strengthAim = nil; strengthDays = []; strengthMinutes = nil; strengthPlace = nil; gymItems = []
             strengthBand = nil; recentStrengthDays = nil
         }
     }

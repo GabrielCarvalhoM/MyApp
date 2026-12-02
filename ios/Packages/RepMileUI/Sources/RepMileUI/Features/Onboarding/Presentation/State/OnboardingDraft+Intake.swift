@@ -86,7 +86,8 @@ extension OnboardingDraft {
         return run && lift
     }
 
-    /// The shared request, or why it cannot be sent. `today` dates the eligibility answer; `startDate` is the plan's first day (next Monday).
+    /// The shared request, or why it cannot be sent. `today` dates the eligibility answer; `startDate` is the plan's first day, the one the
+    /// athlete chose on 11b (#178).
     /// #158 (CCP-ONB-1 §X.1): a clinical sign marked on 27 always reaches the engine, which screens it before any other field: nothing holds
     /// it, not even an answer of another step missing. Every optional field left unanswered is omitted. QRE #169 P3: four keys the contract
     /// REQUIRES have no "unanswered" form — `goals.run.kind`, `goals.strength` (a String each), `equipment` and `performanceAnchors` (arrays);
@@ -112,10 +113,19 @@ extension OnboardingDraft {
                                     goals: IntakeGoals(run: run, strength: lifts ? strengthAim?.rawValue ?? "NONE" : "NONE"),
                                     equipment: lifts ? equipmentCodes ?? [] : [], recent: recent, performanceAnchors: anchors ?? [])
         athlete.specialPopulationNotStated = specialPopulationGap
-        let schedule = TrainingSchedule(strengthDays: lifts ? strengthDays.sorted() : [], strengthMinutes: lifts ? strengthMinutes : nil,
-                                        runDays: runs ? runDays.sorted() : [], runMinutes: runs ? runMinutes : nil,
-                                        longRunMinutes: runs ? longRunMinutes : nil, longRunDay: runs ? longRunDay : nil,
-                                        runTurn: runs ? runTurn?.engineTurn : nil, strengthTurn: lifts ? strengthTurn?.engineTurn : nil)
+        // #187: the weekdays go as the engine counts them, from the start (`engineDay`). A day that cannot be mapped (no valid start) holds a
+        // request without a clinical sign; with one, the sign still reaches the engine (§X.1) and the day is left out.
+        func engine(_ days: Set<Int>) -> [Int] { days.compactMap { Self.engineDay($0, start: startDate) }.sorted() }
+        let strength = lifts ? engine(strengthDays) : [], run = runs ? engine(runDays) : []
+        let long = runs ? longRunDay.flatMap { Self.engineDay($0, start: startDate) } : nil
+        if !clinical, strength.count != (lifts ? strengthDays.count : 0) || run.count != (runs ? runDays.count : 0) || (runs && long == nil) {
+            return .incomplete
+        }
+        // #147 B (Founder, Day-Based Training) on CCP-ONB-1: the athlete is never asked a shift or an order, so `runTurn`, `strengthTurn`,
+        // `sameTurnConfirmed` and `temporaryPreference` are omitted (nil), never "AM"/"PM" or "" (QRE #188 P2-2 / P3-4).
+        let schedule = TrainingSchedule(strengthDays: strength, strengthMinutes: lifts ? strengthMinutes : nil,
+                                        runDays: run, runMinutes: runs ? runMinutes : nil,
+                                        longRunMinutes: runs ? longRunMinutes : nil, longRunDay: long, runTurn: nil, strengthTurn: nil)
         let answers = OnboardingAnswers(athlete: athlete, schedule: schedule, weeks: weeks, startDate: startDate)
         switch answers.hold {
         case nil: return .ready(answers)

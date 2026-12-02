@@ -74,9 +74,11 @@ extension OnboardingFormView {
             if let day = vm.draft.raceDay, vm.raceBeyondPlan || vm.raceTooClose {
                 // `838:3864` beyond 16 weeks; `1491:8266` under 7 days (D04 A).
                 let title = vm.raceTooClose ? L.t("ob.raceDate.tooClose.title") : L.t("ob.raceDate.beyond.title")
+                // #178: the plan can start from today to +28 days (11b): too close even from today, or beyond 16 weeks even from the last start.
+                let latestStart = OnboardingDraft.add(OnboardingDraft.startWindowDays, to: vm.today) ?? vm.today
                 let body = vm.raceTooClose
-                    ? L.f("ob.raceDate.tooClose.body", OBText.onDay(vm.startDay), OBText.dayMonthLong(OnboardingDraft.firstRaceDay(start: vm.startDay) ?? day))
-                    : L.f("ob.raceDate.beyond.body", OBText.dayMonthYear(OnboardingDraft.lastRaceDay(start: vm.startDay) ?? day))
+                    ? L.f("ob.raceDate.tooClose.bodyToday", OBText.dayMonthLong(OnboardingDraft.firstRaceDay(start: vm.today) ?? day))
+                    : L.f("ob.raceDate.beyond.body", OBText.dayMonthYear(OnboardingDraft.lastRaceDay(start: latestStart) ?? day))
                 HStack(alignment: .top, spacing: 12) {
                     RMIconView(.fechar, size: 16).foregroundStyle(RM.Palette.negativo).padding(.top, 2)
                     VStack(alignment: .leading, spacing: 4) {
@@ -88,7 +90,7 @@ extension OnboardingFormView {
                 .background(RM.Palette.fundoElevado, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .padding(.horizontal, RM.Space.gutter).padding(.top, 12)
                 .accessibilityElement(children: .combine).accessibilityIdentifier("ob-race-beyond")
-            } else if let day = vm.draft.raceDay, let weeks = vm.planWeeks {
+            } else if let day = vm.draft.raceDay, let weeks = vm.weeksToRace {
                 let marathon = vm.draft.runAim?.race == .marathon
                 HStack(spacing: 12) {
                     RMIconView(.prova, size: 18).foregroundStyle(RM.Palette.marco)

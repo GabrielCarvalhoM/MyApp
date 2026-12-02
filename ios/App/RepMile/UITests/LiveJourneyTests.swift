@@ -5,7 +5,7 @@ import XCTest
 /// persistence the process is terminated and relaunched on the same install and the state is read again. Every journey enrols through the
 /// live onboarding driver (`enroll`) and ends by erasing the account.
 ///
-/// These journeys run on the day of onboarding WITHOUT `-planStartToday`: the plan starts on the next Monday, so no planned session is due
+/// These journeys run on the day of onboarding with "Próxima segunda-feira" on 11b: the plan starts on the next Monday, so no planned session is due
 /// yet and a report of one is answered HOLD and recorded nowhere. They prove what the athlete meets that day (nothing is invented in
 /// History). The due-day halves of #68 / #37 (recorded, then in History after a relaunch) are `LiveDueJourneyTests`; the safety journeys
 /// (#72, #61) are `LiveSafetyJourneyTests`.

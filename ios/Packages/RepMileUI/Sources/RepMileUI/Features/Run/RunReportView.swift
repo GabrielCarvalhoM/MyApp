@@ -16,6 +16,9 @@ struct RunReportView: View {
     var close: () -> Void
     @State private var confirmLeave = false
     @State private var showSigns = false
+    /// SSCTR_PRESTART_NOTICE C1/C3: the five urgent lines are on screen (before the plan's first day, safety gate closed), and their answers.
+    @State private var preStartAsked = false
+    @State private var preStartAnswers: [String: Bool] = [:]
 
     init(session: PlannedSession?, viewModel: RunReportViewModel, close: @escaping () -> Void) {
         self.session = session; _viewModel = State(initialValue: viewModel); self.close = close
@@ -80,6 +83,9 @@ struct RunReportView: View {
                 } else {
                     unusualQuestion
                 }
+                if case .preStart(let g) = route, preStartAsked || PreStartSigns.anyUrgentYes(preStartAnswers) {
+                    PreStartSignsBlock(answers: $preStartAnswers, guidance: g, urgentNotice: viewModel.clinicalGuidance != .urgentCare)
+                }
                 // Hidden under "Não estou 100%" (its own form has the same identifiers); fixed while the report is on its way.
                 if !viewModel.canClose && !showSigns {
                     EligibilityForm(screen: $vm.eligibility).disabled(viewModel.sending)
@@ -90,7 +96,7 @@ struct RunReportView: View {
                     PrimaryActionButton(L.t("report.done"), icon: .check) { close() }.accessibilityIdentifier("report-done")
                 } else {
                     PrimaryActionButton(viewModel.result == .notKept && !viewModel.clinical ? L.t("report.resend") : L.t("report.save"), icon: .check,
-                                        enabled: viewModel.canSend) {
+                                        enabled: viewModel.canSend && linesAnswered) {
                         Task { await viewModel.send() }
                     }
                         .accessibilityIdentifier("report-save")
@@ -106,7 +112,8 @@ struct RunReportView: View {
         // Closing "Não estou 100%" returns to the report (still to save or resend); it never closes the run screen.
         .sheet(isPresented: $showSigns) {
             NotFeeling100Flow(viewModel: NotFeeling100ViewModel(reader: model.reader, writer: model.writer, planToday: { [model] in model.plan?.today },
-                                                                holdGuidance: { [model] in model.plan?.clinicalGuidance }))
+                                                                holdGuidance: { [model] in model.plan?.clinicalGuidance },
+                                                                planStart: { [model] in PlanStart.notStarted(model.plan) }))
         }
         .confirmationDialog(L.t("report.leave.confirm"), isPresented: $confirmLeave, titleVisibility: .visible) {
             Button(L.t("report.leave"), role: .destructive) { recorder.discard(); close() }
@@ -118,9 +125,13 @@ struct RunReportView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L.t("report.symptomQuestion")).rmText(.subtitulo)
             HStack(spacing: 8) {
-                choice(L.t("report.symptomNo"), viewModel.unusual == false, id: "report-unusual-no") { viewModel.unusual = false }
+                // C4: "Não" hides the lines only while no urgent sign is "sim" (that one changes only by its own line).
+                choice(L.t("report.symptomNo"), viewModel.unusual == false, id: "report-unusual-no") {
+                    viewModel.unusual = false
+                    if !PreStartSigns.anyUrgentYes(preStartAnswers) { preStartAsked = false }
+                }
                 // "Sim" opens the flow at once (SSCTR-ABC-S1); the report is saved apart.
-                choice(L.t("report.symptomYes"), viewModel.unusual == true, id: "report-unusual-yes") { viewModel.unusual = true; showSigns = true }
+                choice(L.t("report.symptomYes"), viewModel.unusual == true, id: "report-unusual-yes") { viewModel.unusual = true; openSigns() }
             }
             if viewModel.unusual == nil { Text(L.t("report.symptomRequired")).rmText(.detalhe, RM.Palette.textoSecundario) }
         }
@@ -152,13 +163,36 @@ struct RunReportView: View {
             if viewModel.screenRequired { screenRequiredBanner }
         case nil: EmptyView()
         }
-        if let g = viewModel.clinicalGuidance { ClinicalRouteBanner(reportKept: viewModel.canClose, guidance: g).accessibilityIdentifier("report-blocked") }
+        // C7: never two levels at once; an urgent sign "sim" here outranks the engine's professional-assessment route.
+        if let g = viewModel.clinicalGuidance, !(g == .professionalAssessment && route == .preStart(.urgent)) {
+            ClinicalRouteBanner(reportKept: viewModel.canClose, guidance: g).accessibilityIdentifier("report-blocked")
+        }
+        // C8: before the start an eligibility flag "sim" the engine did not route never stops at "Salvo".
+        if route == .preStart(.professional) {
+            ClinicalRouteBanner(reportKept: viewModel.canClose, guidance: .professionalAssessment).accessibilityIdentifier("report-prestart-professional")
+        }
     }
 
     private var screenRequiredBanner: some View {
         StateBanner(tone: .safety, icon: .lista, title: L.t("state.screenRequired.title"), message: L.t("screen.required"),
-                    actionTitle: L.t("state.screenRequired.action")) { showSigns = true }
+                    actionTitle: L.t("state.screenRequired.action")) { openSigns() }
             .accessibilityIdentifier("report-screen-required")
+    }
+
+    /// The one rule (`PlanStart.signsRoute`, QRE #188 P1-1, SSCTR_PRESTART_NOTICE): "Não estou 100%" opens only where it may; before the plan's
+    /// first day with the safety gate closed, the five urgent lines show instead (never a hold with no route, `nf-held`); the report stays.
+    private func openSigns() {
+        if route == .notFeeling { showSigns = true } else { preStartAsked = true }
+    }
+
+    private var route: PlanStart.SignsRoute {
+        PlanStart.signsRoute(model.plan, asked: preStartAsked, signs: preStartAnswers,
+                             eligibilityFlag: viewModel.result != nil && viewModel.clinicalGuidance == nil && viewModel.eligibility.statesAClinicalFlag)
+    }
+    /// C1: with the lines on screen, "Salvar" waits for all five (an unanswered line is never "não").
+    private var linesAnswered: Bool {
+        guard case .preStart = route, preStartAsked || PreStartSigns.anyUrgentYes(preStartAnswers) else { return true }
+        return PreStartSigns.complete(preStartAnswers)
     }
 }
 

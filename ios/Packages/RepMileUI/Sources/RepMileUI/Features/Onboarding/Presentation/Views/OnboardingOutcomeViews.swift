@@ -12,7 +12,7 @@ struct OnboardingBuildingView: View {
 
     var body: some View {
         let rows: [(String, String?)] = [("ob.building.goal", OBText.goal(draft)), ("ob.building.start", OBText.start(draft)),
-                                         ("ob.building.days", OBText.days(draft)), ("ob.building.coordinating", OBText.sharedDays(draft).first)]
+                                         ("ob.building.days", OBText.days(draft)), ("ob.building.coordinating", OBText.sharedDaysBuilding(draft))]
             .filter { $0.1 != nil }
         VStack(alignment: .leading, spacing: 0) {
             OBNavigation(stage: 4, progress: 0.75, showsBack: false) {}

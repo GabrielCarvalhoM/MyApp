@@ -75,7 +75,19 @@ public final class FixtureCoachingWriter: CoachingWriting {
     /// Every request the UI produced, encoded, in order: the evidence for the request-shape tests (handoff C §8.6).
     public let journal = RequestJournal()
 
-    public init(store: FixtureStore) { self.store = store }
+    /// #160: the plan's today is before week 1 (the scenario's plan view: `today` < the first week's start). The real engine then holds a
+    /// "Não estou 100%" declaration (HOLD, nothing recorded; `Captures/nf-hold-before-week1*`), so the fixture answers that, never KEEP.
+    let beforeWeek1: Bool
+
+    public init(store: FixtureStore, plan: PlanView? = nil) {
+        self.store = store
+        beforeWeek1 = plan.flatMap { p in p.week.map { p.weekIndex == 0 && p.today < $0.startDate } } ?? false
+    }
+    /// The writer for a scenario: its plan view says whether the day is before week 1.
+    public convenience init(scenario: Scenario, store: FixtureStore) {
+        guard case .file(let name) = scenario.plan else { self.init(store: store); return }
+        self.init(store: store, plan: try? store.decode(PlanView.self, name, at: "view"))
+    }
 
     private func answer(_ name: String, keptBy logged: String? = nil) -> WriteOutcome {
         guard let a = try? store.decode(BoundaryAnswer.self, name) else {
@@ -142,6 +154,7 @@ public final class FixtureCoachingWriter: CoachingWriting {
         case .missedSession: return answer("10-logRun-missed")
         case .notFeeling100(let w, _):
             if let gate = screenGate(review) { return gate }
+            if beforeWeek1 { return answer(w.warningSigns.yes.isEmpty ? "nf-hold-before-week1" : "nf-hold-before-week1-chest") }
             if let urgent = urgentCapture("nf-urgent-", w.warningSigns.yes) { return answer(urgent) }
             if !w.warningSigns.yes.isEmpty { return answer("actions-F1-notFeeling100-sign") }
             if !w.warningSigns.unanswered.isEmpty { return answer("actions-D3-notFeeling100-no-screen") }

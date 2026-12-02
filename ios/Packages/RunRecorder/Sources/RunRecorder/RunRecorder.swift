@@ -10,6 +10,8 @@ public protocol LocationSource: AnyObject {
     var onState: ((LocationState) -> Void)? { get set }
     func start()
     func stop()
+    /// Paused (true) or running (false): a source may save power while nothing it delivers is recorded.
+    func setIdle(_ idle: Bool)
 }
 
 /// The clock, injected so tests drive time.
@@ -25,6 +27,12 @@ public final class RunRecorder {
     let source: LocationSource
     let store: RecordingStore
     let clock: RecorderClock
+    /// When the active file was last written: while running it is rewritten at most every `persistInterval` (QRE P3-1), and at once on
+    /// start, pause, resume, finish and every change of a step.
+    @ObservationIgnored private var lastPersist: Date?
+    static let persistInterval: TimeInterval = 25
+    /// The measured distance for the fixes counted so far: computed once per fix, not on every read (QRE P3-1).
+    @ObservationIgnored private var distanceCache: (recording: String, fixes: Int, metres: Double)?
 
     public init(source: LocationSource, store: RecordingStore, clock: RecorderClock = SystemClock()) {
         self.source = source; self.store = store; self.clock = clock
@@ -38,7 +46,7 @@ public final class RunRecorder {
     public func resumeIfNeeded() {
         guard state == nil, let saved = store.loadActive() else { return }
         state = saved
-        if saved.phase == .running { source.start() }
+        if saved.phase == .running { source.start(); source.setIdle(false) }
     }
 
     /// The finished recording in memory (e.g. restored after a process death on the report screen).
@@ -50,22 +58,28 @@ public final class RunRecorder {
     public func start(sessionId: String?, sessionDate: String?, steps: [RecorderStep]) {
         let now = clock.now()
         state = RecordingState(id: UUID().uuidString, sessionId: sessionId, sessionDate: sessionDate, steps: steps, startedAt: now, phase: .running,
-                               accumulated: 0, segmentStart: now, endedAt: nil, segment: 0, fixes: [], reportedEventId: nil)
+                               accumulated: 0, segmentStart: now, endedAt: nil, segment: 0, segmentSpans: [0: SegmentSpan(start: now)], fixes: [],
+                               reportedEventId: nil)
         persist()
         source.start()
+        source.setIdle(false)   // a new run never inherits the idle mode of a run that ended while paused (QRE P1-A)
     }
 
     public func pause() {
         guard var s = state, s.phase == .running else { return }
-        s.accumulated = s.movingTime(at: clock.now()); s.segmentStart = nil; s.phase = .paused
+        let now = clock.now()
+        s.accumulated = s.movingTime(at: now); s.segmentStart = nil; s.phase = .paused; s.segmentSpans?[s.segment]?.end = now
         state = s; persist()
+        source.setIdle(true)
     }
 
     public func resume() {
         guard var s = state, s.phase == .paused else { return }
-        s.segmentStart = clock.now(); s.phase = .running; s.segment += 1
+        let now = clock.now()
+        s.segmentStart = now; s.phase = .running; s.segment += 1; s.segmentSpans?[s.segment] = SegmentSpan(start: now)
         state = s; persist()
         source.start()  // idempotent; needed after a process death while paused
+        source.setIdle(false)
     }
 
     /// The athlete moves on from a distance step when no usable distance exists (GPS denied, no signal): never converted from time.
@@ -79,6 +93,7 @@ public final class RunRecorder {
     public func finish() -> FinishedRecording? {
         guard var s = state, s.phase != .finished else { return nil }
         let now = clock.now()
+        if s.phase == .running { s.segmentSpans?[s.segment]?.end = now }
         s.accumulated = s.movingTime(at: now); s.segmentStart = nil; s.phase = .finished; s.endedAt = now
         state = s
         source.stop()
@@ -111,8 +126,16 @@ public final class RunRecorder {
     public var movingTime: TimeInterval { state?.movingTime(at: clock.now()) ?? 0 }
     public var measuredMetres: Double? {
         guard let s = state else { return nil }
-        let d = Geo.distance(s.fixes)
+        let d: Double
+        if let c = distanceCache, c.recording == s.id, c.fixes == s.fixes.count { d = c.metres }
+        else { d = Geo.distance(s.fixes); distanceCache = (s.id, s.fixes.count, d) }
         return d > 0 ? d : nil
+    }
+
+    /// The signal gaps so far (#191), a running segment counted up to now. Data only: nothing on screen reads it yet.
+    public var signalGaps: [SignalGap] {
+        guard let s = state else { return [] }
+        return Geo.gaps(s.fixes, spans: s.segmentSpans, now: s.phase == .running ? clock.now() : nil)
     }
 
     /// The current step and its progress: by time for a timed step, by measured distance (or the athlete's advance) for a distance step.
@@ -136,20 +159,25 @@ public final class RunRecorder {
 
     private func receive(_ f: Fix) {
         guard var s = state, s.phase == .running else { return }
+        // #191: CoreLocation's first delivery is often its last known position, from before this segment (from before the run even); and a
+        // repeated or out-of-order fix would draw a zigzag. Neither is a position of this run.
+        if let start = s.segmentStart, f.t < start { return }
+        if let last = s.fixes.last, f.t <= last.t { return }
         var fix = f; fix.segment = s.segment
         s.fixes.append(fix); state = s
         // A distance step starts counting at the first fix inside it, and ends when the measured distance reaches its target.
+        var stepChanged = false
         if let c = currentStep, case .metres(let m) = c.step.target {
             let d = measuredMetres ?? 0
-            if s.distanceStepStart[c.index] == nil { s.distanceStepStart[c.index] = d }
-            if d - (s.distanceStepStart[c.index] ?? d) >= m { s.distanceStepEnd[c.index] = s.movingTime(at: clock.now()) }
+            if s.distanceStepStart[c.index] == nil { s.distanceStepStart[c.index] = d; stepChanged = true }
+            if d - (s.distanceStepStart[c.index] ?? d) >= m { s.distanceStepEnd[c.index] = s.movingTime(at: clock.now()); stepChanged = true }
             state = s
         }
         location = f.horizontalAccuracy < 0 ? .noSignal : f.horizontalAccuracy > Geo.usableAccuracy ? .poorAccuracy : .good
-        if s.fixes.count % 5 == 0 { persist() }
+        if stepChanged || lastPersist.map({ clock.now().timeIntervalSince($0) >= Self.persistInterval }) ?? true { persist() }
     }
 
-    private func persist() { if let s = state { store.saveActive(s) } }
+    private func persist() { if let s = state { store.saveActive(s); lastPersist = clock.now() } }
 
     private func ref(_ s: RecordingState) -> AppRecordedRunRef {
         AppRecordedRunRef(id: s.id, sessionId: s.sessionId, start: s.startedAt, end: s.endedAt ?? clock.now(), reportedEventId: s.reportedEventId)
@@ -157,15 +185,9 @@ public final class RunRecorder {
 
     private func local(_ s: RecordingState) -> LocalMeasurement {
         let d = Geo.distance(s.fixes)
-        var splits: [Double] = []
-        let ok = s.fixes.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= Geo.usableAccuracy }
-        var acc = 0.0, lastSplitAt = ok.first?.t
-        for (a, b) in zip(ok, ok.dropFirst()) where a.segment == b.segment {
-            acc += Geo.metres(a, b)
-            if acc >= 1000, let start = lastSplitAt { splits.append(b.t.timeIntervalSince(start)); acc -= 1000; lastSplitAt = b.t }
-        }
-        return LocalMeasurement(distanceMetres: d > 0 ? d : nil, splitsSeconds: splits, route: s.fixes,
-                                paceSecondsPerKm: d > 0 ? s.accumulated / (d / 1000) : nil)
+        return LocalMeasurement(distanceMetres: d > 0 ? d : nil, splitsSeconds: Geo.splits(s.fixes), route: s.fixes,
+                                paceSecondsPerKm: d > 0 ? s.accumulated / (d / 1000) : nil,
+                                signalGaps: Geo.gaps(s.fixes, spans: s.segmentSpans, now: nil))
     }
 }
 
@@ -175,9 +197,12 @@ public final class SimulatedLocationSource: LocationSource {
     public var onFix: ((Fix) -> Void)?
     public var onState: ((LocationState) -> Void)?
     public private(set) var running = false
+    /// What the recorder last asked (`setIdle`): true while paused.
+    public private(set) var idle = false
     public init(state: LocationState = .good) { self.state = state }
     public func start() { running = true }
     public func stop() { running = false }
+    public func setIdle(_ idle: Bool) { self.idle = idle }
     public func send(_ f: Fix) { if running { onFix?(f) } }
     public func set(_ s: LocationState) { state = s; onState?(s) }
 }

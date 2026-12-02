@@ -34,14 +34,10 @@ struct LiveRoot: View {
         }
     }
 
-    /// What the shell gets from the composition. Debug, isolated launches only: `-planStartToday` (#18, `DebugPlanStart`); Release never
-    /// compiles that path (QRE #185 P3-1).
+    /// What the shell gets from the composition. The plan's first day is the athlete's choice on 11b (#178); the Debug `-planStartToday`
+    /// seam of #18 is gone with it (a live journey chooses "Hoje").
     private static func live(_ c: LiveComposition) -> RepMileShell.Live {
-        var live = RepMileShell.Live(athleteId: c.athleteId, onboardingDirectory: c.onboardingDirectory, accountErased: { c.accountErased() })
-        #if DEBUG
-        live.planStartsToday = DebugPlanStart.current
-        #endif
-        return live
+        RepMileShell.Live(athleteId: c.athleteId, onboardingDirectory: c.onboardingDirectory, accountErased: { c.accountErased() })
     }
 
     private func open() async {

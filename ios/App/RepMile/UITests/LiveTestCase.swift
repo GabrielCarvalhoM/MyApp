@@ -13,10 +13,6 @@ import XCTest
 class LiveTestCase: XCTestCase {
     /// The install this test runs in (`-isolatedLiveStores`).
     var install = ""
-    /// `-planStartToday` (Debug, isolated launches only, #18): the plan an onboarding builds starts TODAY instead of the next Monday, so its
-    /// day 0 is due on the real device clock (the engine and the clock are unchanged). Passed at every launch of a journey that needs a due
-    /// session; it only shapes the plan the onboarding sends.
-    static let startToday = "-planStartToday"
 
     override func setUp() {
         continueAfterFailure = false

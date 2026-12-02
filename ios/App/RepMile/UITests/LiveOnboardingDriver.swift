@@ -1,9 +1,9 @@
 import XCTest
 
-/// The athlete's week and race the driver answers (09, 10, 04). Day 0 is the plan's first day: the Monday after today, or TODAY when the
-/// journey launches with `-planStartToday` (#18), so a sport on day 0 has a session due on the real clock. Under that seam the day the
-/// athlete marks as Monday (0) falls on today, whatever weekday today is: the "due" journeys do NOT cover the mapping from the weekday chosen
-/// on 09 to the plan's day (QRE #185 P3-5); the journeys without the seam (plan from the next Monday) do.
+/// The athlete's week and race the driver answers (09, 10, 04, 11b). The days are the PLAN's days: day 0 is the plan's first day, the one
+/// chosen on 11b (#178): "Próxima segunda-feira", or "Hoje" with `startsToday` (a sport on day 0 then has a session due on the real clock,
+/// #18). The driver taps on 09 the weekday each plan day falls on, so every journey goes through the app's weekday → plan-day mapping
+/// (`OnboardingDraft.engineDay`, #187; QRE #185 P3-5).
 struct LiveWeek {
     var runDays = [1, 3, 5]
     var strengthDays = [2, 4]
@@ -12,7 +12,16 @@ struct LiveWeek {
     /// nil: the 5th of the month 8 weeks from today (an 8-week plan or shorter). Set: that exact day, `daysAhead` days from today (kept on
     /// a day ≤ 28 of its month, earlier by the difference), e.g. 70 for a 12-week plan (#122).
     var raceDaysAhead: Int?
+    /// 11b: "Hoje" (the plan's day 0 is today) instead of "Próxima segunda-feira".
+    var startsToday = false
     static let standard = LiveWeek()
+
+    /// The weekday of 09 (0 = Monday … 6 = Sunday) that plan day `day` falls on, from the start chosen on 11b.
+    func weekday(_ day: Int, today: Date = Date()) -> Int {
+        guard startsToday else { return day }
+        let todayWeekday = (Calendar.current.component(.weekday, from: today) + 5) % 7   // Calendar: 1 = Sunday … 7 = Saturday
+        return (todayWeekday + day) % 7
+    }
 }
 
 /// The live onboarding driver of the live UI tests (#101, Figma 10; C sync 4): every screen of the real onboarding tapped as an athlete
@@ -93,6 +102,16 @@ extension LiveTestCase {
     /// Wed/Fri (nights; 0 is Monday), 32 years, 3 run days / 90 min / longest 40 min in the last 4 weeks, 6 months–2 years of both, no result, no care item.
     /// Each step is attached (`live · onboarding · <step> (<label>)`). `week` changes the days and the race day (`LiveWeek`); `atRaceDate`
     /// runs on 04 before the race day is chosen (#61: what 04 does before and with a wrong answer).
+    /// 11b "Quando você quer começar?" (#178): "Hoje" or "Próxima segunda-feira", as an athlete taps it; nothing is preselected.
+    @MainActor
+    func chooseStart(_ app: XCUIApplication, today: Bool) {
+        tapNext(app, expecting: app.staticTexts["Quando você quer começar?"], "11b")
+        let option = el(app, today ? "ob-start-today" : "ob-start-nextMonday")
+        XCTAssertTrue(option.waitForExistence(timeout: 10))
+        XCTAssertFalse(option.isSelected, "11b: nothing is preselected")
+        tapScrolling(app, option)
+    }
+
     @MainActor
     func enroll(_ app: XCUIApplication, _ label: String, week: LiveWeek = .standard, atRaceDate: (@MainActor (XCUIApplication) -> Void)? = nil) {
         func shot(_ step: String) { attach(app, "live · onboarding · \(step) (\(label))") }
@@ -120,19 +139,19 @@ extension LiveTestCase {
         shot("08 Respiro objetivo")
         // Etapa 2 · Rotina
         tapNext(app, expecting: title("Em quais dias você treina?"), "09")
-        for d in week.runDays { tapScrolling(app, app.buttons["ob-day-run-\(d)"]) }
-        for d in week.strengthDays { tapScrolling(app, app.buttons["ob-day-strength-\(d)"]) }
-        tapScrolling(app, app.buttons["ob-turn-run-morning"])
-        tapScrolling(app, app.buttons["ob-turn-strength-night"])
+        for d in week.runDays { tapScrolling(app, app.buttons["ob-day-run-\(week.weekday(d))"]) }
+        for d in week.strengthDays { tapScrolling(app, app.buttons["ob-day-strength-\(week.weekday(d))"]) }
         shot("09 Sua semana")
         tapNext(app, expecting: title("Qual é o dia da corrida mais longa?"), "10")
-        tapScrolling(app, app.buttons["ob-pill-\(week.longRunDay)"])
+        tapScrolling(app, app.buttons["ob-pill-\(week.weekday(week.longRunDay))"])
         shot("10 Dia do longão")
         tapNext(app, expecting: title("Quanto tempo cabe em cada treino?"), "11")
         count(app, "ob-duration-run", times: 5, reads: "30 min")
         count(app, "ob-duration-long", times: 11, reads: "60 min")
         count(app, "ob-duration-strength", times: 8, reads: "45 min")
         shot("11 Duração")
+        chooseStart(app, today: week.startsToday)
+        shot("11b Quando começar")
         tapNext(app, expecting: title("Onde você treina força?"), "12")
         app.buttons["ob-pill-fullGym"].tap()
         shot("12 Onde treina força")
@@ -187,9 +206,9 @@ extension LiveTestCase {
         attach(app, "live — plano criado pelo motor real (\(label))")
         shot("31 Plano pronto")
         app.buttons["ob-save"].tap()
-        XCTAssertTrue(app.buttons["ob-continue-here"].waitForExistence(timeout: 10), "32 Salvar o plano")
-        XCTAssertFalse(app.buttons["ob-account-apple"].isEnabled, "no account behind it (D18)")
-        shot("32 Salvar o plano")
+        XCTAssertTrue(app.buttons["ob-continue-here"].waitForExistence(timeout: 10), "32 Seu plano fica neste iPhone")
+        XCTAssertFalse(app.buttons["ob-account-apple"].exists, "#174 A: no account button (#28)")
+        shot("32 Seu plano fica neste iPhone")
         app.buttons["ob-continue-here"].tap()
         XCTAssertTrue(app.buttons["ob-test-continue"].waitForExistence(timeout: 10), "33 build de teste")
         shot("33 Assinatura (teste)")
@@ -221,10 +240,10 @@ extension LiveTestCase {
         shot("08 Respiro objetivo")
         tapNext(app, expecting: title("Em quais dias você treina?"), "09")
         for d in [1, 3] { tapScrolling(app, app.buttons["ob-day-strength-\(d)"]) }
-        tapScrolling(app, app.buttons["ob-turn-strength-night"])
         shot("09 Sua semana")
         tapNext(app, expecting: title("Quanto tempo cabe em cada treino?"), "11")
         count(app, "ob-duration-strength", times: 8, reads: "45 min")
+        chooseStart(app, today: false)
         tapNext(app, expecting: title("Onde você treina força?"), "12")
         app.buttons["ob-pill-fullGym"].tap()
         tapNext(app, expecting: title("Rotina · etapa 2 de 4 concluída"), "16")

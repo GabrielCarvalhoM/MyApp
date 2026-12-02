@@ -59,9 +59,9 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ob-save"].waitForExistence(timeout: 20), "31 Plano pronto")
         attach(app, "10 · 31 Plano pronto (837:1144)")
         app.buttons["ob-save"].tap()
-        XCTAssertTrue(app.buttons["ob-account-apple"].waitForExistence(timeout: 10), "32 folha de conta")
-        XCTAssertFalse(app.buttons["ob-account-apple"].isEnabled, "no account behind it (#28, D18)")
-        attach(app, "10 · 32 Salvar o plano · alpha local (1491:8743)")
+        XCTAssertTrue(app.buttons["ob-continue-here"].waitForExistence(timeout: 10), "32 Seu plano fica neste iPhone")
+        XCTAssertFalse(app.buttons["ob-account-apple"].exists, "#174 A: no account button (#28)")
+        attach(app, "10 · 32 Seu plano fica neste iPhone (837:1323)")
         app.buttons["ob-continue-here"].tap()
         XCTAssertTrue(app.buttons["ob-test-continue"].waitForExistence(timeout: 10), "33 build de teste")
         attach(app, "10 · 33 Assinar · build de teste (1491:8865)")
@@ -127,6 +127,29 @@ final class OnboardingUITests: XCTestCase {
         app.buttons["ob-next"].tap()
         XCTAssertTrue(app.buttons["ob-build"].waitForExistence(timeout: 10), "back on 29, not through the rest")
         XCTAssertTrue(app.buttons["ob-build"].isEnabled)
+    }
+
+    /// #159: a 10 km 29 days after the start. 04 (`835:2245`) and 08 (`835:2475`) read the week that holds the race (5), never the
+    /// 8-week horizon the request carries; 31 (`837:1144`) reads the engine's RACE_WEEK (`Captures/race29-*`: week 5 of 8).
+    @MainActor
+    func testWeeksToTheRaceAreTheRaceWeekNotThePlanLength() {
+        var app = launch(["-onboardingSeed", "race29", "-onboardingStep", "raceDate", "-onboardingPhase", "form"])
+        let reading = el(app, "ob-race-reading")
+        XCTAssertTrue(reading.waitForExistence(timeout: 10))
+        XCTAssertTrue(reading.label.contains("5 semanas até lá"), reading.label)
+        attach(app, "159 04 835-2245 data da prova · 5 semanas até lá")
+        for _ in 0..<3 { waitEnabled(app.buttons["ob-next"], true, "Continuar"); app.buttons["ob-next"].tap() }
+        XCTAssertTrue(app.staticTexts["5 semanas até os seus 10 km"].waitForExistence(timeout: 10), "08")
+        XCTAssertFalse(app.staticTexts["8 semanas até os seus 10 km"].exists)
+        attach(app, "159 08 835-2475 objetivo definido · 5 semanas")
+        app.terminate()
+        app = launch(["-onboardingSeed", "race29", "-onboardingStep", "dataUse", "-onboardingPhase", "ready", "-afterOnboarding", "race29-onboarded"])
+        let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '5 semanas até os 10 km'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "31")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '8 semanas até os 10 km'")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '10 jan'")).firstMatch.exists, "the period ends with the race week")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '31 jan'")).firstMatch.exists, "not the horizon after the race")
+        attach(app, "159 31 837-1144 plano pronto · 5 semanas até os 10 km")
     }
 
     /// Visual review P2: at an accessibility text size the value of a 31 card stacks under its label (so "Capacidade" never breaks mid-word).
@@ -232,9 +255,12 @@ final class OnboardingUITests: XCTestCase {
                                                     "Entendi", "Já posso treinar\u{00A0}·\u{00A0}declarar"], "Retido")
         app.terminate()
         app = launch(["-onboardingSeed", "lucas", "-onboardingStep", "dataUse", "-onboardingPhase", "account", "-afterOnboarding", "lucas-onboarded"])
-        XCTAssertTrue(app.buttons["ob-account-apple"].waitForExistence(timeout: 15))
-        ordered(tree(app, "32 Salvar o plano · alpha local"), ["Seu plano está salvo neste iPhone", "Continuar com a Apple", "Continuar com o Google",
-                                                               "Continuar com e-mail", "Continuar neste iPhone", "Já tenho conta · indisponível nesta versão"], "32")
-        XCTAssertFalse(app.buttons["ob-account-apple"].isEnabled, "announced as dimmed: no account in V1")
+        XCTAssertTrue(app.buttons["ob-continue-here"].waitForExistence(timeout: 15))
+        let sheet = tree(app, "32 Seu plano fica neste iPhone")
+        for dead in ["Já tenho conta", "Em breve", "Continuar com a Apple", "Continuar com o Google", "Continuar com e-mail", "indisponível"] {
+            XCTAssertFalse(sheet.contains(dead), "#174 A: no dead account control (\(dead))")
+        }
+        ordered(sheet, ["Seu plano fica neste iPhone", "Nesta versão não há conta.", "Continuar neste iPhone",
+                                                              "Ao continuar, você aceita os Termos de uso e a Política de privacidade."], "32")
     }
 }

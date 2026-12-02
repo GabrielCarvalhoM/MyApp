@@ -15,8 +15,8 @@ final class OnboardingTests: XCTestCase {
     static func lucas() -> OnboardingDraft {
         var d = OnboardingDraft()
         d.choose(train: .both); d.choose(aim: .race(.tenK)); d.raceDay = "2026-12-20"; d.goalMinutes = 44; d.goalSeconds = 30; d.strengthAim = .strength
-        d.runDays = [1, 3, 5, 6]; d.strengthDays = [0, 2, 3]; d.runTurn = .night; d.strengthTurn = .morning; d.longRunDay = 5
-        d.runMinutes = 60; d.longRunMinutes = 100; d.strengthMinutes = 55; d.strengthPlace = .fullGym; d.runPlaces = [.street]; d.runDevice = .watch
+        d.runDays = [1, 3, 5, 6]; d.strengthDays = [0, 2, 3]; d.longRunDay = 5
+        d.runMinutes = 60; d.longRunMinutes = 100; d.strengthMinutes = 55; d.pickStart(.nextMonday, day: "2026-10-26"); d.strengthPlace = .fullGym; d.runPlaces = [.street]; d.runDevice = .watch
         d.name = "Lucas"; d.age = 32; d.heightCm = 178; d.weightKg = 76; d.appleHealthAnswered = true
         d.recentRunDays = 4; d.recentRunMinutes = 200; d.longestRunMinutes = 80; d.runBand = .overTwoYears
         d.hasResult = true; d.resultDistance = .fiveK; d.resultMinutes = 21; d.resultSeconds = 48; d.resultDay = "2026-10-18"
@@ -52,8 +52,9 @@ final class OnboardingTests: XCTestCase {
         return a
     }
 
-    /// #179 (CCP-ANCHOR-1): the finished, tolerated 5 km also carries sport RUN, completed and its time in minutes.
-    static let lucasGolden = #"{"athlete":{"ageYears":32,"eligibility":{"assessedAt":"2026-10-24","clinicalConcern":false,"functionalLimitation":false,"illness":false,"injury":false,"pain":false,"persistentPain":false,"status":"NONCLINICAL_CONFIRMED"},"equipment":["BARBELL","RACK","BENCH","DUMBBELLS","MACHINES"],"exerciseRotationPreference":"COACH_DECIDES","goals":{"run":{"event":{"date":"2026-12-20","kind":"10K","timeGoalMinutes":44.5},"kind":"RACE"},"strength":"STRENGTH"},"id":"i101-athlete","performanceAnchors":[{"completed":true,"conditions":[],"date":"2026-10-18","distance":"5K","durationMinutes":21.8,"kind":"RACE_RESULT","measurement":"OFFICIAL","rpe":9,"seconds":1308,"sport":"RUN","tolerated":true}],"recent":{"longestRunMinutes":80,"runDaysPerWeek":4,"runMinutesPerWeek":200,"strengthDaysPerWeek":3},"runTrainingMonths":24,"specialPopulation":[],"strengthTrainingMonths":24},"schedule":{"longRunDay":5,"longRunMinutes":100,"runDays":[1,3,5,6],"runMinutes":60,"runTurn":"PM","strengthDays":[0,2,3],"strengthMinutes":55,"strengthTurn":"AM"},"startDate":"2026-10-26","weeks":8}"#
+    /// #179 (CCP-ANCHOR-1): the finished, tolerated 5 km also carries sport RUN, completed and its time in minutes. #188
+    /// (CCP-ONB-1, #147 B): no shift is asked, so the schedule has no `runTurn` / `strengthTurn`.
+    static let lucasGolden = #"{"athlete":{"ageYears":32,"eligibility":{"assessedAt":"2026-10-24","clinicalConcern":false,"functionalLimitation":false,"illness":false,"injury":false,"pain":false,"persistentPain":false,"status":"NONCLINICAL_CONFIRMED"},"equipment":["BARBELL","RACK","BENCH","DUMBBELLS","MACHINES"],"exerciseRotationPreference":"COACH_DECIDES","goals":{"run":{"event":{"date":"2026-12-20","kind":"10K","timeGoalMinutes":44.5},"kind":"RACE"},"strength":"STRENGTH"},"id":"i101-athlete","performanceAnchors":[{"completed":true,"conditions":[],"date":"2026-10-18","distance":"5K","durationMinutes":21.8,"kind":"RACE_RESULT","measurement":"OFFICIAL","rpe":9,"seconds":1308,"sport":"RUN","tolerated":true}],"recent":{"longestRunMinutes":80,"runDaysPerWeek":4,"runMinutesPerWeek":200,"strengthDaysPerWeek":3},"runTrainingMonths":24,"specialPopulation":[],"strengthTrainingMonths":24},"schedule":{"longRunDay":5,"longRunMinutes":100,"runDays":[1,3,5,6],"runMinutes":60,"strengthDays":[0,2,3],"strengthMinutes":55},"startDate":"2026-10-26","weeks":8}"#
 
     func testLucasSendsWhatTheFigmaAsked() throws {
         let a = try Self.answers(Self.lucas(), start: "2026-10-26", today: "2026-10-24")
@@ -192,7 +193,7 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(many.contains(L.t("ob.careConfirm.item.pain")))
     }
 
-    func testEquipmentPresetsAndTurns() {
+    func testEquipmentPresets() {
         var d = Self.lucas()
         XCTAssertEqual(d.equipmentCodes, ["BARBELL", "RACK", "BENCH", "DUMBBELLS", "MACHINES"], "the Figma's stated assumption")
         d.strengthPlace = .bodyweightOnly
@@ -202,7 +203,6 @@ final class OnboardingTests: XCTestCase {
         d.gymItems = [.dumbbells, .bands]
         XCTAssertEqual(d.equipmentCodes, ["BANDS", "DUMBBELLS"])
         XCTAssertTrue(d.answered(.strengthPlace))
-        XCTAssertEqual(DayTurn.allCases.map(\.engineTurn), ["AM", "PM", "PM"])
     }
 
     /// 02: a new choice drops the answers of the sport no longer trained; 09: the long-run day follows the run days.
@@ -219,7 +219,7 @@ final class OnboardingTests: XCTestCase {
     func testFlowBranches() {
         var d = Self.lucas()
         XCTAssertEqual(OnboardingStep.flow(for: d), [.opening, .train, .runAim, .raceDate, .goalTime, .strengthAim, .goalDone, .week, .longRun, .duration,
-                                                     .strengthPlace, .runPlace, .runDevice, .routineDone, .name, .age, .bodySize, .appleHealth, .runNow,
+                                                     .startDate, .strengthPlace, .runPlace, .runDevice, .routineDone, .name, .age, .bodySize, .appleHealth, .runNow,
                                                      .runYears, .result, .resultDetail, .strengthYears, .care, .youDone, .dataUse])
         d.choose(train: .strengthOnly)
         XCTAssertFalse(OnboardingStep.flow(for: d).contains { [.runAim, .longRun, .runPlace, .runNow, .result].contains($0) })

@@ -3,7 +3,7 @@ import XCTest
 /// #18 / #148: the safety journeys walked like an athlete through the LIVE composition (real engine through CoachingHost/JSC, real ports, no
 /// `-scenario`, a fresh isolated install per test, #83): "Não estou 100%" with every sign "não", "não posso neste dia", a red flag and the
 /// readiness declaration (#72), and the onboarding's own choices (#61). A named screenshot at each step (kept always); every journey ends by
-/// erasing the account. These run on the day of onboarding WITHOUT `-planStartToday` (the plan starts on the next Monday, device clock):
+/// erasing the account. These run on the day of onboarding with "Próxima segunda-feira" on 11b (the plan starts on the next Monday, device clock):
 /// each #72 path has its own install, since every answer of the engine changes what the next path would meet. The red flag on a DUE day
 /// (the urgent hold, `805:492`) is `LiveDueJourneyTests`.
 final class LiveSafetyJourneyTests: LiveTestCase {

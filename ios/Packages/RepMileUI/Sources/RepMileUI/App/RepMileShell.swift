@@ -15,11 +15,6 @@ public struct RepMileShell: View {
         /// launch (`-isolatedLiveStores`, #83), so a live UI test never reads, writes or erases the athlete's onboarding answers.
         public let onboardingDirectory: URL?
         public let accountErased: @MainActor () -> Void
-        #if DEBUG
-        /// The plan of an onboarding starts today instead of the next Monday. Set only by an isolated Debug launch with `-planStartToday`
-        /// (#18, the composition's `DebugPlanStart`): a live UI journey then meets a session due on the real clock. Not compiled in Release.
-        public var planStartsToday = false
-        #endif
         public init(athleteId: String, onboardingDirectory: URL? = nil, accountErased: @escaping @MainActor () -> Void) {
             self.athleteId = athleteId; self.onboardingDirectory = onboardingDirectory; self.accountErased = accountErased
         }
@@ -61,7 +56,7 @@ public struct RepMileShell: View {
         RMFonts.register()
         let store = FixtureStore.bundled ?? FixtureStore(directory: URL(fileURLWithPath: "/nonexistent"))
         let chosen = Scenario.named(scenario ?? UserDefaults.standard.string(forKey: "scenario"))
-        _model = State(initialValue: AppModel(reader: FixtureCoachingReader(scenario: chosen, store: store), writer: FixtureCoachingWriter(store: store),
+        _model = State(initialValue: AppModel(reader: FixtureCoachingReader(scenario: chosen, store: store), writer: FixtureCoachingWriter(scenario: chosen, store: store),
                                               health: FixtureHealthIngestStatus(queued: chosen.healthQueued), athleteName: "Lucas Andrade"))
         _recorder = State(initialValue: RepMileShell.makeRecorder())
         live = nil
@@ -99,7 +94,7 @@ public struct RepMileShell: View {
             } else {
                 switch model.route {
                 case .loading: LoadingSkeleton()
-                case .app:
+                case _ where model.route.opensTabs:   // `.app`, and a load error: Hoje shows it under the tab bar (`577:2074`)
                     #if DEBUG
                     // `-route` (#98): the fixture composition only; the live composition never opens a Debug route.
                     AppTabs(debugRoute: live == nil ? DebugRoute.launch : nil)
@@ -137,15 +132,8 @@ public struct RepMileShell: View {
 
     private var onboarding: some View {
         let store = onboardingStore, writer = model.writer, athleteId = live?.athleteId
-        #if DEBUG
-        let startsToday = live?.planStartsToday ?? false
-        #endif
         return OnboardingFlow(make: {
-            let m = athleteId.map { OnboardingViewModel(writer: writer, store: store, athleteId: $0) } ?? OnboardingViewModel(writer: writer, store: store)
-            #if DEBUG
-            m.startsToday = startsToday
-            #endif
-            return m
+            athleteId.map { OnboardingViewModel(writer: writer, store: store, athleteId: $0) } ?? OnboardingViewModel(writer: writer, store: store)
         },
                               enrolled: {
             onboardingHeld = true
@@ -160,6 +148,7 @@ public struct RepMileShell: View {
 
 enum Route: Hashable {
     case profile
+    case dataPrivacy
     case hrZones
     case session(String, String)
 }
@@ -195,10 +184,19 @@ struct AppTabs: View {
 
     /// Defence in depth: a session starts only when the host says `.startable` (the buttons are already gated).
     private func start(_ s: PlannedSession) {
-        guard model.canStart(s) else { return }
+        guard model.canStart(s), PlanStart.notStarted(model.plan) == nil else { return }   // #175 A: nothing starts before the plan's first day
         if s.sport.raw == "RUN" { runLaunch = Launch(session: s) } else { sheet = .strength(Launch(session: s)) }
     }
     private func then(_ action: @escaping () -> Void) { afterDismiss = action }
+    /// QRE #187 P2-A: the route itself refuses "Algo mudou?" and "Não estou 100%" before the plan's first day while `PreStartSafetyGate` is
+    /// closed (#161), whatever asked for them.
+    private func present(_ s: Sheet) {
+        switch s {
+        case .changes, .notFeeling: guard PlanStart.changesOpen(model.plan) else { return }
+        default: break
+        }
+        sheet = s
+    }
     /// Defence in depth, as `start(_:)`: the gate is read again when the sheet is gone (a reload may have raised it meanwhile).
     private func startUnplannedRun() {
         guard !model.isLoading, runGate == nil else { return }
@@ -216,12 +214,7 @@ struct AppTabs: View {
                 switch tab {
                 case .today:
                     NavigationStack(path: $todayPath) {
-                        TodayView(openProfile: { todayPath.append(.profile) },
-                                  openSession: { todayPath.append(.session($0.id, $0.date)) },
-                                  startSession: start,
-                                  openChanges: { sheet = .changes },
-                                  openReadiness: { sheet = .readiness }, scrollTo: todayScrollTo,
-                                  scrolled: { todayScrollTo = nil })
+                        today
                             .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .toolbar(.hidden, for: .navigationBar)
                             .background(RM.Palette.fundoApp)
@@ -229,7 +222,7 @@ struct AppTabs: View {
                     }
                 case .plan:
                     NavigationStack(path: $planPath) {
-                        PlanScreen(segment: planSegment, openSession: { planPath.append(.session($0.id, $0.date)) }, cantThisDay: { sheet = .moving($0) },
+                        PlanScreen(segment: planSegment, openSession: { planPath.append(.session($0.id, $0.date)) }, cantThisDay: { s in if PlanStart.notStarted(model.plan) == nil { sheet = .moving(s) } },
                                    openReadiness: { sheet = .readiness })
                             .tabBarInset(TabBarArea.contentInset(safeBottom: geo.safeAreaInsets.bottom))
                             .navigationDestination(for: Route.self, destination: destination)
@@ -253,10 +246,11 @@ struct AppTabs: View {
             switch which {
             case .add: AddWorkoutSheet(startRun: { then { startUnplannedRun() } }, logStrength: { then { sheet = .strength(Launch(session: nil)) } },
                                        runBlockedReason: runGate.map { L.t("reason." + $0.rawValue) }, runPending: model.isLoading)
-            case .changes: ChangesSheet(notFeeling100: { then { sheet = .notFeeling } }, readiness: { then { sheet = .readiness } }, blocked: model.plan?.state == .blocked,
-                                         today: model.plan?.today)
+            case .changes: ChangesSheet(notFeeling100: { then { present(.notFeeling) } }, readiness: { then { sheet = .readiness } }, blocked: model.plan?.state == .blocked,
+                                         today: model.plan?.today, startsOn: PlanStart.notStarted(model.plan), notFeelingOpen: PlanStart.changesOpen(model.plan))
             case .notFeeling: NotFeeling100Flow(viewModel: NotFeeling100ViewModel(reader: model.reader, writer: model.writer, planToday: { [model] in model.plan?.today },
-                                                                                  holdGuidance: { [model] in model.plan?.clinicalGuidance }))
+                                                                                  holdGuidance: { [model] in model.plan?.clinicalGuidance },
+                                                                                  planStart: { [model] in PlanStart.notStarted(model.plan) }))
             case .readiness: ReadinessFlow(viewModel: ReadinessViewModel(reader: model.reader, writer: model.writer, planToday: { [model] in model.plan?.today },
                                                                          holdGuidance: { [model] in model.plan?.clinicalGuidance }))
             case .strength(let l): StrengthLogView(viewModel: StrengthLogViewModel(session: l.session, writer: model.writer, planToday: { [model] in model.plan?.today },
@@ -283,6 +277,20 @@ struct AppTabs: View {
         #endif
     }
 
+    /// Hoje, or the load error in its place (`577:2074`): the tabs stay.
+    @ViewBuilder private var today: some View {
+        if case .operationalError(let code) = model.route {
+            LoadErrorView(code: code, retry: { Task { await model.load() } })
+        } else {
+            TodayView(openProfile: { todayPath.append(.profile) },
+                      openSession: { todayPath.append(.session($0.id, $0.date)) },
+                      startSession: start,
+                      openChanges: { present(.changes) },
+                      openReadiness: { sheet = .readiness }, scrollTo: todayScrollTo,
+                      scrolled: { todayScrollTo = nil })
+        }
+    }
+
     #if DEBUG
     /// Opens what `-route` names exactly as a tap would: the tab and stacks, then a start through `start(_:)` (the host's gate) or a sheet.
     private func apply(_ route: DebugRoute) {
@@ -300,8 +308,8 @@ struct AppTabs: View {
             guard DebugRoute.opens(s, planBlocked: model.plan?.state == .blocked) else { return }
             switch s {
             case .add: sheet = .add
-            case .changes: sheet = .changes
-            case .notFeeling: sheet = .notFeeling
+            case .changes: present(.changes)
+            case .notFeeling: present(.notFeeling)
             case .readiness: sheet = .readiness
             }
         default: break
@@ -312,35 +320,18 @@ struct AppTabs: View {
     @ViewBuilder private func destination(_ r: Route) -> some View {
         switch r {
         case .profile:
-            ProfileScreen(viewModel: ProfileViewModel(writer: model.writer, reload: { [model] in await model.load() },
-                                                      eraseRecordings: { [recorder] in try? recorder.eraseAllRecordings() },
-                                                      accountErased: { [model] in await model.accountErased() }),
-                          openZones: { todayPath.append(.hrZones) })
+            ProfileScreen(openZones: { todayPath.append(.hrZones) }, openDataPrivacy: { todayPath.append(.dataPrivacy) })
+        case .dataPrivacy:
+            DataPrivacyScreen(viewModel: ProfileViewModel(writer: model.writer, reload: { [model] in await model.load() },
+                                                          eraseRecordings: { [recorder] in try? recorder.eraseAllRecordings() },
+                                                          accountErased: { [model] in await model.accountErased() }))
         case .hrZones: HeartRateZonesScreen()
         case .session(let id, let date):
             if let s = (model.plan?.week?.sessions ?? []).first(where: { $0.id == id && $0.date == date })
                 ?? model.weeks.flatMap(\.sessions).first(where: { $0.id == id && $0.date == date }) {
-                SessionDetailView(session: s, onStart: start, onCantThisDay: { sheet = .moving($0) }, onReadiness: { sheet = .readiness },
+                SessionDetailView(session: s, onStart: start, onCantThisDay: { s in if PlanStart.notStarted(model.plan) == nil { sheet = .moving(s) } }, onReadiness: { sheet = .readiness },
                                   backTitle: L.t(tab == .plan ? "tab.plan" : "tab.today"))
             }
         }
-    }
-}
-
-/// A navigable destination whose screen lands in a later increment of this front (kept visibly provisional, never a fake screen).
-struct PreviewScreen: View {
-    let title: String
-    let icon: RMIcon
-    var body: some View {
-        VStack(spacing: 12) {
-            RMIconView(icon, size: 32).foregroundStyle(RM.Palette.textoSecundario)
-            Text(title).rmText(.titulo)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RM.Palette.fundoApp)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(RM.Palette.fundoApp, for: .navigationBar)
-        .accessibilityIdentifier("screen-" + title)
     }
 }

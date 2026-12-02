@@ -118,13 +118,15 @@ struct OBPrimaryButton: View {
     var outlinedWhenDisabled = false
     /// 52 pt (Figma "Botão · Continuar"); 56 pt in the sheets (`1491:8743`).
     var height: CGFloat = 52
+    /// The inactive fill: fundo/elevado by default; fundo/elevado-2 where the frame draws "inativo até escolher" (11b `1789:2780`).
+    var inactiveFill = RM.Palette.fundoElevado
     let id: String
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             Text(title).rmText(.botao, enabled ? RM.Palette.agoraSobre : RM.Palette.textoTerciario)
                 .frame(maxWidth: .infinity, minHeight: height)
-                .background(enabled ? RM.Palette.agora : RM.Palette.fundoElevado, in: Capsule())
+                .background(enabled ? RM.Palette.agora : inactiveFill, in: Capsule())
                 .overlay(Capsule().strokeBorder(!enabled && outlinedWhenDisabled ? RM.Palette.textoTerciario : .clear, lineWidth: 1))
                 .contentShape(Capsule())
         }

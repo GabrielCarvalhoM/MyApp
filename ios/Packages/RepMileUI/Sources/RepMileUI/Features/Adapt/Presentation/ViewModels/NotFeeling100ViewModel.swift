@@ -14,7 +14,9 @@ import Observation
 @Observable @MainActor
 final class NotFeeling100ViewModel {
     /// `blocked` carries the engine's guidance level of the clinical route (#73: URGENT_CARE_ADVISED is shown as such, never lowered).
-    enum Outcome: Equatable { case kept, modified, blocked(ClinicalGuidance), needsAnswers, failed(String) }
+    /// `held` (#160): the engine's HOLD, an answer (ok) that decides nothing and records nothing; the record keeps it as an open question
+    /// (`r6-adaptation.mjs` withReference: HOLD is a pending status, so the plan view is NEEDS_INPUT). Never the operational error.
+    enum Outcome: Equatable { case kept, modified, blocked(ClinicalGuidance), needsAnswers, held, failed(String) }
     enum Phase: Equatable {
         case choosingCondition
         /// The condition chosen and the exact set the engine returned for it.
@@ -41,13 +43,18 @@ final class NotFeeling100ViewModel {
     private let reader: CoachingReading
     private let writer: CoachingWriting
     private let planToday: () -> String?
+    /// #175 A: the plan's first day while the plan has not started (`PlanStart.notStarted`), nil once it has.
+    private let planStart: () -> String?
+    /// The first day of a plan not started yet when the engine held this declaration (read at the answer, not later).
+    private(set) var heldBeforeStart: String?
     /// The level of the hold the app holds now (`PlanView.clinicalGuidance`, the engine's): the floor of an answer without a view (#73).
     private let holdGuidance: () -> ClinicalGuidance?
     /// The condition last tapped whose set is still loading.
     @ObservationIgnored private var pendingCondition: WellbeingCondition?
 
-    init(reader: CoachingReading, writer: CoachingWriting, planToday: @escaping () -> String?, holdGuidance: @escaping () -> ClinicalGuidance?) {
-        self.reader = reader; self.writer = writer; self.planToday = planToday; self.holdGuidance = holdGuidance
+    init(reader: CoachingReading, writer: CoachingWriting, planToday: @escaping () -> String?, holdGuidance: @escaping () -> ClinicalGuidance?,
+         planStart: @escaping () -> String? = { nil }) {
+        self.reader = reader; self.writer = writer; self.planToday = planToday; self.holdGuidance = holdGuidance; self.planStart = planStart
     }
 
     var questionSet: WarningSignQuestionSet? {
@@ -96,16 +103,32 @@ final class NotFeeling100ViewModel {
         guard let set = lastSet else { return false }
         return !set.warningSigns.isEmpty && set.warningSigns.allSatisfy { answers[$0] == false }
     }
+    /// QRE #187 P1-1: no warning at all — every asked sign "não", the screen answered in full with no flag and the nonclinical statement
+    /// confirmed. Only then may a screen say "nenhuma das suas respostas é sinal de alerta".
+    var noWarningAnswered: Bool {
+        let e = eligibility
+        let flags = [e.pain, e.persistentPain, e.injury, e.illness, e.functionalLimitation, e.clinicalConcern]
+        return allAnsweredNo && e.status == .nonclinicalConfirmed && flags.allSatisfy { $0 == false }
+    }
     /// The set of the last condition read (kept after the outcome for the kept screen's count).
     private(set) var lastSet: WarningSignQuestionSet?
 
     /// Sends the declaration once. `apply` wraps the change to the outcome (the view's animation; plain in tests).
     func send(applying apply: (_ change: () -> Void) -> Void = { $0() }) async {
         guard case .answering(let condition, let set) = phase, let request = request() else { return }
+        await send(request, condition: condition, set: set, applying: apply)
+    }
+
+    /// The plan's today (the not-saved screen's eyebrow).
+    var planDay: String? { planToday() }
+
+    private func send(_ request: ReviewRequest, condition: WellbeingCondition, set: WarningSignQuestionSet, applying apply: (_ change: () -> Void) -> Void) async {
         phase = .submitting(condition, set)
+        let before = planStart()
         let out = await writer.submit(request)
         apply {
             let o = Self.outcome(out.answer, floor: holdGuidance())
+            heldBeforeStart = o == .held ? before : nil
             phase = o == .needsAnswers ? .needsAnswers(condition, set) : .outcome(o)
         }
     }
@@ -131,7 +154,8 @@ final class NotFeeling100ViewModel {
         return ReviewRequest(.notFeeling100(decl, reports: []), eligibility: screen)
     }
 
-    /// The engine's answer, read without guessing: only KEEP is "the plan stays"; an unknown status fails closed.
+    /// The engine's answer, read without guessing: only KEEP is "the plan stays"; HOLD is the engine's own answer (#160: before week 1 the
+    /// engine holds the declaration, replay `results/i158-fixes/scratch/i160-hold-before-week1.mjs`); an unknown status fails closed.
     /// `floor`: the hold's level, for an answer without a view (`BoundaryAnswer.clinicalGuidance(floor:)`).
     static func outcome(_ a: BoundaryAnswer, floor: ClinicalGuidance? = nil) -> Outcome {
         guard a.ok else { return .failed(a.error?.code.raw ?? "UNKNOWN") }
@@ -140,6 +164,9 @@ final class NotFeeling100ViewModel {
         case "ASK": return .needsAnswers
         case "KEEP": return .kept
         case "MODIFY": return .modified
+        // QRE #165 P2: an answer without a view tells no plan state; the hold the app holds stands (never lowered to `held`), and
+        // without one only the engine's NEEDS_INPUT view is `held`; anything else fails closed.
+        case "HOLD": return floor.map { .blocked($0) } ?? (a.view?.state == .needsInput ? .held : .failed("HOLD"))
         default: return .failed(a.status?.raw ?? "UNRECOGNIZED")
         }
     }

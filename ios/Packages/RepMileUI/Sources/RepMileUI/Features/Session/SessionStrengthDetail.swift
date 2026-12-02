@@ -17,7 +17,6 @@ struct SessionStrengthDetail: View {
             p.durationMinutes.map { MetricGrid.Item(value: L.f("common.minutes", Fmt.minutes($0)), label: L.t("session.duration")) },
             MetricGrid.Item(value: "\(exercises.count)", label: L.t("session.label.exercises")),
             MetricGrid.Item(value: "\(exercises.reduce(0) { $0 + $1.sets })", label: L.t("session.label.sets")),
-            L.code("turn.short", session.turn).map { MetricGrid.Item(value: $0, label: L.t("session.turn")) },
         ].compactMap { $0 }).padding(.top, 20)
         if let notice { notice.padding(.top, 20) }
         Text(L.f("session.exercises", "\(exercises.count)")).rmText(.micro, RM.Palette.textoTerciario).padding(.top, 24)

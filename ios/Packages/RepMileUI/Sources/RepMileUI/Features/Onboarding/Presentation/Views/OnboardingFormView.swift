@@ -29,7 +29,7 @@ struct OnboardingFormView: View {
     @ViewBuilder private var content: some View {
         switch vm.step {
         case .train, .runAim, .raceDate, .goalTime, .strengthAim: goalContent
-        case .week, .longRun, .duration, .strengthPlace, .runPlace, .runDevice: routineContent
+        case .week, .longRun, .duration, .startDate, .strengthPlace, .runPlace, .runDevice: routineContent
         case .name, .age, .bodySize, .appleHealth, .runStart, .runRecentDays, .runNow, .runYears: youContent
         case .result, .resultDetail, .strengthYears, .care, .dataUse: startContent
         case .opening, .goalDone, .routineDone, .youDone: EmptyView()
@@ -52,6 +52,8 @@ struct OnboardingFormView: View {
         case .raceDate:
             OBPrimaryButton(title: L.t("ob.continue"), enabled: vm.canContinue, id: "ob-next", action: advance)
             if vm.raceBeyondPlan || vm.raceTooClose { OBLink(title: L.t("ob.raceDate.withoutRace"), id: "ob-without-race") { withAnimation { vm.continueWithoutRace() } } }
+        case .startDate:   // `1789:2780`: inactive until a choice, fundo/elevado-2 and texto/terciário
+            OBPrimaryButton(title: L.t("ob.continue"), enabled: vm.canContinue, inactiveFill: RM.Palette.fundoElevado2, id: "ob-next", action: advance)
         case .goalTime:
             OBPrimaryButton(title: L.t("ob.continue"), enabled: vm.canContinue, id: "ob-next", action: advance)
             OBLink(title: L.t("ob.goal.skip"), id: "ob-skip") { withAnimation { vm.skip() } }
@@ -142,6 +144,8 @@ extension OnboardingFormView {
     static func heldText(_ r: OnboardingViewModel.HeldReason) -> String {
         switch r {
         case .raceDate(let tooClose): L.t(tooClose ? "ob.raceDate.tooClose.title" : "ob.raceDate.beyond.title")
+        case .startDate: L.t("ob.startDate.held")
+        case .startMissing: L.t("ob.startDate.held.missing")
         case .hold(let h): L.t("ob.data.held.\(h.rawValue)")
         }
     }

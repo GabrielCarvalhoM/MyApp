@@ -27,11 +27,20 @@ extension OnboardingDraft {
         return Int((b.timeIntervalSince(a) / 86_400).rounded())
     }
 
-    /// With a race, the plan runs from the start to the race: the shortest accepted length that still holds the race day ("8 semanas até lá").
-    /// nil when the race is before the start or beyond the longest plan (`838:3864` "Esta versão monta planos de até 16 semanas").
+    /// The plan length the request carries with a race: the shortest length the engine accepts whose horizon holds the race day
+    /// (`r6-intake.mjs`: weeks 4/8/12/16 and the event before `weeks × 7` days). It is the engine's horizon, not the weeks to the race: the
+    /// engine plans the weeks after the race itself (POST_EVENT, NEXT_BLOCK; replay `results/i158-fixes/scratch/i159-weeks-to-race.mjs`),
+    /// so no text reads it as "semanas até lá" (#159). nil when the race is before the start or beyond the longest plan (`838:3864`).
     static func planWeeks(start: String, race: String) -> Int? {
         guard let gap = days(from: start, to: race), gap >= 0 else { return nil }
         return planLengths.first { gap < $0 * 7 }
+    }
+
+    /// #159: the week of the plan that holds the race, counted from the start (1 = the first week): "N semanas até lá" (04, 08). A calendar
+    /// reading of the two days; the replay shows the engine's RACE_WEEK is this week for every gap (`i159-weeks-to-race.mjs`).
+    static func raceWeek(start: String, race: String) -> Int? {
+        guard let gap = days(from: start, to: race), gap >= 0 else { return nil }
+        return gap / 7 + 1
     }
 
     /// D04 A (`1491:8266`): a 5 km, 10 km or half marathon needs at least 7 days from the plan's start (the engine's
