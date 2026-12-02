@@ -16,6 +16,9 @@ public struct LocationConfiguration: Equatable, Sendable {
     /// not at the source, so the route and the gaps keep every fix. `kCLDistanceFilterNone` is -1.
     public let distanceFilter: Double = -1
 
+    /// While paused: one fix per ~50 m at most (`CoreLocationSource.setIdle`).
+    public static let idleDistanceFilter = 50.0
+
     public init(info: [String: Any]?) {
         backgroundUpdates = (info?["UIBackgroundModes"] as? [String])?.contains("location") == true
     }

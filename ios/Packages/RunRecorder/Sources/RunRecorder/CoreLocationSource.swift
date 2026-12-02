@@ -10,20 +10,24 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
     public var onFix: ((Fix) -> Void)?
     public var onState: ((LocationState) -> Void)?
     public let configuration: LocationConfiguration
-    private let manager = CLLocationManager()
+    private let manager: CLLocationManager
     /// Between `start()` and `stop()`: an authorisation answered meanwhile restarts the updates.
     private var updating = false
     #if os(iOS)
-    /// Held from `start()` to `stop()` (the whole recording, pauses included): with when-in-use authorisation it tells iOS the app is in an
-    /// active location session, so updates keep arriving with the screen locked (iOS 17+, shows the location indicator). Created only while
-    /// the app is in the foreground (`start()` is called from the run screen or a tap). `CLServiceSession` (iOS 18) is not needed: it
-    /// governs the authorisation of the CLLocationUpdate/CLMonitor APIs, and this source uses `CLLocationManager`, whose when-in-use request
-    /// it already makes.
+    /// Held from `start()` to `stop()` (the whole recording, pauses included). What keeps the updates arriving with the screen locked is the
+    /// location background mode with `allowsBackgroundLocationUpdates`, started in the foreground. The session (iOS 17+) adds Apple's
+    /// declaration of an ongoing background location activity (the indicator, and the requirement of the CLLocationUpdate API). It is kept
+    /// as a complement, not relied on as the mechanism. It is created only while the app is in the foreground (`start()` runs from the run
+    /// screen or a tap). `CLServiceSession` (iOS 18) is not needed: it governs the authorisation of the CLLocationUpdate/CLMonitor APIs,
+    /// and this source uses `CLLocationManager`, whose when-in-use request it already makes.
     private var backgroundSession: CLBackgroundActivitySession?
     #endif
 
-    public init(info: [String: Any]? = Bundle.main.infoDictionary) {
+    public convenience init(info: [String: Any]? = Bundle.main.infoDictionary) { self.init(info: info, manager: CLLocationManager()) }
+
+    init(info: [String: Any]?, manager: CLLocationManager) {
         configuration = LocationConfiguration(info: info)
+        self.manager = manager
         super.init()
         manager.delegate = self
         manager.activityType = .fitness
@@ -54,6 +58,13 @@ public final class CoreLocationSource: NSObject, LocationSource, CLLocationManag
         #if os(iOS)
         backgroundSession?.invalidate(); backgroundSession = nil
         #endif
+    }
+
+    /// A paused run (#191 QRE P2-4): the stream stays on (the background continues, nothing is suspended), but coarse and sparse.
+    /// Paused fixes are not recorded, so nothing of the measurement depends on them. `resume()` restores the run's precision.
+    public func setIdle(_ idle: Bool) {
+        manager.desiredAccuracy = idle ? kCLLocationAccuracyHundredMeters : kCLLocationAccuracyBest
+        manager.distanceFilter = idle ? LocationConfiguration.idleDistanceFilter : configuration.distanceFilter
     }
 
     /// Never silent (#191): without the background mode the distance of any run with the screen locked is cut. A fault in every build; a

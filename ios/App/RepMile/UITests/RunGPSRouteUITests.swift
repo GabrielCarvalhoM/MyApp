@@ -2,11 +2,19 @@ import CoreLocation
 import XCTest
 
 /// #191: a run recorded with the real CoreLocation source while the simulator's location walks a SYNTHETIC 2.5 km curvy route at running
-/// pace (no real person's track: the repository is public). The app spends two minutes in the background mid-route (the screen-lock case of
-/// the bug). The distance on screen must match the route: shown with one decimal, "2,5 km" means 2.45–2.55 km, within 2% of 2.4998 km.
-/// Before #191 the app had no location background mode and was suspended: the background stretch became a straight line.
+/// pace (no real person's track: the repository is public). The app spends three minutes in the background mid-route (the screen-lock
+/// case of the bug), on the curvy part of the loop: 810 m of path whose straight line is 518 m. The distance on screen must match the
+/// route: shown with one decimal, "2,5 km" means 2.45–2.55 km, within 2% of 2.4998 km. Without the location background mode the app is
+/// suspended there and shows 2,2 km (the negative control recorded in the #191 evidence).
 /// Also #191: while the permission prompt is open the screen says "não pedida", never "desligada nos Ajustes".
+///
+/// Opt-in (~10 min, QRE P2-1): it runs only with `RM_GPS_ROUTE=1` in the runner (`sim.sh --gps-route` exports
+/// `TEST_RUNNER_RM_GPS_ROUTE=1`). Otherwise the class has no test at all instead of a skipped one, so `sim.sh all` (which fails any skip)
+/// stays green, and `sim.sh --only` of this class without the flag runs nothing and fails ("no tests ran").
 final class RunGPSRouteUITests: XCTestCase {
+    static var enabled: Bool { ProcessInfo.processInfo.environment["RM_GPS_ROUTE"] == "1" }
+    override class var defaultTestSuite: XCTestSuite { enabled ? super.defaultTestSuite : XCTestSuite(name: "RunGPSRouteUITests (opt-in: --gps-route)") }
+
     override func setUp() { continueAfterFailure = false; executionTimeAllowance = 900 }
 
     /// The replay route of the RunRecorder package (`SyntheticTrack`): an ellipse with two wiggles around an arbitrary origin, 2500 m.
@@ -63,7 +71,8 @@ final class RunGPSRouteUITests: XCTestCase {
     }
 
     @MainActor
-    func testA25KmRouteWithTwoMinutesInTheBackgroundIsMeasuredWithin2Percent() throws {
+    func testA25KmRouteWithThreeCurvyMinutesInTheBackgroundIsMeasuredWithin2Percent() throws {
+        try XCTSkipUnless(Self.enabled, "opt-in: sim.sh --gps-route (RM_GPS_ROUTE=1)")   // if a filter ever reaches the method directly
         let route = Route(), speed = 4.5   // 3:42 per km
         let app = XCUIApplication()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -92,7 +101,7 @@ final class RunGPSRouteUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["run-location-GOOD"].waitForExistence(timeout: 10), "GPS active before running")
         shot("02 GPS ativo")
 
-        let seconds = Int((route.length / speed).rounded(.up)), background = 150..<270
+        let seconds = Int((route.length / speed).rounded(.up)), background = 190..<370
         let t0 = Date()
         for k in 0...seconds {
             let wait = t0.addingTimeInterval(Double(k)).timeIntervalSinceNow
