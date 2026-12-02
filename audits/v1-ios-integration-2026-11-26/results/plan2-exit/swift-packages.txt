@@ -1,0 +1,242 @@
+::group::swift test CoachingHost
+CHRESULT equivalence-hr5-native {"anchorWrites":25,"bundleSha256":"b6f7510af82505876de255ee808cece3388bb2f35d40b7ec9260b76a49b99d26","digestEqual":false,"diverged":[],"explainedLibm":84,"fixture":"hr5","hmacCalls":590,"identical":14,"journeys":13,"keychainFailures":[],"steps":98,"store":"native-file+keychain"}
+CHRESULT equivalence-int-memory {"bundleSha256":"b6f7510af82505876de255ee808cece3388bb2f35d40b7ec9260b76a49b99d26","digestEqual":false,"diverged":[],"explainedLibm":56,"fixture":"int","hmacCalls":1003,"identical":22,"journeys":4,"steps":78,"store":"memory"}
+CHRESULT equivalence-final-memory {"bundleSha256":"b6f7510af82505876de255ee808cece3388bb2f35d40b7ec9260b76a49b99d26","digestEqual":false,"diverged":[],"explainedLibm":127,"fixture":"final","hmacCalls":1912,"identical":57,"journeys":12,"steps":184,"store":"memory"}
+CHRESULT equivalence-int-classified {"candidates":56,"unexplained":0}
+CHRESULT ccp-a-04-cached-key {"newEnrolment":"planCreated","reopened":"OK"}
+CHRESULT ccp-a-04-t9 {"otherProcess":["GONE=20"]}
+CHRESULT ccp-a-04-t1 {"files":["athlete-<tag>.lock","athlete-<tag>.lock","erased-<tag>.json","install-marker.json"]}
+CHRESULT ccp-a-04-t2-t5-t7 {"newAccount":"planCreated","newKeyDiffers":"true","oldRecordInNewPlace":"RECORD_ROLLED_BACK","reinstallSameId":"planCreated"}
+CHRESULT ccp-a-04-t3-t6 {"fenceDeleted":["INTEGRITY_FAILURE","INTEGRITY_FAILURE"],"rolledBackWithAnchor":["INTEGRITY_FAILURE","INTEGRITY_FAILURE"],"withFence":["GONE","GONE"]}
+CHRESULT ccp-a-04-tombstone-call-sites {"actorSubject":2,"all":4}
+CHRESULT ccp-a-04-t4 {"delivery":["GONE"],"ingestContext":["GONE"],"otherProcess":["GONE","GONE","GONE"],"reads":["GONE","GONE","GONE"],"writes":["GONE","GONE","GONE","GONE","GONE"]}
+CHRESULT facade-replay {"bundleSha256":"b6f7510af82505876de255ee808cece3388bb2f35d40b7ec9260b76a49b99d26","calls":232,"callsDiverged":0,"callsExplainedLibm":11,"callsIdentical":221,"fixtures":98,"fixturesDecoded":97,"fixturesDiverged":[],"fixturesExplainedLibm":["hr5r-age30-presentation.json","hr5r-strap-above-presentation.json","hr5r-strap-below-presentation.json","hr5r-lab-presentation.json","hr5r-conflict-presentation.json","hr5r-noage-presentation.json","hr5r-optical-presentation.json","hr5r-declared-presentation.json","hr5r-custom-presentation.json","hr5r-after-erase-presentation.json"],"fixturesIdentical":87,"wallSeconds":12.464025020599365}
+CHRESULT i49-p3-4 {"returnedWhileSignalHeld":true,"signalled":true}
+CHRESULT i49-p2-2-fresh {"purges":["purge:FRESH_INSTALL!","purge:FRESH_INSTALL!","purge:FRESH_INSTALL!","purge:FRESH_INSTALL"]}
+CHRESULT i49-purge-after-delivery {"fence":"ERASED","returnedWhilePurgeHeld":"true"}
+CHRESULT i49-p2-2-loss {"failed":"owed","intentNotDurable":"PERSISTENCE_FAILURE","nextStart":"settled","notLost":"withdrawn"}
+CHRESULT i49-review-p1-1-hold {"eraseHealthFacts":"true","onboard":"true","restart":"true","submit":"true"}
+CHRESULT i49-p2-1 {"otherInstance":"notStartable(reason: CoachingPresentation.NotStartableReason.clinicalHumanRequired)","scopeOnDisk":"CLINICAL_HUMAN_REQUIRED"}
+CHRESULT i49-unlistable {"erasure":"PERSISTENCE_FAILURE","listedAgain":"GONE","onboard":"HOST_UNAVAILABLE","start":"HOST_UNAVAILABLE"}
+CHRESULT i49-lock-retries {"heldThroughout":"HOST_UNAVAILABLE","releasedBetweenAttempts":"OK"}
+CHRESULT i49-p3-1 {"orphansLeft":0}
+CHRESULT i49-p3-2 {"keychainUndeletable":"keychainUnavailable","keychainUnlistable":"keychainUnavailable","storeUnlistable":"storeUnlistable","then":"FRESH_INSTALL_PURGED"}
+CHRESULT i49-log-sweep {"fields":7,"records":10}
+CHRESULT bundle-boot {"loadMs":"41.5","pinned":"b6f7510af82505876de255ee808cece3388bb2f35d40b7ec9260b76a49b99d26","tamperedAsset":"refused","tamperedBundle":"refused"}
+CHRESULT device-sink {"beforeRecordStart":"setAsideItem#0","busy":"retryLater","duplicate":"no double credit","persistenceFailure":"retryLater","recordLost":"halted","recorded":"answered","stale":"resolved ~1","unknownSession":"resendUnlinked#0"}
+CHRESULT store-write-failure {"after":"OK","failed":"PERSISTENCE_FAILURE"}
+CHRESULT first-launch {"first":"FRESH_INSTALL_PURGED","second":"NOT_NEEDED"}
+CHRESULT hmac-and-key {"direct":"40","keyBytes":"32","keychainAccessible":"n\/a","vectors":"40","viaJS":"40"}
+CHRESULT no-fixture-key {"hits":"0","references":"5"}
+CHRESULT device-sink-screen {"afterScreen":"recorded","first":"answered(version: 2, activities: [IntegrationContracts.ActivityResult(index: 0, activityId"}
+CHRESULT d1 {"behind":"CLOCK_BEHIND_RECORD","plus299":"accepted","plus301":"CLOCK_AHEAD_OF_REFERENCE","reboot":"reference invalidated","sink":"waiting","version":"2"}
+CHRESULT ssctr-bc-01 {"firstStatus":"ASK","secondKept":"1"}
+CHRESULT fnd-abc-04 {"afterReopen":"outsideV1Scope","refused":"outsideV1Scope","releasedBy":"planCreated"}
+CHRESULT n3-sec-fpv-01 {"afterErasure":"screenRequired","afterNewScreen":"startable","afterReopen":"screenRequired"}
+CHRESULT write-outcome {"withObservedAtKept":2,"withoutObservedAtKept":1,"withoutObservedAtNotKept":1}
+CHRESULT qre-a-10-xp-scope {"executable":"47","startability":"notStartable(reason: CoachingPresentation.NotStartableReason.outsideV1Scope)"}
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+::endgroup::
+::group::swift test CoachingPresentation
+Test Suite 'FixtureFreshnessTests' passed at 2026-12-01 13:50:02.212.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 4.655 (4.656) seconds
+Test Suite 'FrozenShapeDecodingTests' started at 2026-12-01 13:50:02.212.
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testAllWeeksDecode]' started.
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testAllWeeksDecode]' passed (0.003 seconds).
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testAnswersHistoryAndErrorsDecode]' started.
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testAnswersHistoryAndErrorsDecode]' passed (0.001 seconds).
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testDisplayValueNeverCarriesAValueWithoutAvailability]' started.
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testDisplayValueNeverCarriesAValueWithoutAvailability]' passed (0.000 seconds).
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testPlanViewsDecodeInEveryCapturedState]' started.
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testPlanViewsDecodeInEveryCapturedState]' passed (0.002 seconds).
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testPresentationAndReadingsDecode]' started.
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testPresentationAndReadingsDecode]' passed (0.005 seconds).
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testUnknownStatesFailClosed]' started.
+Test Case '-[CoachingPresentationTests.FrozenShapeDecodingTests testUnknownStatesFailClosed]' passed (0.000 seconds).
+Test Suite 'FrozenShapeDecodingTests' passed at 2026-12-01 13:50:02.223.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.011 (0.011) seconds
+Test Suite 'RequestSchemaTests' started at 2026-12-01 13:50:02.223.
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testAthleteObservationsAreClosed]' started.
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testAthleteObservationsAreClosed]' passed (0.001 seconds).
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testEnumerationsAreTheFrozenOnes]' started.
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testEnumerationsAreTheFrozenOnes]' passed (0.001 seconds).
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testF08FormsAskExactlyTheEngineSigns]' started.
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testF08FormsAskExactlyTheEngineSigns]' passed (0.008 seconds).
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testHeartRateProfileRequestEncoding]' started.
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testHeartRateProfileRequestEncoding]' passed (0.000 seconds).
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testIntakeCarriesEverySafetyKey]' started.
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testIntakeCarriesEverySafetyKey]' passed (0.000 seconds).
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testReviewsUseOnlyClientReviewFields]' started.
+Test Case '-[CoachingPresentationTests.RequestSchemaTests testReviewsUseOnlyClientReviewFields]' passed (0.001 seconds).
+Test Suite 'RequestSchemaTests' passed at 2026-12-01 13:50:02.235.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'CoachingPresentationTests.xctest' passed at 2026-12-01 13:50:02.235.
+	 Executed 29 tests, with 0 failures (0 unexpected) in 7.330 (7.333) seconds
+Test Suite 'All tests' passed at 2026-12-01 13:50:02.235.
+	 Executed 29 tests, with 0 failures (0 unexpected) in 7.330 (7.333) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+::endgroup::
+::group::swift test HealthKitIngest
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testARestartKeepsTheDedupeIndexes]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testARestartKeepsTheDedupeIndexes]' passed (0.232 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testARunOverlappingTwoRunsIsNotForcedIntoEither]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testARunOverlappingTwoRunsIsNotForcedIntoEither]' passed (0.000 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testARunWithoutDistance]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testARunWithoutDistance]' passed (0.001 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testASingleAppleWatchRunIsImported]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testASingleAppleWatchRunIsImported]' passed (0.000 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testASingleGarminRunIsImported]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testASingleGarminRunIsImported]' passed (0.187 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testASingleStravaRunIsImported]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testASingleStravaRunIsImported]' passed (0.001 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testControlTheBoundaryWouldRecordTwoCopiesAsTwoRuns]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testControlTheBoundaryWouldRecordTwoCopiesAsTwoRuns]' passed (0.176 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testDeletingOneInconclusiveCopyLetsTheOtherThrough]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testDeletingOneInconclusiveCopyLetsTheOtherThrough]' passed (0.001 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testDeletingTheChosenCopyBeforeItIsSentDeliversTheOther]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testDeletingTheChosenCopyBeforeItIsSentDeliversTheOther]' passed (0.001 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testGarminAndStravaCopiesOfOneRunCountOnce]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testGarminAndStravaCopiesOfOneRunCountOnce]' passed (0.187 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testInconclusiveCopiesAwaitReconciliationAndAreNeverDiscarded]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testInconclusiveCopiesAwaitReconciliationAndAreNeverDiscarded]' passed (0.001 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testLogsNameNoSourceAndNoValue]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testLogsNameNoSourceAndNoValue]' passed (0.001 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testTheNewestVersionOfARecordIsTheRunWhenNoneWasSent]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testTheNewestVersionOfARecordIsTheRunWhenNoneWasSent]' passed (0.000 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testTheSameWorkoutReadAgainIsImportedOnce]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testTheSameWorkoutReadAgainIsImportedOnce]' passed (0.000 seconds).
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testTwoLegitimateRunsCloseInTimeAreBothKept]' started.
+Test Case '-[HealthKitIngestTests.ThirdPartyImportTests testTwoLegitimateRunsCloseInTimeAreBothKept]' passed (0.186 seconds).
+Test Suite 'ThirdPartyImportTests' passed at 2026-12-01 13:50:21.821.
+	 Executed 23 tests, with 0 failures (0 unexpected) in 1.877 (1.878) seconds
+Test Suite 'HealthKitIngestTests.xctest' passed at 2026-12-01 13:50:21.821.
+	 Executed 165 tests, with 0 failures (0 unexpected) in 7.652 (7.665) seconds
+Test Suite 'All tests' passed at 2026-12-01 13:50:21.821.
+	 Executed 165 tests, with 0 failures (0 unexpected) in 7.652 (7.666) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+::endgroup::
+::group::swift test IntegrationContracts
+[120 / 131] IntegrationContractsTests-product
+[125 / 131] IntegrationContractsTests-product
+[127 / 131] IntegrationContractsTests-product
+Build complete! (7,63 seg)
+Test Suite 'All tests' started at 2026-12-01 13:50:30.394.
+Test Suite 'IntegrationContractsTests.xctest' started at 2026-12-01 13:50:30.394.
+Test Suite 'AdditiveContractTests' started at 2026-12-01 13:50:30.394.
+Test Case '-[IntegrationContractsTests.AdditiveContractTests testEngineClassifierReadsTheSeriesAsEncoded]' started.
+Test Case '-[IntegrationContractsTests.AdditiveContractTests testEngineClassifierReadsTheSeriesAsEncoded]' passed (0.073 seconds).
+Test Case '-[IntegrationContractsTests.AdditiveContractTests testHeartRateSeriesIsValidatedNeverRepaired]' started.
+Test Case '-[IntegrationContractsTests.AdditiveContractTests testHeartRateSeriesIsValidatedNeverRepaired]' passed (0.000 seconds).
+Test Case '-[IntegrationContractsTests.AdditiveContractTests testRecordingDedupeCountsARunOnce]' started.
+Test Case '-[IntegrationContractsTests.AdditiveContractTests testRecordingDedupeCountsARunOnce]' passed (0.000 seconds).
+Test Suite 'AdditiveContractTests' passed at 2026-12-01 13:50:30.468.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.073 (0.074) seconds
+Test Suite 'ContractConformanceTests' started at 2026-12-01 13:50:30.468.
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testActualCarriesNoAthleteOnlyFact]' started.
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testActualCarriesNoAthleteOnlyFact]' passed (0.001 seconds).
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testDeliveryBoundsAreAdmissionLimits]' started.
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testDeliveryBoundsAreAdmissionLimits]' passed (0.000 seconds).
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testDeviceKeysAreAdmissionDeviceKeys]' started.
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testDeviceKeysAreAdmissionDeviceKeys]' passed (0.000 seconds).
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testDispositionCoversEveryBoundaryCode]' started.
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testDispositionCoversEveryBoundaryCode]' passed (0.000 seconds).
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testEnumerationsAreTheFrozenOnes]' started.
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testEnumerationsAreTheFrozenOnes]' passed (0.000 seconds).
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testFrozenAdmissionAcceptsSwiftEncoding]' started.
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testFrozenAdmissionAcceptsSwiftEncoding]' passed (0.070 seconds).
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testInstantMatchesAdmissionFormat]' started.
+Test Case '-[IntegrationContractsTests.ContractConformanceTests testInstantMatchesAdmissionFormat]' passed (0.001 seconds).
+Test Suite 'ContractConformanceTests' passed at 2026-12-01 13:50:30.542.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.073 (0.074) seconds
+Test Suite 'IntegrationContractsTests.xctest' passed at 2026-12-01 13:50:30.542.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.147 (0.147) seconds
+Test Suite 'All tests' passed at 2026-12-01 13:50:30.542.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.147 (0.148) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+::endgroup::
+::group::xcodebuild build RepMileUI (generic iOS Simulator)
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/.build/swift-gate/dd-RepMileUI/Build/Products/Debug-iphonesimulator/RepMileUIUnitTests.xctest
+
+RegisterExecutionPolicyException ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/.build/swift-gate/dd-RepMileUI/Build/Products/Debug-iphonesimulator/RepMileUIUnitTests.xctest (in target 'RepMileUIUnitTests-product' from project 'RepMileUI')
+    cd ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/Packages/RepMileUI
+    builtin-RegisterExecutionPolicyException ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/.build/swift-gate/dd-RepMileUI/Build/Products/Debug-iphonesimulator/RepMileUIUnitTests.xctest
+
+Touch ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/.build/swift-gate/dd-RepMileUI/Build/Products/Debug-iphonesimulator/RepMileUIUnitTests.xctest (in target 'RepMileUIUnitTests-product' from project 'RepMileUI')
+    cd ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/Packages/RepMileUI
+    /usr/bin/touch -c ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/.build/swift-gate/dd-RepMileUI/Build/Products/Debug-iphonesimulator/RepMileUIUnitTests.xctest
+
+PruneExplicitPrecompiledModules ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/.build/swift-gate/dd-RepMileUI/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/.build/swift-gate/dd-RepMileUI/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules ~/.codex/worktrees/myapp-v1-int-plan2/MyApp/ios/.build/swift-gate/dd-RepMileUI/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+** TEST BUILD SUCCEEDED **
+
+::endgroup::
+::group::swift test RunRecorder
+Test Case '-[RunRecorderTests.RecordingStoreErasureTests testAFailedRemovalThrows]' passed (0.007 seconds).
+Test Case '-[RunRecorderTests.RecordingStoreErasureTests testEraseAllEmptiesAFilledFolderAndTheStoreKeepsWorking]' started.
+Test Case '-[RunRecorderTests.RecordingStoreErasureTests testEraseAllEmptiesAFilledFolderAndTheStoreKeepsWorking]' passed (0.003 seconds).
+Test Case '-[RunRecorderTests.RecordingStoreErasureTests testTheRecorderEraseDropsTheRunInMemoryAndOnDisk]' started.
+Test Case '-[RunRecorderTests.RecordingStoreErasureTests testTheRecorderEraseDropsTheRunInMemoryAndOnDisk]' passed (0.002 seconds).
+Test Case '-[RunRecorderTests.RecordingStoreErasureTests testTheStandardDirectoryIsApplicationSupportRunRecorder]' started.
+Test Case '-[RunRecorderTests.RecordingStoreErasureTests testTheStandardDirectoryIsApplicationSupportRunRecorder]' passed (0.000 seconds).
+Test Suite 'RecordingStoreErasureTests' passed at 2026-12-01 13:51:11.033.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.013 (0.013) seconds
+Test Suite 'RunRecorderTests' started at 2026-12-01 13:51:11.033.
+Test Case '-[RunRecorderTests.RunRecorderTests testDiscardAndEraseAll]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testDiscardAndEraseAll]' passed (0.002 seconds).
+Test Case '-[RunRecorderTests.RunRecorderTests testDistanceStepEndsByMeasuredDistance]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testDistanceStepEndsByMeasuredDistance]' passed (0.002 seconds).
+Test Case '-[RunRecorderTests.RunRecorderTests testDistanceStepWithoutGpsAdvancesOnlyByTheAthlete]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testDistanceStepWithoutGpsAdvancesOnlyByTheAthlete]' passed (0.001 seconds).
+Test Case '-[RunRecorderTests.RunRecorderTests testFinishedUnreportedRecordingComesBack]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testFinishedUnreportedRecordingComesBack]' passed (0.001 seconds).
+Test Case '-[RunRecorderTests.RunRecorderTests testFinishIndexesWithoutDistanceInTheReportSide]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testFinishIndexesWithoutDistanceInTheReportSide]' passed (0.016 seconds).
+Test Case '-[RunRecorderTests.RunRecorderTests testFollowsTimedSteps]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testFollowsTimedSteps]' passed (0.000 seconds).
+Test Case '-[RunRecorderTests.RunRecorderTests testKilledProcessResumes]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testKilledProcessResumes]' passed (0.001 seconds).
+Test Case '-[RunRecorderTests.RunRecorderTests testKilledWhilePausedResumesWithFixes]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testKilledWhilePausedResumesWithFixes]' passed (0.001 seconds).
+Test Case '-[RunRecorderTests.RunRecorderTests testPauseStopsTimeAndDistance]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testPauseStopsTimeAndDistance]' passed (0.001 seconds).
+Test Case '-[RunRecorderTests.RunRecorderTests testPoorAccuracyIsVisibleAndNotCounted]' started.
+Test Case '-[RunRecorderTests.RunRecorderTests testPoorAccuracyIsVisibleAndNotCounted]' passed (0.001 seconds).
+Test Suite 'RunRecorderTests' passed at 2026-12-01 13:51:11.058.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.025 (0.025) seconds
+Test Suite 'RunRecorderTests.xctest' passed at 2026-12-01 13:51:11.058.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.037 (0.038) seconds
+Test Suite 'All tests' passed at 2026-12-01 13:51:11.058.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.037 (0.040) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+::endgroup::
+
+Swift package gate (fronts=test), Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+  FAIL           CoachingHost · exit 0 · Executed 69 tests, with 1 test skipped and 0 failures (0 unexpected) in 152.607 (152.615) seconds
+SKIPPED_OR_EMPTY
+  PASS           CoachingPresentation · Executed 29 tests, with 0 failures (0 unexpected) in 7.330 (7.333) seconds
+  PASS           HealthKitIngest · Executed 165 tests, with 0 failures (0 unexpected) in 7.652 (7.666) seconds
+  PASS           IntegrationContracts · Executed 10 tests, with 0 failures (0 unexpected) in 0.147 (0.148) seconds
+  IOS_BUILD_OK   RepMileUI (iOS-only, tests compiled; tests run in sim.sh test)
+  PASS           RunRecorder · Executed 14 tests, with 0 failures (0 unexpected) in 0.037 (0.040) seconds
+swift exit 1

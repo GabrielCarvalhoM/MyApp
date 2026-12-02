@@ -1,0 +1,44 @@
+# CCP-PLAN-2 phase A failing-first: test/v1plan2-quality-matrix.test.mjs on the 6030aee7 base snapshot (git archive of the runtime files, CoachingCore/test and the audit files the helpers read).
+# The base copy differs from the committed test only in its PLAN_QUALITY import (a namespace import: the base has no such export).
+# Expected: the two guards (invariants, determinism) pass on R6 too; every behaviour test fails (the option is ignored).
+✖ PLAN-2A: off by default the engine is R6 byte for byte (18 matrix profiles = the 6030aee7 digests); the view changes no policy hash (1861.711084ms)
+✔ PLAN-2A matrix invariants, every profile and every week: at most 4 sets, never to failure, one structured run a week at most and never next to the long run, the declared minutes kept, a valid hash (1072.106541ms)
+✔ PLAN-2A determinism: the same intake gives the same plan, byte for byte, for every profile (1666.720459ms)
+✖ PLAN-2A RUNQ: GENERAL with an established runner has a weekly structured run after two easy weeks, strides from week 1, and the R6 plan had none (67.836917ms)
+✖ PLAN-2A RUNQ: REGULAR with a familiar threshold task starts the structured run at once; every other R6 gate stays (class, three run days) (51.416917ms)
+✖ PLAN-2A RUNVOL: the GENERAL long run grows past its R6 target toward 75 min; below the target the declared minutes cap it and the plan says so (72.145042ms)
+✖ PLAN-2A STRDOSE: someone who already trains has no establishment week: week 1 is the full default dose by role at RIR >= 3, ramped in the session (63.33325ms)
+✖ PLAN-2A STRDOSE: the STRENGTH goal main lifts are 4 x 4-6 from week 1; HYPERTROPHY may reach 4 sets after the first block (35.298334ms)
+✖ PLAN-2A STRDOSE: a complete beginner keeps technique practice, then 2 x 12-15 at RIR >= 4, two sets through the first block, the default after it (30.510042ms)
+✖ PLAN-2A STRDOSE: a lower-body first exposure the day before the long run is one set fewer and says why; upper-body rows keep the full dose (38.464ms)
+✖ PLAN-2A STRDOSE: when the declared time cannot hold the default dose, accessories go first, the main lifts stay, and the session says so (31.904791ms)
+✖ PLAN-2A through the integration boundary: planQuality:true makes the first plan and every review under the same view; off, the R6 plan (516.758ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 2
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5692.212333
+✖ failing tests:
+✖ PLAN-2A: off by default the engine is R6 byte for byte (18 matrix profiles = the 6030aee7 digests); the view changes no policy hash (1861.711084ms)
+  TypeError: Cannot read properties of undefined (reading 'strength')
+✖ PLAN-2A RUNQ: GENERAL with an established runner has a weekly structured run after two easy weeks, strides from week 1, and the R6 plan had none (67.836917ms)
+  AssertionError [ERR_ASSERTION]: week 3
+✖ PLAN-2A RUNQ: REGULAR with a familiar threshold task starts the structured run at once; every other R6 gate stays (class, three run days) (51.416917ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+✖ PLAN-2A RUNVOL: the GENERAL long run grows past its R6 target toward 75 min; below the target the declared minutes cap it and the plan says so (72.145042ms)
+  AssertionError [ERR_ASSERTION]: peak 60
+✖ PLAN-2A STRDOSE: someone who already trains has no establishment week: week 1 is the full default dose by role at RIR >= 3, ramped in the session (63.33325ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+✖ PLAN-2A STRDOSE: the STRENGTH goal main lifts are 4 x 4-6 from week 1; HYPERTROPHY may reach 4 sets after the first block (35.298334ms)
+  AssertionError [ERR_ASSERTION]: goblet-squat 2x5
+✖ PLAN-2A STRDOSE: a complete beginner keeps technique practice, then 2 x 12-15 at RIR >= 4, two sets through the first block, the default after it (30.510042ms)
+  AssertionError [ERR_ASSERTION]: kb-deadlift 2x8@3
+✖ PLAN-2A STRDOSE: a lower-body first exposure the day before the long run is one set fewer and says why; upper-body rows keep the full dose (38.464ms)
+  AssertionError [ERR_ASSERTION]: db-rdl
+✖ PLAN-2A STRDOSE: when the declared time cannot hold the default dose, accessories go first, the main lifts stay, and the session says so (31.904791ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+✖ PLAN-2A through the integration boundary: planQuality:true makes the first plan and every review under the same view; off, the R6 plan (516.758ms)
+  AssertionError [ERR_ASSERTION]: [["generate",null],["evaluate",null]]

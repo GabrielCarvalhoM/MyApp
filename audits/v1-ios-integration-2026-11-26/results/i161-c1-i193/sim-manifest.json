@@ -1,0 +1,53 @@
+{
+  "target": "simulator",
+  "command": "all",
+  "result": "tests_failed",
+  "label": "i161 C1 i193 AMENDMENT-9",
+  "generatedAt": "2026-12-02T08:25:47.999Z",
+  "git": {
+    "branch": "claude/v1-ios-integration-i151-ccp-plan2",
+    "commit": "68a1eb56ac0db41345cd8aaefb7cd8984d4a784c",
+    "uncommittedFiles": 0
+  },
+  "project": "ios/App/RepMile.xcodeproj",
+  "scheme": "RepMile",
+  "simulator": {
+    "name": "RepMile-INT",
+    "runtime": "iOS-27-2",
+    "udid": "B905F80C-70F6-4ADB-88EF-5ECE66083FD4"
+  },
+  "xcode": "Xcode 27.2 Build version 27B52",
+  "appearance": "light",
+  "locale": "pt_BR",
+  "contentSize": "default",
+  "launchArgs": [],
+  "onlyTesting": [],
+  "bundleId": "fit.vilumo.repmile.dev.app.simulator",
+  "artifacts": [
+    "Tests.xcresult",
+    "app.log",
+    "build.log",
+    "launch.txt",
+    "screenshot-RepMile-INT-pt_BR-light.png",
+    "test-summary.json",
+    "test-tree.json",
+    "test.log"
+  ],
+  "screenshots": {
+    "screenshot-RepMile-INT-pt_BR-light.png": "4d152c9241d2450749ce2f6f055d3d101a2e598b9a9e6f007462b81b08289025"
+  },
+  "tests": {
+    "result": "Failed",
+    "total": 167,
+    "passed": 166,
+    "failed": 1,
+    "skipped": 0,
+    "failures": [
+      {
+        "test": "testNotFeeling100WithEverySignNoShowsTheEnginesAnswer()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertNotNil failed - the engine's answer is shown as the engine's answer (kept, changed, held or a question)"
+      }
+    ]
+  }
+}

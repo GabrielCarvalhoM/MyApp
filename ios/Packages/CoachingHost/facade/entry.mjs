@@ -90,7 +90,8 @@ export const api=Object.freeze({
   const newId=c.ids==='shared'?p=>`${p}_${String(globalThis.__chIdSeq=(globalThis.__chIdSeq??0)+1).padStart(6,'0')}`:undefined;
   const store=c.store==='memory'?memoryStore():nativeStore(),anchor=c.store==='memory'||c.anchor==='none'?null:keychainAnchor();
   const h={actor:{athleteId:c.athleteId},clock:0};
-  h.it=createIntegration({store,key:c.keyRef,clock:()=>h.clock,anchor,newId});
+  // CCP-PLAN-2 phase A (#151): the app's plans, reviews and restarts are made under the plan-quality view (r6-authority.mjs PLAN_QUALITY).
+  h.it=createIntegration({store,key:c.keyRef,clock:()=>h.clock,anchor,newId,planQuality:true});
   h.api=createBoundary({custody:h.it,now:()=>h.clock,log:hostLog});
   H=h;
   return out({ok:true,facade:FACADE_VERSION,projections:PROJECTIONS_VERSION,pendingWeek:PENDING_WEEK_VERSION});

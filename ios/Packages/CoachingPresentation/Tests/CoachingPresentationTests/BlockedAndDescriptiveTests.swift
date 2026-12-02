@@ -125,7 +125,8 @@ final class BlockedAndDescriptiveTests: XCTestCase {
         let raw = try Repo.text("ios/Packages/CoachingPresentation/Tests/CoachingPresentationTests/Fixtures/P-logged-final.json")
         for k in ["\"provenance\"", "\"context\"", "\"source\"", "\"sourceHash\"", "\"athleteId\"", "\"reportedAt\""] { XCTAssertFalse(raw.contains(k), k) }
         let plan = try fixture(WeekPlanProjection.self, "P-week-plan")
-        XCTAssertEqual(plan.weeks.count, 12); XCTAssertEqual(plan.weeks.first?.phase, "ESTABLISHMENT")
+        // CCP-PLAN-2 phase A (#151, SSCTR-I151-STRDOSE): the fixture athlete already trains (FAMILIAR_UNKNOWN_LOAD): no establishment week.
+        XCTAssertEqual(plan.weeks.count, 12); XCTAssertEqual(plan.weeks.first?.phase, "BUILD")
         XCTAssertEqual(plan.weeks.first?.timing, "AHEAD", "captured on enrolment day 2026-11-14, before the plan starts on 2026-11-16")
         XCTAssertTrue(plan.weeks.allSatisfy { $0.plannedRunMinutes != nil && $0.plannedStrengthSets != nil })
         struct TimeFile: Decodable { let timeInZones: TimeInZoneReading }

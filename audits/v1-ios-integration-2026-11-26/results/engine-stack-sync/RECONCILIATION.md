@@ -21,6 +21,7 @@ amendment record with **no amended file**, written by its own verifier (a copy o
 |---|---|---|---|---|
 | #117 | CCP79-AMENDMENT-4 | `REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-1` | `CoachingCore/v1/INTEGRATION_RECONCILIATION_1_V1.json` | `CoachingCore/scripts/v1-integration-reconciliation-1.mjs` |
 | #150 | CCPD24-AMENDMENT-5 | `REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-2` | `CoachingCore/v1/INTEGRATION_RECONCILIATION_2_V1.json` | `CoachingCore/scripts/v1-integration-reconciliation-2.mjs` |
+| #166 | I161-REDFLAG-AMENDMENT-8 | `REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-3` | `CoachingCore/v1/INTEGRATION_RECONCILIATION_3_V1.json` | `CoachingCore/scripts/v1-integration-reconciliation-3.mjs` |
 
 `--check` proves:
 
@@ -38,7 +39,12 @@ amendment record with **no amended file**, written by its own verifier (a copy o
 
 The runtime-integrity test is repointed to the reconciliation record (procedure step 3, HISTORICAL_TEST_POLICY section 4 rule 1): its class
 checks are unchanged; the in-force amendment verifier joins the earlier ones (it may fail only on the bundle and on declared files). The
-historical layer changed, so a new layer record is written once (`-4R`).
+historical layer changed, so a new layer record is written once per branch (`-4R`, `-5R`, `-8R`). The superseded verifiers (the in-force
+amendment's, and the reconciliation of the branch below) join test 5's list of earlier verifiers, which may fail only on declared files and on the
+relinked bundle.
+
+At #166 the shared fixtures are recaptured under the PLAN-2A view (`capture-fixtures.mjs`, planQuality:true), including the 10 `onb-*` fixtures
+CCP-ONB-1 brought; the facade reproduces 108/108.
 
 ## Why not the alternatives
 

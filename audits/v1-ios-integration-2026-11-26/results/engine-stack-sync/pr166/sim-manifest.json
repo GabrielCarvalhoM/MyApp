@@ -1,0 +1,58 @@
+{
+  "target": "simulator",
+  "command": "all",
+  "result": "tests_failed",
+  "label": "i166 sync",
+  "generatedAt": "2026-12-02T06:51:30.950Z",
+  "git": {
+    "branch": "claude/v1-ios-integration-i151-ccp-plan2",
+    "commit": "a8025699960f624ebde0ee717c10818a59b9f5ef",
+    "uncommittedFiles": 3
+  },
+  "project": "ios/App/RepMile.xcodeproj",
+  "scheme": "RepMile",
+  "simulator": {
+    "name": "RepMile-INT",
+    "runtime": "iOS-27-2",
+    "udid": "B905F80C-70F6-4ADB-88EF-5ECE66083FD4"
+  },
+  "xcode": "Xcode 27.2 Build version 27B52",
+  "appearance": "light",
+  "locale": "pt_BR",
+  "contentSize": "default",
+  "launchArgs": [],
+  "onlyTesting": [],
+  "bundleId": "fit.vilumo.repmile.dev.app.simulator",
+  "artifacts": [
+    "Tests.xcresult",
+    "app.log",
+    "build.log",
+    "launch.txt",
+    "screenshot-RepMile-INT-pt_BR-light.png",
+    "test-summary.json",
+    "test-tree.json",
+    "test.log"
+  ],
+  "screenshots": {
+    "screenshot-RepMile-INT-pt_BR-light.png": "9968072157cc52c90056a8218fd3651919f4b6edfb88054eaa7925ed4af31dd4"
+  },
+  "tests": {
+    "result": "Failed",
+    "total": 167,
+    "passed": 165,
+    "failed": 2,
+    "skipped": 0,
+    "failures": [
+      {
+        "test": "testNotFeeling100WithEverySignNoShowsTheEnginesAnswer()",
+        "target": "RepMileUITests",
+        "message": "XCTAssertNotNil failed - the engine's answer is shown as the engine's answer (kept, changed, held or a question)"
+      },
+      {
+        "test": "testRealOnboardingCreatesAPlanThenEraseMakesTheNextLaunchANewAccount()",
+        "target": "RepMileUITests",
+        "message": "Test exceeded execution time allowance of 5 minutes"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+ "mission": "REPMILE CCP-PLAN-2 phase A, the SSCTR recheck fix (#151; PR #166): SSCTR_I151_RECHECK_CCP_PLAN2A.md (RUNVOL CONFIRMED; RUNQ and STRDOSE CONDITIONS; no REJECT) and the P1 recommendation for Core/QRE. The next item of the controlled track after REPMILE-COACHINGCORE-V1-CCPPLAN2-AMENDMENT-6.",
+ "ccp": "audits/v1-ios-integration-2026-11-26/results/plan2-exit/CCP-PLAN-2A.md (section 8: the recheck conditions, each with its test)",
+ "spec": "audits/v1-engineering-orchestration-2026-11-26/results/i151-plan-quality/SSCTR_I151_RECHECK_CCP_PLAN2A.md (on the orchestration branch)",
+ "reason": "The recheck found the weekly structured run coming and going in 30-minute sessions (the ladder step no longer fit and the session was dropped), no equal easy alternative on GENERAL/REGULAR structured runs, loadless accessories climbing to 18-19 repetitions, no disclosure when a stored R6 plan's doses change at review, no parity test of the safety paths with the view on, and no marker of the view on the plan.",
+ "rule": "Under the plan-quality view only: the structured run holds the largest step that fits the declared minutes; a GENERAL/REGULAR structured run carries an equal easy alternative; a loadless accessory holds at the top of its range; the review that first re-plans an R6 plan under the view says why once (PLAN_RULES_UPDATED); every plan made or re-planned under the view records ruleView, and a caller that states no flag reviews a plan under the view it records. Without the view the engine is R6 byte for byte (18 digests unchanged).",
+ "tests": {
+  "new": "CoachingCore/test/v1plan2-quality-matrix.test.mjs: six tests added (RUNQ c6, RUNQ c5, STRDOSE c1, D1, P1, S1); 18/18 pass",
+  "regression": "v1plan2-r6-base-digests.json unchanged: without the option every matrix profile's first plan is the 6030aee7 one",
+  "fixtures": "capture-fixtures.mjs under the view: 39 fixtures change (alternative, ruleView, held steps); reproduce-fixtures.mjs through the facade 98/98 equal"
+ },
+ "reviews": "PENDING: SSCTR re-review on the fix commits (the recheck asks for it), Core and QRE; dispositions in CCP-PLAN-2A and the pull request, never in this record.",
+ "open": ["RUNQ c3 variety and STRDOSE c3 D01 capture (deferred, not required for phase A)", "Presentation: 'progress = load' for main lifts held at 8 reps on paper", "Phase B (#154)"],
+ "validates": "For synthetic athletes only; not human, empirical or clinical validation; REAL_ATHLETE_READY stays NO."
+}

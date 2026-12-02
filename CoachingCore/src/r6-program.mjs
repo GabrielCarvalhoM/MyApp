@@ -24,6 +24,9 @@ export const EVENT_PHASES=['SPECIFIC','TAPER','RACE_WEEK'];
 export const DEVELOPMENT=['BUILD','DEVELOPMENT','NEXT_BLOCK'];
 export const GATES=['ADVANCE','HOLD','REGRESS','EARNED'];
 const mid=([a,b])=>(a+b)/2;
+/** CCP-PLAN-2 phase A (#151, SSCTR-I151-RUNQ): the run goals a structured run may serve; the R6 pair without the plan-quality view. */
+export const qualityGoalsOf=op=>op?.planQuality?.run?.qualityGoals??['RACE','PERFORMANCE'];
+export const qualityGoal=(op,kind)=>qualityGoalsOf(op).includes(kind);
 const floor5=n=>Math.max(5,Math.floor(n/5)*5);
 
 /** Capacity per modality from onboarding-like facts; unknown stays unknown and selects establishment. */
@@ -72,7 +75,8 @@ export function buildGoalModel(c){
 }
 export function planPhases(c,cap,op){
  const N=c.weeks,ev=c.goals.event,phases=[];
- const est=['WALK_JOG','RESTART','EASY_UNKNOWN'].includes(cap.run.class)||['NONE','FAMILIAR_UNKNOWN_LOAD'].includes(cap.strength.class)?1:0;
+ // CCP-PLAN-2 phase A (SSCTR-I151-STRDOSE): people who already train (FAMILIAR_UNKNOWN_LOAD) have no establishment week under the plan-quality view.
+ const est=['WALK_JOG','RESTART','EASY_UNKNOWN'].includes(cap.run.class)||(op?.planQuality?.strength?.establishmentWeekForFamiliar===false?['NONE']:['NONE','FAMILIAR_UNKNOWN_LOAD']).includes(cap.strength.class)?1:0;
  const every=op.run.consolidationEveryNthDevelopmentWeek;let dev=0,next=0;
  if(ev){
   const offset=dayGap(c.startDate,ev.date),E=Math.floor(offset/7),raceDay=offset-E*7;
@@ -123,7 +127,7 @@ export function arrangementCandidates(c,cap,goal,context,ctx,templates,{establis
  // The R6 quality gates stay whole (B0-FIDELITY M1–M3): run goal RACE or PERFORMANCE, at least three chosen run days, a development or
  // specific context and R6-RUN-QUALITY. A graduated novice (B0-C01, decided on executed evidence at a block boundary) meets the class gate only.
  const qualityClass=['EASY_CURRENT','QUALITY_FAMILIAR'].includes(cap.run.class)||!!c.athlete.runGraduation&&allowsCandidate(ctx.repertoire??DEFAULT_REPERTOIRE,'B0-C01');
- const qualityAllowed=qualityClass&&['RACE','PERFORMANCE'].includes(goal.run.kind)&&['BUILD','SPECIFIC','NEXT_BLOCK','DEVELOPMENT'].includes(context)&&runDays.length>=3&&allows(ctx.authority,'R6-RUN-QUALITY');
+ const qualityAllowed=qualityClass&&qualityGoal(ctx.op,goal.run.kind)&&['BUILD','SPECIFIC','NEXT_BLOCK','DEVELOPMENT'].includes(context)&&runDays.length>=3&&allows(ctx.authority,'R6-RUN-QUALITY');
  const longDay=cap.run.class==='WALK_JOG'?null:s.longRunDay,qualityOptions=qualityAllowed?runDays.filter(d=>d!==longDay):[null];
  const types=templates.map(t=>t.type),perms=types.length>5?[types]:permutations(types),out=[];
  const sameTurnShared=s.sharedDays.filter(d=>!s.runTurn||!s.strengthTurn||s.runTurn===s.strengthTurn);
@@ -167,7 +171,10 @@ export function repertoireNegotiation(sk,{templates=[],noviceTemplates=null}={})
   else if(bouts.every(b=>b.missing.length))out.push({id:'FAMILIAR_HARDER_INTERVALS_DETAILS',blocking:false,missingInputs:[...new Set(bouts.flatMap(b=>b.missing))],detail:'Your familiar harder intervals can continue exactly as you do them once the plan knows the exact session, its current target and how that target was measured, your recent sessions of it and that conditions are comparable; until then the quality day uses the threshold ladder from its first step',options:['Add the details','Use the threshold ladder']});
  }
  // Feasibility: a running quality session needs at least three chosen run days (R6-RUN-QUALITY gate, B0-FIDELITY M1–M3).
- if(cap.run.programmed&&['RACE','PERFORMANCE'].includes(goal.run.kind)&&c.schedule.runDays.length<3)out.push({id:'QUALITY_NEEDS_THREE_RUN_DAYS',blocking:false,detail:`With ${c.schedule.runDays.length} run day(s) the plan keeps easy and long running only: a harder quality session needs at least three chosen run days so it never crowds the long run`,options:['Add a run day','Keep easy and long running only'],authority:'R6-RUN-QUALITY'});
+ if(cap.run.programmed&&qualityGoal(sk.op,goal.run.kind)&&c.schedule.runDays.length<3)out.push({id:'QUALITY_NEEDS_THREE_RUN_DAYS',blocking:false,detail:`With ${c.schedule.runDays.length} run day(s) the plan keeps easy and long running only: a harder quality session needs at least three chosen run days so it never crowds the long run`,options:['Add a run day','Keep easy and long running only'],authority:'R6-RUN-QUALITY'});
+ // CCP-PLAN-2 phase A (SSCTR-I151-RUNVOL): the plan says when the declared minutes, not the goal, cap the long run (easy runs always stay within
+ // the declared session minutes: athlete agency).
+ if(sk.op.planQuality&&cap.run.programmed&&!c.goals.event&&c.schedule.longRunDay!==null&&cap.run.class!=='WALK_JOG'){const goalTarget=sk.op.run.longRunTargets[goal.run.kind],declared=c.schedule.longRunMinutes??c.schedule.runMinutes;if(Number.isFinite(goalTarget)&&Number.isFinite(declared)&&declared<goalTarget)out.push({id:'LONG_RUN_CAPPED_BY_DECLARED_MINUTES',blocking:false,informational:true,declaredMinutes:declared,goalTargetMinutes:goalTarget,detail:`Your long run grows up to the ${declared} minutes you chose for it; this goal could build it to ${goalTarget} minutes if you give it more time`,options:['Keep my time','Give the long run more time']});}
  // V1 Final Closure (V1X-MARATHON B2): the preparatory plan says which criteria a marathon block still needs; it promises no date.
  if(c.goals.contextEvent?.kind==='MARATHON')out.push({id:'MARATHON_PREPARATORY_PLAN',blocking:false,informational:true,unmet:clone(c.goals.contextEvent.unmet??[]),detail:'A marathon block is planned only when your current running supports it. This plan builds the running a marathon block needs; it does not prepare you for the marathon date you gave: it has no marathon-specific, taper or race phase and no race session, and no date is promised. Not met yet: '+(c.goals.contextEvent.unmet??[]).map(marathonCriterion).join('; ')+'. If you take part anyway, do not train for 7 days after it, and report those days as a break',options:['Keep the preparatory plan','Choose a later marathon','Choose a 10K or half marathon first']});
  // SSCTR V1FC B3: what a marathon block's athlete is told (the long run is capped, never promised; strength runs reduced while running leads).
@@ -184,10 +191,10 @@ export function repertoireNegotiation(sk,{templates=[],noviceTemplates=null}={})
  * main sets, rest by design when no supported session fits); chosen days are never dropped and nothing is removed at random.
  */
 export function feasibilityOf(sk,weeks,negotiation=[]){
- const {c,cap,goal}=sk,s=c.schedule,ideal={run:cap.run.programmed?{longRun:s.longRunDay!==null,qualitySession:['RACE','PERFORMANCE'].includes(goal.run.kind),easyDays:Math.max(0,s.runDays.length-(s.longRunDay!==null?1:0)-(['RACE','PERFORMANCE'].includes(goal.run.kind)?1:0))}:null,strength:cap.strength.programmed?{templates:templateTypesFor(s.strengthDays.length).map(t=>'TPL.'+t)}:null};
+ const {c,cap,goal}=sk,s=c.schedule,ideal={run:cap.run.programmed?{longRun:s.longRunDay!==null,qualitySession:qualityGoal(sk.op,goal.run.kind),easyDays:Math.max(0,s.runDays.length-(s.longRunDay!==null?1:0)-(qualityGoal(sk.op,goal.run.kind)?1:0))}:null,strength:cap.strength.programmed?{templates:templateTypesFor(s.strengthDays.length).map(t=>'TPL.'+t)}:null};
  const order={RUN:['RUN.LONG','quality KEY run','RUN.EASY','strength MAIN at goal or phase dose','strength ACCESSORY'],STRENGTH:['strength MAIN (key SQUAT/HINGE sessions)','strength ACCESSORY','RUN.EASY participation on chosen days','RUN.LONG (content may yield)'],JOINT:['Pareto, then lowest worst-case joint harm; a genuine equal-harm trade-off is asked once']};
  const reductions=[],first=weeks.find(w=>DEVELOPMENT.includes(w.phase))??weeks[0];
- const q=['RACE','PERFORMANCE'].includes(goal.run.kind)&&cap.run.programmed;
+ const q=qualityGoal(sk.op,goal.run.kind)&&cap.run.programmed;
  // The path to a harder session is stated per class (Q-R7B-02): graduation exists only for WALK_JOG-, RESTART- and EASY_LOW-started athletes
  // (B0-C01); an unknown running start (EASY_UNKNOWN) has none in V1, and the trace never promises one.
  if(q&&!['EASY_CURRENT','QUALITY_FAMILIAR'].includes(cap.run.class)){
@@ -271,9 +278,11 @@ export function runRow(sk,st,w){
  if(st.mode==='RETURN'){const f=st.returnFrom,to=st.returnTo,mix=(a,b)=>a===null||b===null?a??b:roundTo5((a+b)/2),step=st.returnStep;return {week:w,phase,mode:'RETURN',returnStep:step,long:step===0?f.long:mix(f.long,to.long),easy:step===0?f.easy:mix(f.easy,to.easy),walks:to.walks??0,qualityStep:0,specificStep:0,thresholdDone:st.thresholdDone,qualityActive:false,strides:0};}
  // Quality and strides unlock on executed established easy weeks, never on calendar weeks.
  // In the week a graduation introduces the harder session no other run dimension steps (B0-C01 c5; SSCTR R7B-F3 a): the strides keep last week's count.
- const done=st.easyWeeksDone??0,sDone=st.graduatedAt===w?Math.max(0,done-1):done,stridesReady=st.stridesEligible&&st.mode==='EASY'&&sDone>=R.strides.requiresEstablishedEasyWeeks&&allows(sk.authority,'R6-RUN-QUALITY');
+ const done=st.easyWeeksDone??0,sDone=st.graduatedAt===w?Math.max(0,done-1):done,stridesReady=st.stridesEligible&&st.mode==='EASY'&&sDone>=stridesNeeds(sk)&&allows(sk.authority,'R6-RUN-QUALITY');
  return {week:w,phase,mode:st.mode,...(st.familiarBoutsLapsed||Number.isFinite(st.familiarCurrentThrough)&&7*w+6>st.familiarCurrentThrough?{familiarBoutsLapsed:true}:{}),...(st.familiarBoutsWithdrawn?{familiarBoutsWithdrawn:true}:{}),...(st.graduatedAt===w?{qualityIntroduction:true}:{}),walkStep:Math.min(st.walkStep,sk.op.establishment.walkJogLadder.length-1),restart:st.restart,long:cons&&st.long!==null?Math.max(R.minimumSessionMinutes,st.long-R.consolidationLongRunReductionSteps*R.longRunStepMinutes):st.long,easy:st.easy,easyExtra:st.easyExtra??0,walks:st.walks,qualityStep:st.qualityStep,specificStep:st.specificStep,thresholdDone:st.thresholdDone,qualityActive:st.qualityRunner&&st.mode==='EASY'&&done>=(st.qualityNeeds??0),familiarStep:st.familiarStep??0,strides:stridesReady?Math.min(R.strides.maxRepetitions,R.strides.entryRepetitions+Math.floor((sDone-R.strides.requiresEstablishedEasyWeeks)/2)):0};
 }
+/** CCP-PLAN-2 phase A (SSCTR-I151-RUNQ): established runners have strides from week 1 under the plan-quality view; others as R6. */
+export const stridesNeeds=sk=>(sk.op.planQuality?.run?.stridesFromWeekOneClasses??[]).includes(sk.cap.run.class)?0:sk.op.run.strides.requiresEstablishedEasyWeeks;
 /** Transition after week w. gate: {LONG,EASY,QUALITY,WALK_JOG} ∈ ADVANCE|HOLD|REGRESS|EARNED; planning assumes ADVANCE. */
 export function advanceRun(sk,st0,w,gate={}){
  const {op,plan}=sk,R=op.run,s=sk.c.schedule,budget=s.runMinutes,longBudget=s.longRunMinutes??budget,phase=plan.phases[w],next=plan.phases[w+1],target=runTarget(sk),ladder=op.establishment.walkJogLadder;
@@ -398,8 +407,12 @@ function qualityFor(sk,row,budget){
  if(bouts){const p=familiarBoutsPrescription(bouts,R,budget);if(p)return {prescription:p,progression:{dimension:'FAMILIAR_BOUTS',value:0,ladder:'FAMILIAR_BOUTS'},familiar:true,bouts:true};}
  const familiar=sk.cap.run.familiarQuality[0],fp=familiar?familiarQualityTask(familiar.prescription,R):null;
  if(fp&&row.qualityStep===(row.familiarStep??0)&&!specific&&fp.durationMinutes<=budget&&!validateR6Prescription({...fp,calibration:{basis:'CURRENT_FAMILIAR_TASK'}}).length)return {prescription:{...fp,calibration:{basis:'CURRENT_FAMILIAR_TASK',observedAt:familiar.observedAt}},progression:{dimension:'THRESHOLD_STEP',value:row.familiarStep??0,ladder:'FAMILIAR'},familiar:true};
- const p=qualityPrescription(specific?recipeOf(ev.kind).quality:'THRESHOLD',ladder[step],{cues:R.effortCues,warmup:R.qualityWarmupMinutes,cooldown:R.qualityCooldownMinutes,budget,firstExposure:specific?row.specificStep===0:row.qualityStep===0});
- return p?{prescription:p,progression:{dimension:specific?'SPECIFIC_STEP':'THRESHOLD_STEP',value:step,ladder:specific?ev.kind:'THRESHOLD'},familiar:false}:null;
+ const make=k=>qualityPrescription(specific?recipeOf(ev.kind).quality:'THRESHOLD',ladder[k],{cues:R.effortCues,warmup:R.qualityWarmupMinutes,cooldown:R.qualityCooldownMinutes,budget,firstExposure:specific?row.specificStep===0:row.qualityStep===0});
+ let p=make(step),held=step;
+ // CCP-PLAN-2 phase A (SSCTR-I151-RUNQ c6): when the step no longer fits the declared minutes, the session holds the largest step that fits, so the
+ // weekly structured run never comes and goes with the ladder.
+ if(!p&&sk.op.planQuality)for(let k=step-1;k>=0&&!p;k--){p=make(k);held=k;}
+ return p?{prescription:p,progression:{dimension:specific?'SPECIFIC_STEP':'THRESHOLD_STEP',value:held,ladder:specific?ev.kind:'THRESHOLD',...(held<step?{heldForTime:true}:{})},familiar:false}:null;
 }
 /** Walk/jog and restart exposures: at most maxWalkJogDaysPerWeek of the chosen run days, spaced by a day where possible. */
 function spacedExposures(op,runDays){
@@ -436,7 +449,8 @@ function distributeRun(sk,row,roles,{ceiling=null,firstWeek=false,previousLong=n
  if(longRole){const minutes=Math.max(R.minimumSessionMinutes,Math.min(longBudget,row.long??R.minimumSessionMinutes)),reference=ceiling===null?null:ceiling-R.singleRunCeiling.stepMinutes;out[longRole.id]={role:'LONG',prescription:easyPrescription(minutes,{family:'LONG',cue}),key:true,essential:true,progression:{dimension:'LONG_MINUTES',value:row.long},...(reference!==null&&reference<50&&minutes>reference?{explanation:'Five minutes beyond your longest recent run, which is more than 10% of it: planned only after last week went well, and no other session grows this week'}:{})};}
  // B0-C02 c3 (SSCTR R7B-F5): when paused familiar intervals give way to the threshold ladder, the session says it is a different stimulus.
  const pausedBouts=!!qp&&qp.family!=='FAMILIAR_REPEATED_BOUTS'&&(row.familiarBoutsLapsed||row.familiarBoutsWithdrawn)&&['BUILD','DEVELOPMENT','NEXT_BLOCK','CONSOLIDATION'].includes(row.phase)&&allowsCandidate(sk.repertoire??DEFAULT_REPERTOIRE,'B0-C02')&&(sk.cap.run.familiarBouts??[]).some(b=>!b.missing.length);
- if(quality&&qp)out[quality.id]={role:'QUALITY',prescription:qp,key:true,essential:true,progression:qProgress,...(row.qualityIntroduction?{introduction:true,alternative:{role:'EASY',minutes:Math.min(budget,row.easy??R.minimumSessionMinutes)},explanation:'New harder session, introduced because your last two weeks of running went well: an easy run of the usual length is an equal alternative you can keep without any penalty or catch-up'}:pausedBouts?{replaces:'FAMILIAR_REPEATED_BOUTS',explanation:(row.familiarBoutsWithdrawn?'Your familiar harder intervals are paused after repeated harder-than-usual responses':'Your familiar harder intervals are paused because they are no longer current (a break, or more than four weeks without them)')+': this threshold session takes their place. It is a different, lower stimulus, not an equivalent'}:{})};
+ const easyAlternative=!row.qualityIntroduction&&!!sk.op.planQuality&&['GENERAL','REGULAR'].includes(sk.goal.run.kind);
+ if(quality&&qp)out[quality.id]={role:'QUALITY',prescription:qp,key:true,essential:true,progression:qProgress,...(easyAlternative?{alternative:{role:'EASY',minutes:Math.min(budget,row.easy??R.minimumSessionMinutes)},explanation:'Structured run of the week: an easy run of the usual length is an equal alternative you can choose without any penalty or catch-up (SSCTR-I151-RUNQ)'}:{}),...(row.qualityIntroduction?{introduction:true,alternative:{role:'EASY',minutes:Math.min(budget,row.easy??R.minimumSessionMinutes)},explanation:'New harder session, introduced because your last two weeks of running went well: an easy run of the usual length is an equal alternative you can keep without any penalty or catch-up'}:pausedBouts?{replaces:'FAMILIAR_REPEATED_BOUTS',explanation:(row.familiarBoutsWithdrawn?'Your familiar harder intervals are paused after repeated harder-than-usual responses':'Your familiar harder intervals are paused because they are no longer current (a break, or more than four weeks without them)')+': this threshold session takes their place. It is a different, lower stimulus, not an equivalent'}:{})};
  const easyRoles=runDays.filter(r=>r.role==='EASY'||r.id===quality?.id&&!qp);
  const nextIsKey=r=>runDays.some(k=>(k.role==='LONG'||k.id===quality?.id&&qp)&&(k.day===r.day+1||r.day===6&&k.day===0));
  const optionalStrides=stridesOptional(sk,{modeHistory});
@@ -457,6 +471,18 @@ function distributeRun(sk,row,roles,{ceiling=null,firstWeek=false,previousLong=n
 }
 // ---------- Strength state machine ----------
 export const goalDose=sk=>sk.op.strength.goalDoses[sk.goal.strength.kind]??sk.op.strength.goalDoses.GENERAL;
+/**
+ * The default dose of one slot: the goal's for a MAIN row. An accessory row is the goal's count less one at two more repetitions (R6), or under the
+ * plan-quality view (CCP-PLAN-2 phase A, SSCTR-I151-STRDOSE) the secondary-compound or isolation dose of its exercise kind, never above the goal's
+ * sets; MAINTAIN (HOLD) keeps the R6 accessory rule.
+ */
+export function slotDose(sk,role,entry){
+ const g=goalDose(sk),A=sk.op.planQuality?.strength?.accessoryDoses;
+ if(role==='MAIN')return {sets:g.sets,maxSets:g.maxSets,reps:g.reps,repRange:g.repRange};
+ if(!A||g.mode==='HOLD')return {sets:Math.max(1,g.sets-1),maxSets:Math.max(1,g.maxSets-1),reps:Math.min(15,g.reps+2),repRange:g.repRange};
+ const d=A[configurationOf(entry?.id)?.kind==='COMPOUND'?'SECONDARY_COMPOUND':'ISOLATION'];
+ return {sets:Math.min(g.sets,d.sets),maxSets:Math.min(g.maxSets,d.maxSets),reps:d.reps,repRange:d.repRange};
+}
 export function initialStrengthState(sk){
  const exercises={};
  // A known dose was last performed when it was observed: the resume clock starts there (SSCTR D52).
@@ -486,7 +512,7 @@ export const needsReestablishment=(op,ex,entry,date)=>!!ex&&!noExternalLoad(entr
  * exercise would otherwise have that day), a row cap and a reps-in-reserve floor. Each row keeps the rule that defines it.
  */
 function strengthCandidate(sk,ss,w,slot,entry,{firstOfWeek,phase,date,entryWeek}){
- const {op,cap}=sk,S=op.strength,g=goalDose(sk),main=slot.role==='MAIN',[lo,hi]=g.repRange,ex=ss.exercises[entry.id],bodyweight=noExternalLoad(entry),R=op.return,e=op.establishment.effortGuidedLoad;
+ const {op,cap}=sk,S=op.strength,g=goalDose(sk),d=slotDose(sk,slot.role,entry),PQ=op.planQuality?.strength??null,main=slot.role==='MAIN',[lo,hi]=d.repRange,ex=ss.exercises[entry.id],bodyweight=noExternalLoad(entry),R=op.return,e=op.establishment.effortGuidedLoad;
  // The current goal's contract (state model consumer closure, Property C; SSCTR F3): the repetition target of an exercise with a known load (known,
  // or re-established, returning or unlogged under one) is never above the goal's range, whichever row carries it, as the KNOWN row already cuts it;
  // so a goal change to MAINTAIN (8-8) never leaves a from-log 12. Below the range the executed dose stands: an increase needs evidence. A row
@@ -496,11 +522,13 @@ function strengthCandidate(sk,ss,w,slot,entry,{firstOfWeek,phase,date,entryWeek}
  // V1CP F08 (SSCTR-V1CP Q07): a region whose restriction ended re-enters its new rows at the entry dose too (entryRegions, one week).
  if(!ex&&(entryWeek||Array.isArray(ss.entryRegions)&&ss.entryRegions.includes(entry.region)))return {kind:'RETURN_ENTRY',basis:R.strengthEntrySets,rirBase:R.strengthEntryMinimumRir,rirFloor:R.strengthEntryMinimumRir,row:{reps:g.reps,mode:bodyweight?'BODYWEIGHT':'ESTABLISH',establishment:!bodyweight,note:'Return entry: lowest demand while capacity is re-established'}};
  if(!ex&&phase==='ESTABLISHMENT'&&cap.strength.class==='NONE'&&firstOfWeek){const u=op.establishment.unloadedPractice;return {kind:'PRACTICE',basis:u.sets,rirBase:u.minimumRir,row:{practice:true,reps:u.reps}};}
- let normal=ex?.sets??(main?g.sets:Math.max(1,g.sets-1));
+ let normal=ex?.sets??d.sets;
  const firstDevBlock=sk.blocks.find(b=>['BUILD','DEVELOPMENT'].includes(b.family));
  if(cap.strength.class==='NONE'&&firstDevBlock&&w>=firstDevBlock.startWeek&&w<firstDevBlock.endWeekExclusive)normal=Math.min(normal,2);
  // V1CP V2 (SSCTR-V1CP Q10): lower strength volume keeps the base sets (no block-boundary set).
- if(S.addSetAtBlockBoundary&&(ex?.blocksDone??0)>0&&g.mode!=='HOLD'&&volumeOf(sk.c,'STRENGTH')!=='LOWER')normal=Math.max(normal,Math.min(main?g.maxSets:Math.max(1,g.maxSets-1),normal+1));
+ // CCP-PLAN-2 phase A (SSCTR-I151-STRDOSE): a beginner's first block boundary only lifts the first-block cap to the default count; the boundary set
+ // starts at the next one (never two sets in one step).
+ if(S.addSetAtBlockBoundary&&(ex?.blocksDone??0)>(PQ&&cap.strength.class==='NONE'?1:0)&&g.mode!=='HOLD'&&volumeOf(sk.c,'STRENGTH')!=='LOWER')normal=Math.max(normal,Math.min(d.maxSets,normal+1));
  if(ex&&Number.isInteger(ex.returnStep)){
   if(ex.returnStep===0)return {kind:'RETURN_ENTRY',basis:R.strengthEntrySets,rirBase:R.strengthEntryMinimumRir,rirFloor:R.strengthEntryMinimumRir,row:bodyweight?{reps:ex.reps??g.reps,mode:'BODYWEIGHT'}:{reps:inRange(ex.reps??g.reps),mode:'ESTABLISH',establishment:true,note:ex.load!==null&&ex.load!==undefined?'Return entry: choose a load that leaves at least '+R.strengthEntryMinimumRir+' reps in reserve; do not exceed the previous '+ex.load+' and do not restore it because days have passed':'Return entry: effort-guided load with at least '+R.strengthEntryMinimumRir+' reps in reserve'}};
   // Step 2 comes from the count before the break (the return ceiling), never from the base count (SSCTR D49).
@@ -510,18 +538,25 @@ function strengthCandidate(sk,ss,w,slot,entry,{firstOfWeek,phase,date,entryWeek}
  }
  // After a return the sets come back one per executed week, up to the count before the break (SSCTR D49). After a re-establishment
  // the count, block-boundary set included, comes back from the re-establishment count the same way (SSCTR D53).
- const base=Math.min(normal,Number.isInteger(ex?.setCap)?ex.setCap:Infinity,Number.isInteger(ex?.regainCap)?ex.regainCap:Infinity),reps=main?g.reps:Math.min(15,g.reps+2);
+ const base=Math.min(normal,Number.isInteger(ex?.setCap)?ex.setCap:Infinity,Number.isInteger(ex?.regainCap)?ex.regainCap:Infinity),reps=d.reps;
  const counts={basis:base,rirBase:g.startRir,normal};
  // Not performed for more than the moderate return window, in calendar days from its last executed exposure (SSCTR D52): established
  // by effort again under the earlier load, and like the other establishment rows never above the count the phase allows (SSCTR D54).
- if(needsReestablishment(op,ex,entry,date))return {kind:'REESTABLISH',...counts,cap:Math.min(main?g.sets:Math.max(1,g.sets-1),2),rirFloor:Math.max(e.minimumRir,g.startRir),row:{reps:main?g.reps:Math.min(15,g.reps+2),mode:'ESTABLISH',establishment:true,note:`Not done for more than ${R.moderateMaxDays} days as of the last review: establish the load again by effort${ex.load!=null?`; do not exceed ${ex.load} ${ex.convention==='PER_HAND'?'kg per hand':'kg'}`:''}`}};
+ if(needsReestablishment(op,ex,entry,date))return {kind:'REESTABLISH',...counts,cap:Math.min(d.sets,2),rirFloor:Math.max(e.minimumRir,g.startRir),row:{reps:d.reps,mode:'ESTABLISH',establishment:true,note:`Not done for more than ${R.moderateMaxDays} days as of the last review: establish the load again by effort${ex.load!=null?`; do not exceed ${ex.load} ${ex.convention==='PER_HAND'?'kg per hand':'kg'}`:''}`}};
  const hold=['SPECIFIC','TAPER','RACE_WEEK','POST_EVENT','CONSOLIDATION'].includes(phase);
  // A band or assistance level progresses by repetitions inside the goal range and is never a kilogram (B0-C04): at the top the level is the athlete's.
- if(bodyweight)return {kind:'BODYWEIGHT',...counts,...(ex?{}:{cap:2}),rirFloor:3,row:{reps:ex?.reps??reps,mode:'BODYWEIGHT',establishment:!ex,note:ordinalResistance(entry)&&(ex?.reps??reps)>=hi?'At the top of the repetition range the dose holds; a harder level is your choice, reported when you make it':null}};
+ if(bodyweight)return {kind:'BODYWEIGHT',...counts,...(ex||PQ&&cap.strength.class!=='NONE'?{}:{cap:2}),rirFloor:3,row:{reps:ex?.reps??reps,mode:'BODYWEIGHT',establishment:!ex,note:(ordinalResistance(entry)||PQ&&!main)&&(ex?.reps??reps)>=hi?'At the top of the repetition range the dose holds; a harder level is your choice, reported when you make it':null}};
  if(!ex){
   const hint=cap.strength.loadHints[entry.id],novice=cap.strength.class==='NONE'&&phase==='ESTABLISHMENT';
   const ladder=slot.directive?.reason==='SKILL_PROGRESSION'?'New step on your skill ladder: technique first, from the lightest load (the empty bar for barbell lifts); you can always step back':null;
-  return {kind:'FIRST_ESTABLISH',...counts,cap:novice?e.sets:2,rirFloor:e.minimumRir,row:{reps:novice?e.reps:reps,mode:'ESTABLISH',establishment:true,note:ladder??(hint?`An earlier ${hint.value} ${hint.unit} at another rep target is a starting hint only`:null)}};
+  const hintNote=hint?`An earlier ${hint.value} ${hint.unit} at another rep target is a starting hint only`:null;
+  // CCP-PLAN-2 phase A (SSCTR-I151-STRDOSE): a complete beginner, after technique practice, does 2 x 12-15 at a light load with RIR >= 4; anyone
+  // else ramps the load in the session and does the full default sets at RIR >= 3 (no establishment week; FLEXED FOR EXPERIENCE).
+  if(PQ){
+   if(novice){const b=PQ.beginner;return {kind:'FIRST_ESTABLISH',...counts,cap:b.sets,rirFloor:Math.max(e.minimumRir,b.minimumRir),row:{reps:b.reps,mode:'ESTABLISH',establishment:true,note:ladder??'Light load: stop each set with at least '+b.minimumRir+' reps in reserve while you learn the movement'}};}
+   return {kind:'FIRST_ESTABLISH',...counts,rirFloor:Math.max(e.minimumRir,PQ.firstExposureMinimumRir),row:{reps,mode:'ESTABLISH',establishment:true,note:ladder??[`First time in this plan: build up over a few lighter warm-up sets to a load that leaves ${PQ.firstExposureMinimumRir} reps in reserve, then do the working sets at it`,hintNote].filter(Boolean).join('; ')}};
+  }
+  return {kind:'FIRST_ESTABLISH',...counts,cap:novice?e.sets:2,rirFloor:e.minimumRir,row:{reps:novice?e.reps:reps,mode:'ESTABLISH',establishment:true,note:ladder??hintNote}};
  }
  // A from-log row needs a logged load: an exercise a review saw performed without one is established by effort again (SSCTR D52).
  if(ex.unlogged&&ex.mode==='FROM_LOG')return {kind:'UNLOGGED',...counts,cap:e.sets,rirFloor:e.minimumRir,row:{reps:inRange(ex.reps??reps),mode:'ESTABLISH',establishment:true,note:`No usable load was logged last time: establish the load by effort again${Number.isFinite(ex.ceiling)?`; do not exceed ${ex.ceiling} ${ex.convention==='PER_HAND'?'kg per hand':'kg'}`:''}`}};
@@ -679,6 +714,8 @@ const returningWeekOf=(ss0,used)=>used.some(x=>!x.practice&&Number.isInteger(ss0
  * the marker. A week without strength, or whose exposures established nothing, keeps it. The facts read at a later break (strengthAtBreak) move no
  * return step and never end it (R7-A boundary I1/I3). */
 const endReturnEntry=(ss,used)=>{if(ss.returnEntry===true&&used.some(x=>!x.practice&&ss.exercises[x.id]))delete ss.returnEntry;if(ss.entryRegions)delete ss.entryRegions;};
+/** The role of the template slot an exercise fills (MAIN when it fills none: a rotated or substituted main lift keeps the main range). */
+const templateRoleOf=(sk,id)=>{for(const t of [...(sk.templates??[]),...(sk.noviceTemplates??[])])for(const r of t.rows??[])if(r.entry?.id===id)return r.role;return 'MAIN';};
 const byExercise=used=>{const m=new Map();for(const x of used){if(!m.has(x.id))m.set(x.id,[]);m.get(x.id).push(x);}return m;};
 /**
  * EARNED_PROGRESS (R42; state model, audits/domain-coaching-r7a-state-model-2026-10-28/STATE_MODEL_CONTRACT.md): a load tick counts the
@@ -825,6 +862,8 @@ export function advanceStrength(sk,ss0,w,used,gate={},logged={},{assumeLogged=fa
  // return (strengthReturnSets: the block in progress at the break earns no set), and its count rises at most one set per executed week.
  const returningWeek=returningWeekOf(ss0,used);
  for(const [id,rows] of byExercise(used)){
+  // CCP-PLAN-2 phase A (SSCTR-I151-STRDOSE): under the plan-quality view each exercise progresses inside its own slot's range.
+  const [lo,hi]=sk.op.planQuality?slotDose(sk,rows.find(x=>x.role)?.role??templateRoleOf(sk,id),catalogueEntry(id)).repRange:g.repRange;
   // Read as executed evidence (a review or the evidence reducer, not a conditional projection), an exercise the start does not hold with a known
   // load is set up or adopted only by what was executed, never by what its rows prescribed (asEstablishment; QE-R7ASM-01, QE-R7ASC-01): a KNOWN
   // row of an exercise history holds only as FROM_LOG is no reference for its first log.
@@ -899,6 +938,8 @@ export function advanceStrength(sk,ss0,w,used,gate={},logged={},{assumeLogged=fa
   if(k==='REGRESS'){if(ex.mode==='KNOWN'&&ex.load>=step&&step>0)ex.load=Math.round((ex.load-step)*10)/10;else ex.reps=Math.max(lo,(ex.reps??lo)-S.repStep);continue;}
   if(!dev||!executed)continue;
   // One step per week; EARNED may release the load tick but never adds a second step.
+  // CCP-PLAN-2 phase A (SSCTR-I151-STRDOSE c1): under the plan-quality view a loadless accessory row holds at the top of its range.
+  if(ex.mode==='BODYWEIGHT'&&sk.op.planQuality&&(rows.find(x=>x.role)?.role??templateRoleOf(sk,id))!=='MAIN'){ex.reps=Math.max(Math.min(ex.reps??lo,hi),Math.min(hi,(ex.reps??lo)+S.repStep));continue;}
   if(ex.mode==='BODYWEIGHT'){ex.reps=ordinalResistance(catalogueEntry(id))?Math.max(ex.reps??lo,Math.min(hi,(ex.reps??lo)+S.repStep)):Math.min(hi+4,(ex.reps??lo)+S.repStep);continue;}
   if(ex.mode!=='KNOWN'||g.mode==='HOLD')continue;
   // R7-D F03-B (P2, P6): where the existing rule makes a load step due, a machine's next exposure is its next setting (stepDue), never R plus a
@@ -985,7 +1026,7 @@ function strengthRowsFor(sk,template,w,ss,{firstOfWeek,phase=null,date=null,entr
   // A configuration is used at most once per session (catalog rule; Q-R7B-05): two slots of one pattern at practice dose give one practice row.
   if(dose.practice){const practice=catalogueEntry(PRACTICE_ID[r.slotPattern??r.pattern])??entry;if(rows.some(x=>x.id===practice.id))continue;rows.push(exerciseRow(practice,{role:'PRACTICE',sets:dose.sets,reps:dose.reps,rir:dose.rir,mode:'BODYWEIGHT',restSeconds:S.restSeconds.PRACTICE,preparationMinutes:S.preparationMinutes.PRACTICE,establishment:true,note:'Movement practice: learn the pattern; this is not a strength test',exposure:dose.exposure}));used.push({id:practice.id,practice:true,kind:dose.kind,date});continue;}
   rows.push(exerciseRow(entry,{...common,role:r.role,sets:dose.sets,reps:dose.reps,rir:Math.max(2,dose.rir),mode:dose.mode,value:dose.value??null,convention:dose.convention??null,establishment:!!dose.establishment,rule:dose.rule??null,note:[dose.note,standNote].filter(Boolean).join('; ')||null,pending:!!dose.pending,exposure:dose.exposure,nextSetting:dose.nextSetting??null}));
-  used.push({id:entry.id,kind:dose.kind,mode:dose.mode,value:dose.value??null,convention:dose.convention??entry.convention,reps:dose.reps,sets:dose.sets,phasedSets:dose.sets,rir:dose.rir,baseSets:dose.baseSets??null,normalSets:dose.normalSets??null,date,...(dose.nextSetting?{nextSetting:clone(dose.nextSetting)}:{})});
+  used.push({id:entry.id,...(sk.op.planQuality?{role:r.role}:{}),kind:dose.kind,mode:dose.mode,value:dose.value??null,convention:dose.convention??entry.convention,reps:dose.reps,sets:dose.sets,phasedSets:dose.sets,rir:dose.rir,baseSets:dose.baseSets??null,normalSets:dose.normalSets??null,date,...(dose.nextSetting?{nextSetting:clone(dose.nextSetting)}:{})});
  }
  return {rows,used,standIns};
 }
@@ -1144,7 +1185,7 @@ export function buildWeek(sk,w,rs,ss,priorWeeks,{arrangementOverride=null,equipm
   const common={id:`${sk.sessionNamespace?sk.sessionNamespace+'.':''}w${w}-${r.sport==='RUN'?'run':'str'}-d${r.day}`,weekIndex:w,day:r.day,date:onDate(c.startDate,w*7+r.day),turn:r.turn??null,sport:r.sport,backToBackOrder:r.backToBackOrder,blockId};
   if(r.sport==='RUN'){
    const x=runOut[r.id];if(!x)continue;
-   sessions.push({...common,role:x.role,key:!!x.key,essential:!!x.essential,optional:!!x.optional,prescription:x.prescription,progression:x.progression??null,explanation:x.explanation??(x.converted?x.prescription.instructions[0]:null),converted:x.converted??null,...(x.introduction?{introduction:true,alternative:clone(x.alternative)}:{}),...(x.replaces?{replaces:x.replaces}:{}),status:'PLANNED',plannedPrescriptionHash:x.prescription?hash(x.prescription):null,...(arr?.orderFlexible&&s.sharedDays.includes(r.day)?{orderFlexible:true}:{})});
+   sessions.push({...common,role:x.role,key:!!x.key,essential:!!x.essential,optional:!!x.optional,prescription:x.prescription,progression:x.progression??null,explanation:x.explanation??(x.converted?x.prescription.instructions[0]:null),converted:x.converted??null,...(x.introduction?{introduction:true,alternative:clone(x.alternative)}:x.alternative?{alternative:clone(x.alternative)}:{}),...(x.replaces?{replaces:x.replaces}:{}),status:'PLANNED',plannedPrescriptionHash:x.prescription?hash(x.prescription):null,...(arr?.orderFlexible&&s.sharedDays.includes(r.day)?{orderFlexible:true}:{})});
    continue;
   }
   const t=templatesOn(common.date)[r.templateIndex];
@@ -1173,6 +1214,11 @@ export function buildWeek(sk,w,rs,ss,priorWeeks,{arrangementOverride=null,equipm
   // active, from next week's own arrangement.
   const wrap=r.day===6&&w+1<plan.phases.length&&!['RACE_WEEK','POST_EVENT'].includes(plan.phases[w+1])?(arrangementFor(sk,contextOf(plan.phases,w+1),capped)?.sessions??[]).filter(k=>k.sport==='RUN'&&k.day===0&&(k.role==='LONG'||k.role==='QUALITY'&&row.qualityActive)):[];
   const nearProtected=allowsCandidate(sk.repertoire??DEFAULT_REPERTOIRE,'B0-C11')&&lead==='RUN'&&(roles.some(k=>{const x=runOut[k.id];if(k.sport!=='RUN'||!x?.prescription||!I11_PROTECTED_FAMILIES.includes(x.prescription.family))return false;const g=hourOf(k,H)-hourOf(r,H);return g>0&&g<=H.nextDayGapHours;})||wrap.some(k=>{const g=168+hourOf(k,H)-hourOf(r,H);return g>0&&g<=H.nextDayGapHours;}));
+  // CCP-PLAN-2 phase A (SSCTR-I151-STRDOSE): a lower-body first exposure of someone who already trains, within about a day before the long run or
+  // a harder run, uses one set fewer (whatever the lead); a session the declared time cannot hold whole says so (reason code).
+  const PQS=op.planQuality?.strength,fullRows=built.rows.length,fullSets=built.rows.reduce((n,e)=>n+e.sets,0),trimmed=!!PQS&&(fitted.length<fullRows||fitted.reduce((n,e)=>n+e.sets,0)<fullSets);
+  const nearKey=!!PQS&&sk.cap.strength.class!=='NONE'&&(roles.some(k=>{const x=runOut[k.id];if(k.sport!=='RUN'||!x?.prescription||!I11_PROTECTED_FAMILIES.includes(x.prescription.family))return false;const g=hourOf(k,H)-hourOf(r,H);return g>0&&g<=H.nextDayGapHours;})||wrap.some(k=>{const g=168+hourOf(k,H)-hourOf(r,H);return g>0&&g<=H.nextDayGapHours;}));
+  if(nearKey)fitted=fitted.map(e=>e.region==='LOWER'&&e.exposure?.kind==='FIRST_ESTABLISH'&&!used.some(u=>u.id===e.id)&&e.sets>PQS.firstExposureLowerBeforeKeyRunSetReduction?{...e,sets:e.sets-PQS.firstExposureLowerBeforeKeyRunSetReduction,exposure:{...e.exposure,phasedSets:e.sets-PQS.firstExposureLowerBeforeKeyRunSetReduction,contentReduction:'PLAN-Q-FIRST-EXPOSURE'},instructions:[...e.instructions,'One set fewer: your first time with this exercise is close to your long run or harder run']}:e);
   if(nearProtected)fitted=fitted.map(e=>e.role!=='MAIN'&&e.region==='LOWER'&&configurationOf(e.id)?.eccentric==='HIGH'&&e.sets>1?{...e,sets:e.sets-1,...(e.exposure?{exposure:{...e.exposure,phasedSets:e.sets-1,contentReduction:'CMP.P04'}}:{}),instructions:[...e.instructions,'One set fewer this week: this session is close to your long run or harder run, which this block protects; it is not a recovery or injury measure']}:e);
   const fittedIds=new Set(fitted.map(e=>e.id)),usedNow=built.used.filter(u=>fittedIds.has(u.id)).map(u=>{const e=fitted.find(x=>x.id===u.id);return {...u,session:common.id,fittedSets:e.sets,...(e.exposure?.contentReduction?{phasedSets:e.sets,sets:e.sets}:{})};});used.push(...usedNow);
   // An exercise first set up earlier in the week is not yet established for its later sessions: until a review sees it performed
@@ -1182,7 +1228,7 @@ export function buildWeek(sk,w,rs,ss,priorWeeks,{arrangementOverride=null,equipm
   const family=['RACE_WEEK','POST_EVENT','TAPER'].includes(strengthPhase)?'MAINTENANCE':fitted.every(e=>e.load.mode==='BODYWEIGHT'&&e.establishment)?'PRACTICE':t.family;
   const p=strengthPrescription(family,fitted,{budget:s.strengthMinutes,warmup:op.strength.warmupMinutes,cooldown:op.strength.cooldownMinutes,secondsPerRep:op.strength.secondsPerRep,goalMode:goalDose(sk).mode,instructions:strengthPhase==='RACE_WEEK'?['Final days before the race: one short session to keep the movement pattern; nothing new or heavy']:strengthPhase==='TAPER'?['Taper: fewer sets at familiar loads; no new exercises or heavier loads']:[]});
   const heavy=fitted.some(e=>e.region==='LOWER'&&['HEAVY','MODERATE'].includes(e.lowerDemand)&&e.sets>=2);
-  sessions.push({...common,role:'STRENGTH_'+t.type,key:heavy&&t.rows.some(x=>x.role==='MAIN'&&['SQUAT','HINGE'].includes(x.pattern)),essential:true,optional:false,prescription:p,status:'PLANNED',plannedPrescriptionHash:hash(p),templateType:t.type,templateId:t.templateId??'TPL.'+t.type,...standIns,...(t.densityCapped&&t.type==='CORE'?{lighterByDesign:true,explanation:'Lighter by design while strength is being established: trunk and calf work only; two full sessions a week until the first block review (keep this day lighter or choose fewer strength days)'}:{}),...(arr?.orderFlexible&&s.sharedDays.includes(r.day)?{orderFlexible:true,explanation:'Either order on this day: the two sessions carry no interference difference'}:{})});
+  sessions.push({...common,role:'STRENGTH_'+t.type,key:heavy&&t.rows.some(x=>x.role==='MAIN'&&['SQUAT','HINGE'].includes(x.pattern)),essential:true,optional:false,prescription:p,status:'PLANNED',plannedPrescriptionHash:hash(p),templateType:t.type,templateId:t.templateId??'TPL.'+t.type,...(trimmed?{reasonCodes:['STRENGTH_TRIMMED_TO_DECLARED_TIME']}:{}),...standIns,...(t.densityCapped&&t.type==='CORE'?{lighterByDesign:true,explanation:'Lighter by design while strength is being established: trunk and calf work only; two full sessions a week until the first block review (keep this day lighter or choose fewer strength days)'}:{}),...(arr?.orderFlexible&&s.sharedDays.includes(r.day)?{orderFlexible:true,explanation:'Either order on this day: the two sessions carry no interference difference'}:{})});
  }
  if(phase==='RACE_WEEK'){
   const onChosen=s.runDays.includes(plan.raceDay),completion=raceDayCompletion(sk,rs),ladder=op.establishment.walkJogLadder,step=rs.mode==='WALK_JOG'?ladder[Math.max(0,Math.min(rs.walkStep,ladder.length-1))]:null;
@@ -1351,7 +1397,7 @@ export function validateWeeks(sk,weeks,{history=null}={}){
 /** HIGH-skill admissibility (catalog classification.skillAdmissibility; B0-C03, B0-C07): familiar, or reached through a skill ladder with agency. */
 export const highSkillAdmissible=(sk,id)=>(sk.c.athlete.knownExercises??[]).some(k=>k.id===id&&k.familiar!==false)||(sk.c.athlete.ladderReached??[]).includes(id);
 /** Every R6 quality gate (src/r6-program.mjs qualityAllowed at the freeze; B0-FIDELITY M1–M3): class or graduation, goal, three run days, context, authority. */
-export const qualityGateOpen=(sk,context)=>(['EASY_CURRENT','QUALITY_FAMILIAR'].includes(sk.cap.run.class)||!!sk.c.athlete.runGraduation&&allowsCandidate(sk.repertoire??DEFAULT_REPERTOIRE,'B0-C01'))&&['RACE','PERFORMANCE'].includes(sk.goal.run.kind)&&['BUILD','SPECIFIC','NEXT_BLOCK','DEVELOPMENT'].includes(context)&&sk.c.schedule.runDays.length>=3&&allows(sk.authority,'R6-RUN-QUALITY');
+export const qualityGateOpen=(sk,context)=>(['EASY_CURRENT','QUALITY_FAMILIAR'].includes(sk.cap.run.class)||!!sk.c.athlete.runGraduation&&allowsCandidate(sk.repertoire??DEFAULT_REPERTOIRE,'B0-C01'))&&qualityGoal(sk.op,sk.goal.run.kind)&&['BUILD','SPECIFIC','NEXT_BLOCK','DEVELOPMENT'].includes(context)&&sk.c.schedule.runDays.length>=3&&allows(sk.authority,'R6-RUN-QUALITY');
 /** Rebuilds the deterministic skeleton (context) of a stored program for projection; authority is re-resolved, never stored. */
 export function skeletonOf(program,authority){
  const op=authority.policy.operational,sk={c:program.canonical,cap:program.capability,goal:program.goal,plan:program.phases,blocks:program.blocks,op,authority,repertoire:repertoireOf(authority),templates:program.templates,noviceTemplates:program.noviceTemplates??null,arrangement:program.arrangementSessions,...(program.sessionNamespace?{sessionNamespace:program.sessionNamespace}:{})};
@@ -1498,7 +1544,7 @@ export function generateProgram(input,options={}){
  if(goal.run.event?.kind==='MARATHON'&&options?.[MARATHON_PROJECTION]===undefined&&peak.long<(authority.eventExtension?.values?.marathon?.eligibility?.projectedPeakLongRunMinutesAtLeast??0))return generateProgram(input,{...options,[MARATHON_PROJECTION]:peak.long});
  {const note=goal.run.event?.kind==='MARATHON'?marathonProjectionItem(sk,states[plan.raceWeek]?.run,weeks):null;if(note)negotiation.push(note);}
  if(goal.run.event&&peak.long<target)gaps.push({id:'LONG_RUN_PEAK_BELOW_TARGET',detail:`Planned long run peaks at ${peak.long} of ${target} minutes before the taper`,owner:'COACHING',materialToGoal:completionLongRunBelow(sk,goal.run.event.kind)!==null&&peak.long<completionLongRunBelow(sk,goal.run.event.kind)});
- const program={version:PROGRAM_VERSION,id:'program-'+c.hash.slice(0,16),...(ns?{sessionNamespace:ns}:{}),athleteId:c.athlete.id,revision:0,proposalOnly:true,official:false,sourceInputHash:base.inputHash,intakeHash:c.hash,policyHash:authority.policyHash,startDate:c.startDate,weeksCount:c.weeks,timezoneOffsetMinutes:c.timezoneOffsetMinutes,learningConsent:c.learningConsent,canonical:c,goal,capability:cap,schedule:clone(s),phases:plan,blocks,weeks,stateTrace:states,arrangement:Object.fromEntries(Object.entries(sk.arrangement).map(([k,v])=>[k,{id:v.id,quality:v.quality,perm:v.perm,runFirstOnShared:v.runFirstOnShared}])),arrangementSessions:clone(sk.arrangement),templates,...(noviceTemplates?{noviceTemplates}:{}),repertoire:repertoireBinding(rep),...(goal.run.event&&EVENT_BOUNDARIES[goal.run.event.kind]?{eventExtension:extensionBinding(authority.eventExtension)}:{}),archetype:allowsCandidate(rep,'B0-C12')?archetypeOf(goal):null,classification:{run:cap.run.classification??null,strength:cap.strength.class,thresholds:RUN_CLASS_THRESHOLDS},coldStart:{run:{class:cap.run.class,basis:cap.run.basis,weeklyMinutes:cap.run.weeklyMinutes,longestMinutes:cap.run.longestMinutes,entry:cap.run.class==='WALK_JOG'?'walk/jog ladder':cap.run.class==='RESTART'?'restart entry':cap.run.class==='EASY_UNKNOWN'?'reviewed easy entry':'current easy running'},strength:{class:cap.strength.class,known:cap.strength.known.map(k=>k.id),entry:cap.strength.class==='KNOWN_LOAD'?'known doses, others established by effort':cap.strength.class==='NONE'?'movement practice, then effort-guided establishment':'effort-guided establishment'},unknowns:clone(intake.uncertainty).map(u=>({field:u.field,category:u.category})),learning:'Longitudinal learning is R7-C; the first sessions only establish and confirm'},feasibility:feasibilityOf(sk,weeks,negotiation),progression:progressionOf(weeks,blocks),negotiation,uncertainty:clone(intake.uncertainty),gaps,decisions:[],completedWork:clone(c.completedWork),officialPlanState:clone(c.officialPlanState),profileContextUsedForDose:false,assumptions:['Future weeks are conditional proposals, not predictions; each step needs the previous comparable exposure executed without an adverse signal','Effort cues, not paces, define running intensity; any time goal is context only','Loads come from known current loads or effort-guided establishment; nothing is derived from sex, body size or another exercise','Phase lengths are operational choices inside reviewed envelopes, not validated optimal periodization'],authorityRefs:authority.records.map(r=>({boundaryId:r.boundaryId,disposition:r.disposition}))};
+ const program={version:PROGRAM_VERSION,id:'program-'+c.hash.slice(0,16),...(op.planQuality?{ruleView:op.planQuality.version}:{}),...(ns?{sessionNamespace:ns}:{}),athleteId:c.athlete.id,revision:0,proposalOnly:true,official:false,sourceInputHash:base.inputHash,intakeHash:c.hash,policyHash:authority.policyHash,startDate:c.startDate,weeksCount:c.weeks,timezoneOffsetMinutes:c.timezoneOffsetMinutes,learningConsent:c.learningConsent,canonical:c,goal,capability:cap,schedule:clone(s),phases:plan,blocks,weeks,stateTrace:states,arrangement:Object.fromEntries(Object.entries(sk.arrangement).map(([k,v])=>[k,{id:v.id,quality:v.quality,perm:v.perm,runFirstOnShared:v.runFirstOnShared}])),arrangementSessions:clone(sk.arrangement),templates,...(noviceTemplates?{noviceTemplates}:{}),repertoire:repertoireBinding(rep),...(goal.run.event&&EVENT_BOUNDARIES[goal.run.event.kind]?{eventExtension:extensionBinding(authority.eventExtension)}:{}),archetype:allowsCandidate(rep,'B0-C12')?archetypeOf(goal):null,classification:{run:cap.run.classification??null,strength:cap.strength.class,thresholds:RUN_CLASS_THRESHOLDS},coldStart:{run:{class:cap.run.class,basis:cap.run.basis,weeklyMinutes:cap.run.weeklyMinutes,longestMinutes:cap.run.longestMinutes,entry:cap.run.class==='WALK_JOG'?'walk/jog ladder':cap.run.class==='RESTART'?'restart entry':cap.run.class==='EASY_UNKNOWN'?'reviewed easy entry':'current easy running'},strength:{class:cap.strength.class,known:cap.strength.known.map(k=>k.id),entry:cap.strength.class==='KNOWN_LOAD'?'known doses, others established by effort':cap.strength.class==='NONE'?'movement practice, then effort-guided establishment':'effort-guided establishment'},unknowns:clone(intake.uncertainty).map(u=>({field:u.field,category:u.category})),learning:'Longitudinal learning is R7-C; the first sessions only establish and confirm'},feasibility:feasibilityOf(sk,weeks,negotiation),progression:progressionOf(weeks,blocks),negotiation,uncertainty:clone(intake.uncertainty),gaps,decisions:[],completedWork:clone(c.completedWork),officialPlanState:clone(c.officialPlanState),profileContextUsedForDose:false,assumptions:['Future weeks are conditional proposals, not predictions; each step needs the previous comparable exposure executed without an adverse signal','Effort cues, not paces, define running intensity; any time goal is context only','Loads come from known current loads or effort-guided establishment; nothing is derived from sex, body size or another exercise','Phase lengths are operational choices inside reviewed envelopes, not validated optimal periodization'],authorityRefs:authority.records.map(r=>({boundaryId:r.boundaryId,disposition:r.disposition}))};
  program.hash=programHash(program);
  return freeze({...base,status:'PROPOSED',reason:'Complete conditional program generated from onboarding-like facts',program,negotiation,requestedScopeSatisfied:gaps.every(g=>!g.materialToGoal),trace:{capability:cap,goalModel:goal,phases:plan,arrangement:arrangementTrace,unknowns:intake.uncertainty},nextObservation:'Record each session: completed or not, actual minutes or sets/reps/load, effort if known and next-day function. Next week’s steps advance only on that evidence.'});
 }

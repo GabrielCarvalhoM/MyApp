@@ -1,0 +1,19 @@
+{
+ "mission": "REPMILE #161 conditions C1, C3 and C4 and #193 (C2) (safety, release blockers; SSCTR-I161-R1, audits/v1-ios-integration-2026-11-26/results/i161-exit/SSCTR_RULING.md): a review whose only fault is its date still lost two clinical routes before week 1 (a clinical eligibility flag, a declared break with a clinical reason) and every clinical route after the plan's last week. The next item of the controlled track after REPMILE-COACHINGCORE-V1-I161-REDFLAG-AMENDMENT-8 and the three integration reconciliations; not a new freeze cycle.",
+ "ccp": "audits/v1-ios-integration-2026-11-26/results/i161-exit/CCP-161.md (section 5)",
+ "spec": "SSCTR-I161-R1 C1 (parity with the start day for a clinical eligibility flag and a clinically screened break), C2 / issue #193 (the same after the plan's last week), C3 (wording: the hold and the break are recorded and persist), C4 (persistence pinned by a regression test); CCP-79 items 1, 2 and 5; QRE-AIF-01 and QRE-CORE-R2-01 (a malformed review decides nothing).",
+ "reason": "AMENDMENT-8 let a review whose only fault is its date reach signRoute only. The same review with an eligibility flag answered yes (injury, pain, status PAIN_OR_INJURY) or a declared break whose reason screens clinical got the generic chronology HOLD before week 1, while on the start day it got CLINICAL_HUMAN_REQUIRED. After the plan's last week the host sends weekIndex = weeks.length (weekIndexOf), which names no week, so every clinical route, a warning sign included, was lost.",
+ "rule": "No new clinical rule. A well-formed review whose only fault is its date (before week 1: integer week index 0 or below; after the plan's last week: integer week index past the last; or outside the week it names) reaches exactly the clinical routes a review on a day of the plan reaches: signRoute, the eligibility clinical-flag gate, the clinical hold or dependency the record or the reference state keeps, and clinicalRoute for a declared break. Every other answer is the chronology HOLD as before. Nothing is planned from it; the clinical hold and a declared break are recorded and persist until a readiness declaration on a day of the plan. A malformed review still decides nothing. Engine-level: both rule views, every host.",
+ "tests": {
+  "new": "CoachingCore/test/v1i161c-clinical-routes-outside-the-plan.test.mjs: 32 tests (7 clinical answers x before week 1 and after the plan x both rule views = 28; a warning sign after the plan; parity without a clinical answer; C4 persistence; malformed reviews held). On the AMENDMENT-8 runtime 28 fail and 4 pass (failing-first-amendment-9.txt).",
+  "fixtures": "shared fixtures recaptured under the PLAN-2A view: unchanged; facade 108/108 equal"
+ },
+ "reviews": "PENDING: SSCTR re-review (C5: the validation at :554-566 changed and C1/C2 are delivered), QRE, Core; dispositions in CCP-161 and the pull request.",
+ "open": [
+  "SSCTR C5 re-review of this amendment",
+  "experience note (category 4): a readiness declaration before day 1 does not release the hold; wording or acceptance is a Product/UX choice",
+  "observation (category 5): a review before week 1 without a clinical answer leaves NEEDS_INPUT with no question until day 1",
+  "C6 (recommendation): host defence in depth when a submission with a sign answered yes comes back non-clinical"
+ ],
+ "validates": "For synthetic athletes only; not clinical validation; clinical judgment stays CLINICAL_HUMAN_REQUIRED; REAL_ATHLETE_READY stays NO."
+}

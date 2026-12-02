@@ -74,9 +74,14 @@ export const exactPattern=title=>'^'+title.replace(/[\\^$.|?*+()[\]{}/]/g,'\\$&'
 // is kept unchanged as history.
 // CCP-79 item 6 (#123): the layer changed again with REPMILE-COACHINGCORE-V1-CCP79-AMENDMENT-4, so it is bound by SANITIZATION-4; -3 is kept as history.
 // CCP-D24 (#125): the layer changed again with REPMILE-COACHINGCORE-V1-CCPD24-AMENDMENT-5: SANITIZATION-5; -4 is kept as history.
-// Engine stack brought up to the integration (2026-12-02): and with REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-2 (no runtime byte; the
-// bundle relinked): SANITIZATION-5R; -5 (and -4R, written on #117) are kept as history.
-export const LAYER_RECORD='audits/v1-ios-integration-2026-11-26/results/engine-stack-sync/HISTORICAL_LAYER_RECORD_5R.json';
+// CCP-PLAN-2 phase A (#151): and with REPMILE-COACHINGCORE-V1-CCPPLAN2-AMENDMENT-6: SANITIZATION-6; -5 is kept as history.
+// CCP-PLAN-2 recheck fix (#151): and with REPMILE-COACHINGCORE-V1-CCPPLAN2-RECHECK-AMENDMENT-7: SANITIZATION-7; -6 is kept as history.
+// #161: and with REPMILE-COACHINGCORE-V1-I161-REDFLAG-AMENDMENT-8: SANITIZATION-8; -7 is kept as history.
+// Engine stack brought up to the integration (2026-12-02): and with REPMILE-COACHINGCORE-V1-INTEGRATION-RECONCILIATION-3 (no runtime byte; the
+// bundle relinked): SANITIZATION-8R; -8 (and -5R, -4R, written on #150 and #117) are kept as history.
+// #161 C1/C3/C4 and #193: and with REPMILE-COACHINGCORE-V1-I161-CLINICAL-ROUTES-AMENDMENT-9: SANITIZATION-9; -8R is kept as history.
+// #201, #202, QRE P2-2/P3-4: and with REPMILE-COACHINGCORE-V1-I161-HOLD-EXIT-AMENDMENT-10: SANITIZATION-10; -9 is kept as history.
+export const LAYER_RECORD='audits/v1-ios-integration-2026-11-26/results/i201-i202/HISTORICAL_LAYER_RECORD_10.json';
 export const RECORD_TEST={file:'v1san-record.test.mjs',title:'the historical-layer record: written once, never modified, and the layer is the bytes it binds'};
 export const LAYER_CORE=Object.freeze(['CoachingCore/test/HISTORICAL_TESTS.json','CoachingCore/package.json','CoachingCore/scripts/suite-active.mjs','CoachingCore/scripts/suite-historical.mjs','CoachingCore/scripts/suite-manifest.mjs','CoachingCore/test/'+RECORD_TEST.file]);
 const shaFile=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');

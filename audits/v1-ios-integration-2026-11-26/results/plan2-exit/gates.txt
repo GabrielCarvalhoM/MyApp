@@ -1,0 +1,29 @@
+CCP-PLAN-2 phase A (#151) gates (engine 1ab9c521, AMENDMENT-6 74c27c44, integrity pointer f143f201, SANITIZATION-6 dbfc78eb; Swift test
+expectations 807dd0f1 and 77bfb644, which touch no CoachingCore or CoachingHost byte)
+
+gate                                   command                                                   result
+CoachingCore active suite              (cd CoachingCore && npm test)          on dbfc78eb        1987/1987 pass, 0 fail (1975 + 12 new)            suite-final.txt
+CoachingCore historical                (cd CoachingCore && npm run test:historical)  dbfc78eb    53/53 at their own commits                         historical-run.txt
+amendment verifier                     node CoachingCore/scripts/v1-ccpplan2-amendment.mjs --check   91/91 consumed files identical; bundle af39eb18 as recorded; 3 amended files, diffs as recorded   amendment-6-check.txt
+CoachingHost bundle                    sh ios/Packages/CoachingHost/build/build.sh --twice       deterministic; manifest checked; 98/98 fixtures equal (hr5r-carried not reproduced, as before)   coachinghost-build.txt
+failing-first                          v1plan2-quality-matrix.test.mjs on the 6030aee7 snapshot  10/12 fail (behaviour), 2 guards pass   failing-first-base.txt
+R6 without the option                  replay/plan2-base-digests.mjs, base and amended           18/18 digests identical            r6-digests-base.json, r6-digests-amended-off.json
+Swift packages                         tools/orchestration/swift-packages.sh --fronts=test  on 807dd0f1   CoachingPresentation 29, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14: PASS
+                                                                                                 CoachingHost 69 tests, 0 failures, 1 skipped = the documented opt-in real-Keychain test
+                                                                                                 (KEYCHAIN_TESTING.md; as on CCP-D24; the wrapper reports any skip as FAIL)   swift-packages.txt
+                                                                                                 first run: CoachingPresentation 1 failure = the week-plan fixture's first phase ESTABLISHMENT -> BUILD (intended; 807dd0f1)
+simulator                              tools/orchestration/sim.sh all --sim RepMile-C-SwiftUI    88/88 passed, 0 skipped, on 77bfb644   sim-all.txt, sim-manifest.json
+                                                                                                 first run on 807dd0f1: 87/88, testPlannedStrengthConfirmedAsPrescribed expected dead-bug 10 reps, got 12 (intended isolation dose; 77bfb644)
+guard / Swift size                     node tools/orchestration/guard.mjs; swift-size.mjs        guard: APPROVAL only (CoachingCore amendment files and the regenerated shared fixtures: need governance:approved), 0 forbidden; size clean   guard-swift-size.txt
+
+---- SSCTR recheck fix (SSCTR_I151_RECHECK_CCP_PLAN2A.md): engine e4b6e3ba, RECHECK-AMENDMENT-7 0fc9a044, integrity pointer 41a1030a, SANITIZATION-7 973c0183
+     (the rows above are the phase A run at fcd8316c, kept as history; the logs now hold the recheck-fix run)
+CoachingCore active suite              (cd CoachingCore && npm test)          on 973c0183        1993/1993 pass, 0 fail (+6 recheck tests)          suite-final.txt
+CoachingCore historical                npm run test:historical                on 973c0183        53/53 at their own commits                         historical-run.txt
+amendment verifier                     node CoachingCore/scripts/v1-ccpplan2-recheck-amendment.mjs --check   91/91 identical; bundle b6f7510a as recorded; 3 amended files, diffs as recorded   amendment-7-check.txt
+CoachingHost bundle                    build.sh --twice                                          deterministic; manifest checked; 98/98 fixtures equal   coachinghost-build.txt
+R6 without the option                  replay/plan2-base-digests.mjs                             18/18 digests still the 6030aee7 ones (v1plan2-r6-base-digests.json unchanged)
+Swift packages                         swift-packages.sh --fronts=test        on 973c0183        CoachingPresentation 29, HealthKitIngest 165, IntegrationContracts 10, RunRecorder 14: PASS;
+                                                                                                 CoachingHost 69, 0 failures, 1 skipped = the documented opt-in real-Keychain test   swift-packages.txt
+simulator                              sim.sh all --sim RepMile-C-SwiftUI                        NOT PASSED: two runs under UI contention (other suites on the Mac) ended in runner crashes only, no assertion failure: run 1 51/55 (runner killed, 4 crashed or lost), run 2 137/143 (6 crashed, signal kill/term)   sim-all-run1.txt, sim-all.txt, sim-manifest.json; to rerun on a quiet slot
+guard / Swift size                     guard.mjs; swift-size.mjs                                 APPROVAL only, 0 forbidden; size clean   guard-swift-size.txt

@@ -60,7 +60,10 @@ class Collision extends Error{}
  * - clock: epoch ms (native: the device clock); each operation reads it once, to the second.
  * - anchor (optional): {get(id) → {version, docMac}|null, set(id, v), clear(id)}, kept apart from the store (native: Keychain item).
  */
-export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine=CORE,newId,syntheticOnly=true,retentionMerges=false}={}){
+export function createIntegration({store,key,clock=()=>Date.now(),anchor=null,engine:engine0=CORE,newId,syntheticOnly=true,retentionMerges=false,planQuality=false}={}){
+ // CCP-PLAN-2 phase A (#151): `planQuality:true` makes every plan this boundary asks for (first plan, review, restart) under the plan-quality view
+ // (r6-authority.mjs PLAN_QUALITY), so a plan and its reviews never mix views. Off by default: the engine answers as R6, byte for byte.
+ const PQ={planQuality:true},engine=planQuality===true?{...engine0,generateProgram:(i,o={})=>engine0.generateProgram(i,{...o,...PQ}),evaluateProgram:(p,r,o={})=>engine0.evaluateProgram(p,r,{...o,...PQ}),restartProgram:(i,o={})=>engine0.restartProgram(i,{...o,...PQ})}:engine0;
  if(!store||!key)throw new Error('integration needs a store and a key');
  const hmac=text=>createHmac('sha256',key).update(text).digest('hex');
  // A comparison of two MACs whose time does not depend on where they differ (no Buffer: portable to a bare JavaScriptCore context).

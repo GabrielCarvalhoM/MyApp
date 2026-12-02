@@ -219,7 +219,8 @@ final class ExecutionAndSafetyTests: XCTestCase {
         answerReportScreen(app)
         for _ in 0..<8 where !save.isHittable { app.swipeUp() }
         XCTAssertTrue(save.isEnabled)
-        XCTAssertEqual(app.buttons["set-dead-bug-0"].value as? String, "registrada, 10 repetições")
+        // CCP-PLAN-2 phase A (#151, SSCTR-I151-STRDOSE): a stability accessory is prescribed at the isolation dose, 3 x 12-15.
+        XCTAssertEqual(app.buttons["set-dead-bug-0"].value as? String, "registrada, 12 repetições")
         save.tap()
         XCTAssertTrue(el(app, "strength-saved").waitForExistence(timeout: 5))
     }
