@@ -39,3 +39,14 @@ parcial "25:00"; detalhe "Você · 30 min" com as duas séries declaradas. Claro
 `LiveDueJourneyTests.testDuePartialStrengthLogIsRecordedAndHistoryShowsOnlyTheDeclaredSets` vive em `claude/v1-ios-integration`, não na
 frente C: depois do merge, trocar o comentário "#186" por asserções de que a linha não contém "Não feito" e contém "30 min · 2 séries", e de
 que a voz do atleta não contém "Não feito".
+
+## Revisão QRE #198 (CHANGES_NEEDED) — primeira etapa, código `17ea5ecd`
+- P2-1: uma regra só para as duas marcas. `WeekSummary` lê o registro por `HistoryLogged` (parcial = `stopped`, "não fiz" = `missed`);
+  `DayMark.filled` e `HistoryDayMark.filled` ficam cheias quando toda sessão do esporte no dia está feita ou parcial.
+  `HistoryPartialRuleTests.testBothDayMarksFollowOneRule` compara as duas, dia a dia, em `history-partial` e em `P-logged-after-w0`.
+  A faixa da semana no screenshot claro (`i186-687-2298-historico-parcial-claro.png`, refeito) mostra terça e quarta cheias, como a marca do dia.
+  O screenshot escuro ainda é do código `63262ba9` (faixa vazada); será refeito na etapa seguinte.
+- P3-1: `minutes <= 0` nunca aparece nem conta como declaração; só série com `reps` ou `load` conta; `stopReason` e `rpe` contam
+  (`testTheEdgesOfStated`). P3-2: voz ATHLETE do conflito = "5 min" (`testTheConflictedAthleteVoiceSaysItsMinutes`). P3-3: documentado em
+  `HistoryLogged` (km medidos com `completed: false` = parcial; a distância continua do aparelho).
+- Gates em árvore limpa: RepMileUI unit 386/386; `--only HistoryProgressTests --only PlanAndSessionTests` 24/24.
