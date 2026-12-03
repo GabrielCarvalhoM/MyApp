@@ -59,7 +59,8 @@ jobs:
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           THIS_REPO: ${{ github.repository }}
           # Approval is bound to the moment the label is applied: a later push (synchronize) runs without it.
-          GUARD_APPROVED: ${{ github.event.action == 'labeled' && github.event.label.name == 'governance:approved' && '1' || '0' }}
+          # Only the Founder's own account counts (GabrielCarvalhoM, id 101423069; #29): any writer, including the agents' GitHub App, can apply a label.
+          GUARD_APPROVED: ${{ github.event.action == 'labeled' && github.event.label.name == 'governance:approved' && github.event.sender.id == 101423069 && github.event.sender.type == 'User' && '1' || '0' }}
         run: |
           guard_dir=tools/orchestration
           if [ -n "$PR_BASE_SHA" ] && git cat-file -e "$PR_BASE_SHA:tools/orchestration/guard.mjs" 2>/dev/null; then

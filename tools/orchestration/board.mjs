@@ -7,6 +7,7 @@
 //   board.mjs set <issue> [--status ..] [--validation ..] [--figma NOT_VERIFIED|MATCH|MISMATCH|APPROVED_DEVIATION] [--product ..] [--priority ..] [--release ..] [--deps ..] [--start AAAA-MM-DD] [--target ..]
 //   board.mjs evidence <issue> "<link or short text>" [--validation Simulador|Contrato|iPhone|Dados reais]
 //   board.mjs show <issue>
+//   board.mjs archive <issue>                      archive the issue's card (reversible)
 //   board.mjs list [--json]
 //   board.mjs views [--apply]                       create the saved views (name, layout, filter, visible fields)
 //
@@ -20,8 +21,9 @@ import { join } from 'node:path';
 import { run, repoRoot, MissingDependency } from './lib/sh.mjs';
 import {
   APPROVAL_LABEL, FIELDS, FLAG_FIELDS, STATUS, STATUS_LABEL, VIEWS, labelsFor, loadConfig, findProject, loadFields, listItems, graphql,
-  setFieldValue, transitionError, validateValue,
+  boardGraphql, projectCli, readIssue, setFieldValue, transitionError, validateValue,
 } from './lib/board.mjs';
+import { CREATE_VIEW, FIELD_OPTIONS_QUERY, UPDATE_FIELD_OPTIONS, UPDATE_VIEW_FIELDS, UPDATE_VIEW_FILTER, VIEWS_QUERY } from './lib/board-docs.mjs';
 import { similarTitles } from './lib/dedupe.mjs';
 
 let cwd, cfg;
@@ -47,21 +49,7 @@ function board({ required = true, fresh = false } = {}) {
   return b;
 }
 
-const ISSUE_Q = `query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){issue(number:$n){id number title url state
-  labels(first:50){nodes{name}} projectItems(first:20){nodes{id project{id number}
-  fieldValues(first:30){nodes{__typename ... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}}
-  ... on ProjectV2ItemFieldTextValue{text field{... on ProjectV2FieldCommon{name}}}
-  ... on ProjectV2ItemFieldDateValue{date field{... on ProjectV2FieldCommon{name}}}}}}}}}}`;
-
-function issue(n, b) {
-  const [owner, repo] = cfg.repo.split('/');
-  const i = graphql(ISSUE_Q, { owner, repo, n: Number(n) }, cwd).repository.issue;
-  if (!i) throw new Error(`issue #${n} não existe em ${cfg.repo}`);
-  const item = b ? i.projectItems.nodes.find((x) => x.project.id === b.projectId) : null;
-  const values = {};
-  for (const v of item?.fieldValues.nodes ?? []) if (v.field?.name) values[v.field.name] = v.name ?? v.text ?? v.date;
-  return { ...i, labels: i.labels.nodes.map((l) => l.name), itemId: item?.id ?? null, values };
-}
+const issue = (n, b) => readIssue(cfg, n, b, cwd);
 
 // Managed label families: when a family is in `wanted`, any other label of that family is stale and removed.
 function syncLabels(i, wanted, { removeStatus = false } = {}) {
@@ -96,7 +84,7 @@ function apply(b, i, updates) {
     if (err) throw new Error(`#${i.number}: ${err}`);
   }
   let itemId = i.itemId;
-  if (!itemId) itemId = JSON.parse(gh(['project', 'item-add', String(b.number), '--owner', cfg.owner, '--url', i.url, '--format', 'json'])).id;
+  if (!itemId) itemId = JSON.parse(projectCli(['item-add', String(b.number), '--owner', cfg.owner, '--url', i.url, '--format', 'json'], { cwd }).out).id;
   if (!next['Validação'] && !updates['Validação']) updates['Validação'] = 'Não validado';
   if (!next.Status && !updates.Status) updates.Status = 'Backlog';
   for (const [field, value] of Object.entries(updates)) {
@@ -123,10 +111,10 @@ function setup(applyChanges) {
   if (!p) {
     say(`criar o projeto "${cfg.title}" para ${cfg.owner}`);
     if (!applyChanges) { for (const [n, d] of Object.entries(FIELDS)) say(`campo ${n} (${d.type}${d.options ? `: ${d.options.join(', ')}` : ''})`); return; }
-    p = JSON.parse(gh(['project', 'create', '--owner', cfg.owner, '--title', cfg.title, '--format', 'json']));
+    p = JSON.parse(projectCli(['create', '--owner', cfg.owner, '--title', cfg.title, '--format', 'json'], { cwd }).out);
   }
   console.log(`projeto #${p.number}: ${p.url}`);
-  if (applyChanges) run('gh', ['project', 'link', String(p.number), '--owner', cfg.owner, '--repo', cfg.repo], { cwd, allowFail: true });
+  if (applyChanges) projectCli(['link', String(p.number), '--owner', cfg.owner, '--repo', cfg.repo], { cwd, allowFail: true });
   const fields = loadFields(cfg, p.number, cwd);
   for (const [name, def] of Object.entries(FIELDS)) {
     const have = fields[name];
@@ -139,20 +127,20 @@ function setup(applyChanges) {
       if (applyChanges) {
         // Pass every existing option's id (and keep its colour/description): without the id GitHub recreates the option and
         // every item loses its value for this field (proved on a throwaway project, 2026-11-27).
-        const cur = graphql(`query($id:ID!){node(id:$id){... on ProjectV2SingleSelectField{options{id name color description}}}}`, { id: have.id }, cwd).node.options;
+        const cur = boardGraphql(FIELD_OPTIONS_QUERY, { id: have.id }, cwd).node.options;
         const byName = Object.fromEntries(cur.map((o) => [o.name, o]));
         const color = (o) => byName[o]?.color ?? (def.colors?.[o] ?? 'GRAY');
-        const opts = def.options.map((o) => `{${byName[o] ? `id:${JSON.stringify(byName[o].id)},` : ''}name:${JSON.stringify(o)},color:${color(o)},description:${JSON.stringify(byName[o]?.description ?? def.descriptions?.[o] ?? '')}}`).join(',');
+        const opts = def.options.map((o) => ({ ...(byName[o] ? { id: byName[o].id } : {}), name: o, color: color(o), description: byName[o]?.description ?? def.descriptions?.[o] ?? '' }));
         const dropped = cur.filter((o) => !def.options.includes(o.name)).map((o) => o.name);
         if (dropped.length) throw new Error(`${name}: as opções ${dropped.join(', ')} existem no quadro e não na configuração; removê-las apagaria valores. Ajuste a configuração.`);
-        graphql(`mutation{updateProjectV2Field(input:{fieldId:${JSON.stringify(have.id)},singleSelectOptions:[${opts}]}){projectV2Field{... on ProjectV2SingleSelectField{id}}}}`, {}, cwd);
+        boardGraphql(UPDATE_FIELD_OPTIONS, { f: have.id, o: opts }, cwd);
       }
     } else if (!have) {
       say(`criar o campo ${name} (${def.type})`);
       if (applyChanges) {
-        const args = ['project', 'field-create', String(p.number), '--owner', cfg.owner, '--name', name, '--data-type', def.type];
+        const args = ['field-create', String(p.number), '--owner', cfg.owner, '--name', name, '--data-type', def.type];
         if (def.options) args.push('--single-select-options', def.options.join(','));
-        gh(args);
+        projectCli(args, { cwd });
       }
     }
   }
@@ -161,8 +149,7 @@ function setup(applyChanges) {
 
 function views(applyChanges) {
   const b = board({ fresh: true });
-  const existing = graphql(`query($owner:String!,$number:Int!){user(login:$owner){projectV2(number:$number){views(first:50){nodes{id name layout filter}}}}}`,
-    { owner: cfg.owner, number: b.number }, cwd).user.projectV2.views.nodes;
+  const existing = boardGraphql(VIEWS_QUERY, { owner: cfg.owner, number: b.number }, cwd).user.projectV2.views.nodes;
   const ui = [];
   for (const v of VIEWS) {
     let view = existing.find((x) => x.name === v.name);
@@ -170,15 +157,12 @@ function views(applyChanges) {
     if (!view) {
       console.log(`${applyChanges ? '' : '[dry-run] '}criar a visão "${v.name}" (${v.layout}${v.filter ? `, filtro ${v.filter}` : ''})`);
       if (!applyChanges) continue;
-      view = graphql(`mutation($p:ID!,$n:String!,$l:ProjectV2ViewLayout!){createProjectV2View(input:{projectId:$p,name:$n,layout:$l}){projectV2View{id name layout filter}}}`,
-        { p: b.projectId, n: v.name, l: v.layout }, cwd).createProjectV2View.projectV2View;
+      view = boardGraphql(CREATE_VIEW, { p: b.projectId, n: v.name, l: v.layout }, cwd).createProjectV2View.projectV2View;
     }
     if (applyChanges) {
       // Roadmap views reject visibleFieldIds (GitHub: "Roadmap views do not support visible fields"); only the filter applies.
-      const fieldList = ids.map((id) => JSON.stringify(id)).join(',');
-      const config = v.layout === 'ROADMAP_LAYOUT' ? '' : `,configuration:{visibleFieldIds:[${fieldList}]}`;
-      graphql(`mutation($v:ID!,$f:String!){updateProjectV2View(input:{viewId:$v,filter:$f${config}}){projectV2View{id}}}`,
-        { v: view.id, f: v.filter ?? '' }, cwd);
+      if (v.layout === 'ROADMAP_LAYOUT') boardGraphql(UPDATE_VIEW_FILTER, { v: view.id, f: v.filter ?? '' }, cwd);
+      else boardGraphql(UPDATE_VIEW_FIELDS, { v: view.id, f: v.filter ?? '', ids }, cwd);
     }
     if (v.uiGroupBy) ui.push(`"${v.name}": agrupar por ${v.uiGroupBy}${v.uiDates ? `; datas = ${v.uiDates.join(' → ')}` : ''}`);
   }
@@ -208,6 +192,15 @@ function main() {
     const b = board();
     const i = issue(rest[0], b);
     return console.log(JSON.stringify({ number: i.number, title: i.title, url: i.url, state: i.state, labels: i.labels, onBoard: Boolean(i.itemId), fields: i.values }, null, 2));
+  }
+  if (cmd === 'archive') {
+    // Archive (reversible, not delete) the issue's card: used to clean up throwaway cards (github-app/prove.mjs).
+    if (!rest[0]) throw new Error('uso: board.mjs archive <issue>');
+    const b = board();
+    const i = issue(rest[0], b);
+    if (!i.itemId) throw new Error(`#${i.number} não está no quadro`);
+    projectCli(['item-archive', String(b.number), '--owner', cfg.owner, '--id', i.itemId], { cwd });
+    return console.log(`#${i.number}: card arquivado`);
   }
   if (cmd === 'add' || cmd === 'set') {
     const { values, positionals } = parseArgs({ args: rest, options: COMMON, allowPositionals: true });
